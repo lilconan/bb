@@ -5,6 +5,9 @@
 - POST /api/ai  {prompt, model}  → `claude -p` 를 실행하여 답과 토큰 사용량을 돌려준다.
 - GET  /api/status              → 쓸 수 있는 모델 목록
 - GET  /api/usage               → 오늘과 전체의 사용량 합계(data/logs/claude_usage.jsonl 기준)
+- GET/POST /api/store           → 뷰어의 작업 내용 전체를 '작업/상태.json' 에서 읽고 쓴다(하루에 한 번 '작업/백업/'에 사본을 남긴다)
+- POST /api/file                → 저장한 조합이나 내보낸 글을 '작업/' 아래에 .md 파일로 쓴다
+'작업/' 폴더는 깃에 올라가지 않는다. 뷰어를 새 버전으로 받아도 그대로 남는다.
 API 키는 쓰지 않는다. Claude Code 에 로그인된 계정을 그대로 쓴다.
 이 컴퓨터 안에서만 접속할 수 있고(127.0.0.1), 다른 웹사이트가 보낸 요청은 받지 않는다.
 
@@ -12,6 +15,7 @@ API 키는 쓰지 않는다. Claude Code 에 로그인된 계정을 그대로 �
 """
 import json
 import os
+import re
 import secrets
 import shutil
 import subprocess
@@ -26,6 +30,10 @@ ROOT = Path(__file__).resolve().parent.parent
 VIEWER = ROOT / "viewer"
 LOGS = ROOT / "data" / "logs"
 USAGE = LOGS / "claude_usage.jsonl"
+WORK = ROOT / u"작업"
+STATE = WORK / u"상태.json"
+FOLDERS = {u"저장한 조합", u"내보내기"}
+MAX_STATE = 30 * 1024 * 1024
 PORT = int(os.environ.get("BL_VIEWER_PORT", "8791"))
 MODELS = [
     {"id": "sonnet", "label": "Claude Sonnet", "note": "빠르고 고른 품질"},
@@ -105,6 +113,43 @@ def usage_summary():
     return s
 
 
+def read_state():
+    if not STATE.exists():
+        return None
+    try:
+        return json.loads(STATE.read_text(encoding="utf-8"))
+    except ValueError:
+        return None
+
+
+def write_state(data):
+    """작업 내용을 파일에 쓴다. 쓰다가 끊겨도 기존 파일이 깨지지 않게 임시 파일에 쓴 뒤 바꿔치기한다."""
+    with LOCK:
+        WORK.mkdir(exist_ok=True)
+        if STATE.exists():
+            bak = WORK / u"백업" / (u"상태 %s.json" % datetime.now().strftime("%Y-%m-%d"))
+            if not bak.exists():
+                bak.parent.mkdir(exist_ok=True)
+                shutil.copyfile(str(STATE), str(bak))
+                for old in sorted(bak.parent.glob(u"상태 *.json"))[:-14]:  # 최근 14일치만 둔다
+                    old.unlink()
+        tmp = WORK / u"상태.json.tmp"
+        tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        os.replace(str(tmp), str(STATE))
+
+
+def write_file(folder, name, text):
+    if folder not in FOLDERS:
+        raise ValueError
+    name = re.sub(r'[\\/:*?"<>|\x00-\x1f]', " ", name)
+    name = re.sub(r"\s+", " ", name).strip(" .")[:80] or u"이름 없음"
+    d = WORK / folder
+    d.mkdir(parents=True, exist_ok=True)
+    path = d / (name + ".md")
+    path.write_text(text, encoding="utf-8")
+    return u"작업/%s/%s.md" % (folder, name)
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=str(VIEWER), **kw)
@@ -141,16 +186,34 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(200, {"ok": bool(CLAUDE), "token": TOKEN, "models": MODELS if CLAUDE else [], "error": None if CLAUDE else "Claude Code를 찾지 못했습니다"})
             if self.path.startswith("/api/usage"):
                 return self.send_json(200, usage_summary())
+            if self.path.startswith("/api/store"):
+                return self.send_json(200, {"data": read_state(), "folder": str(WORK)})
             return self.send_json(404, {"error": "없는 주소입니다"})
         return super().do_GET()
 
     def do_POST(self):
-        if not self.path.startswith("/api/ai"):
+        if not self.path.startswith(("/api/ai", "/api/store", "/api/file")):
             return self.send_json(404, {"error": "없는 주소입니다"})
         if not self.local_only() or "application/json" not in (self.headers.get("Content-Type") or ""):
             return self.send_json(403, {"error": "이 컴퓨터의 뷰어에서만 쓸 수 있습니다"})
         if not secrets.compare_digest(self.headers.get("X-Viewer-Token") or "", TOKEN):
             return self.send_json(403, {"error": "뷰어를 새로 고친 뒤에 다시 시도해 주세요", "code": "token"})
+        if self.path.startswith(("/api/store", "/api/file")):
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                if n <= 0 or n > MAX_STATE:
+                    raise ValueError
+                req = json.loads(self.rfile.read(n).decode("utf-8"))
+                if self.path.startswith("/api/store"):
+                    if not isinstance(req.get("data"), dict):
+                        raise ValueError
+                    write_state(req["data"])
+                    return self.send_json(200, {"ok": True})
+                return self.send_json(200, {"ok": True, "path": write_file(str(req.get("folder") or ""), str(req.get("name") or ""), str(req.get("text") or ""))})
+            except (ValueError, UnicodeDecodeError):
+                return self.send_json(400, {"error": "요청 형식이 올바르지 않습니다"})
+            except OSError as e:
+                return self.send_json(500, {"error": "파일을 쓰지 못했습니다: %s" % e.__class__.__name__})
         if not CLAUDE:
             return self.send_json(503, {"error": "Claude Code를 찾지 못했습니다. 터미널에서 claude 명령이 실행되는지 확인해 주세요"})
         try:
@@ -184,6 +247,7 @@ def main():
     except OSError:
         sys.exit("포트 %d 를 이미 다른 프로그램이 쓰고 있습니다. 뷰어가 이미 열려 있다면 브라우저에서 http://127.0.0.1:%d 로 들어가면 됩니다." % (PORT, PORT))
     print("뷰어: http://127.0.0.1:%d" % PORT)
+    print("작업 폴더: %s" % WORK)
     print("Claude Code: %s" % (CLAUDE or "찾지 못함(AI로 채우기는 Gemini 키로만 쓸 수 있습니다)"))
     print("끝내려면 이 창에서 Control+C 를 누르거나 창을 닫습니다.")
     sys.stdout.flush()
