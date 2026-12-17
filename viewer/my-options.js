@@ -3,6 +3,9 @@
 //
 // 형식: 칸 id 마다 선택지 목록을 적는다.
 //   { label: "이름", desc: "한 줄 설명(없어도 됨)", from: "어디에서 온 것인지 메모(없어도 됨)", era: ["modern"](없어도 됨), rare: true(없어도 됨) }
+//   era: 이 선택지가 어울리는 시대 틀의 목록(신분·직업, 무대, 특수 설정, 붙여 놓는 장치에 쓴다). 적지 않으면 모든 틀에 어울리는 것으로 본다.
+//   시대·장르 틀(era 칸)에 새 틀을 넣을 때는 like 를 적는다: 궁합을 계산할 때 따를 기존 틀 하나.
+//     like: "modern" | "campus" | "noir" | "joseon" | "west" | "sf" | "apoc"  (적지 않으면 modern 을 따른다)
 // 칸 id: era, stage, special, top_nature, top_attitude, top_role, bot_nature, bot_attitude, bot_role,
 //        start, adhesion, obstacle, frame, tone, inner, arc_owner, twist, motif, rival, ally, blocker
 window.MY = {

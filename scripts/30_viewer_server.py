@@ -133,6 +133,13 @@ def ask_claude(prompt, model, rid="", conn=None):
     return {"text": d["result"], "model": used[0][0] if used else model, "usage": usage, "seconds": round((d.get("duration_ms") or 0) / 1000)}
 
 
+def log_cancel(model):
+    """중단한 요청은 사용량을 알 수 없다. 횟수만 남긴다."""
+    LOGS.mkdir(parents=True, exist_ok=True)
+    with LOCK, open(USAGE, "a", encoding="utf-8") as f:
+        f.write(json.dumps({"at": datetime.now().isoformat(timespec="seconds"), "model": model, "cancelled": True}, ensure_ascii=False) + "\n")
+
+
 def log_usage(model, usage):
     LOGS.mkdir(parents=True, exist_ok=True)
     with LOCK, open(USAGE, "a", encoding="utf-8") as f:
@@ -141,7 +148,7 @@ def log_usage(model, usage):
 
 def usage_summary():
     today = datetime.now().strftime("%Y-%m-%d")
-    zero = lambda: {"calls": 0, "input": 0, "output": 0, "cost_usd": 0.0}  # noqa: E731
+    zero = lambda: {"calls": 0, "input": 0, "output": 0, "cost_usd": 0.0, "cancelled": 0}  # noqa: E731
     s = {"today": zero(), "all": zero(), "date": today}
     if USAGE.exists():
         for line in open(USAGE, encoding="utf-8"):
@@ -150,6 +157,9 @@ def usage_summary():
             except ValueError:
                 continue
             for k in (["today", "all"] if r.get("at", "").startswith(today) else ["all"]):
+                if r.get("cancelled"):
+                    s[k]["cancelled"] += 1
+                    continue
                 s[k]["calls"] += 1
                 s[k]["input"] += r.get("input", 0)
                 s[k]["output"] += r.get("output", 0)
@@ -212,6 +222,9 @@ def write_file(folder, name, text):
     d.mkdir(parents=True, exist_ok=True)
     ext = FOLDERS[folder]
     (d / (name + ext)).write_text(text, encoding="utf-8")
+    if folder == u"백업":
+        for old in sorted(d.glob(u"브라우저 사본 *.json"))[:-20]:  # 최근 20개만 둔다
+            old.unlink()
     return u"작업/%s/%s%s" % (folder, name, ext)
 
 
@@ -313,6 +326,7 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             res = ask_claude(prompt, model, rid, self.connection)
         except Cancelled:
+            log_cancel(model)
             sys.stderr.write("[%s] 요청이 중단되었습니다\n" % datetime.now().strftime("%H:%M:%S"))
             try:
                 return self.send_json(499, {"error": "중단했습니다", "code": "cancelled"})
