@@ -123,69 +123,91 @@ def queue(vids):
 
 
 def main():
+    import requests
     key = gx.load_key()
     vids = list(gx.load_videos().values())
     q = queue(vids)
-    session = PoliteSession(min_interval=4, max_interval=6, timeout=900, max_consecutive_failures=8)
     quick = QuickSession()
     out_today, used_model = {}, MODEL
     writer = RecordWriter("youtube_story")
     log("대상 %d편(우선순위별 %s), 이미 처리 %d편" % (len(q), {i: sum(1 for p, _ in q if p == i) for i in range(1, 6)}, len(done_ids())))
-    consecutive_err = 0
-    for prio, v in q:
-        if v["source_id"] in done_ids():
-            continue
-        while load_budget().get(pt_day(), 0) + (v["duration_sec"] or 0) > DAILY_BUDGET_SEC:
-            sleep_until_reset()
-        try:
-            story, meta = None, {"http": 429}
-            for model in MODELS:
-                if out_today.get(model) == pt_day():
-                    continue
-                story, meta = gx.extract(quick, key, model, v)
-                if story is None and meta.get("http") == 429:
-                    out_today[model] = pt_day()
-                    log("%s 의 오늘 한도를 다 썼습니다. 다음 모델로 넘어갑니다." % model)
-                    continue
-                used_model = model
-                break
-        except StopCollection as e:
-            log("연속 오류로 대기합니다:", e)
-            time.sleep(1800)
-            session = PoliteSession(min_interval=4, max_interval=6, timeout=900, max_consecutive_failures=8)
-            continue
-        if story is None:
-            err = (meta.get("error") or "") + (meta.get("parse_error") or "")
-            if meta.get("http") == 429 or "quota" in err.lower() or "exhausted" in err.lower():
-                log("할당량 초과 응답:", err[:150])
-                b = load_budget()
-                b[pt_day()] = DAILY_BUDGET_SEC
-                json.dump(b, open(BUDGET_FILE, "w"), indent=1)
+    # 대기하게 만든 영상과 일시적으로 실패한 영상은 다음 바퀴에서 다시 시도한다.
+    for round_no in range(1, 200):
+        done = done_ids()
+        pending = [(p, v) for p, v in q if v["source_id"] not in done]
+        if not pending:
+            break
+        log("%d번째 바퀴: 남은 영상 %d편" % (round_no, len(pending)))
+        progress, hard_streak, suspects = 0, 0, []
+        for prio, v in pending:
+            while load_budget().get(pt_day(), 0) + (v["duration_sec"] or 0) > DAILY_BUDGET_SEC:
                 sleep_until_reset()
+            story, meta = None, {"http": 429}
+            try:
+                for model in MODELS:
+                    if out_today.get(model) == pt_day():
+                        continue
+                    story, meta = gx.extract(quick, key, model, v)
+                    if story is None and meta.get("http") == 429:
+                        out_today[model] = pt_day()
+                        log("%s 의 오늘 한도를 다 썼습니다. 다음 모델로 넘어갑니다." % model)
+                        continue
+                    used_model = model
+                    break
+            except (requests.RequestException, ValueError) as e:
+                # 네트워크 오류나 JSON이 아닌 응답 한 번으로 전체가 끝나지 않게 한다.
+                log("연결 오류, 1분 뒤에 다음 영상으로 넘어갑니다(이 영상은 다음 바퀴에서 다시 시도):", e.__class__.__name__)
+                time.sleep(60)
                 continue
-            permanent = meta.get("http") in (400, 403, 404)
-            with open(FAIL_FILE, "a", encoding="utf-8") as f:
-                f.write(json.dumps({"source_id": v["source_id"], "title": v["title"], "meta": meta, "permanent": permanent, "at": now_iso()}, ensure_ascii=False) + "\n")
-            log("실패(%s):" % ("건너뜀" if permanent else "나중에 재시도"), v["title"][:50], json.dumps(meta, ensure_ascii=False)[:200])
-            consecutive_err += 1
-            if consecutive_err >= 5:
-                log("실패가 5회 이어져 30분 쉽니다.")
-                time.sleep(1800)
-                consecutive_err = 0
-            continue
-        consecutive_err = 0
-        used = add_budget(v["duration_sec"])
-        rec = {
-            "source_id": v["source_id"], "url": v["url"], "age_rating": v["age_rating"],
-            "channel_seed": v["channel_seed"], "channel_group": v["channel_group"], "title": v["title"],
-            "duration_sec": v["duration_sec"], "views": v["views"], "model": used_model, "priority": prio,
-            "extracted_at": now_iso(), "tokens": {"prompt": meta.get("prompt_tokens"), "output": meta.get("output_tokens")},
-            "story": story,
-        }
-        writer.write(rec, adult=v["adult"])
-        log("완료 P%d | %-20s | %4ss | 오늘 사용 %.2f시간 | %s | %s" % (prio, v["channel_seed"][:20], v["duration_sec"], used / 3600, used_model.replace("gemini-", ""), v["title"][:40]))
-    log("모든 대상을 처리했습니다.")
-    writer.close({"model": MODEL})
+            if story is None:
+                err = (meta.get("error") or "") + (meta.get("parse_error") or "")
+                if meta.get("http") == 429 or "quota" in err.lower() or "exhausted" in err.lower():
+                    log("모든 모델의 오늘 한도를 다 썼습니다:", err[:120])
+                    b = load_budget()
+                    b[pt_day()] = DAILY_BUDGET_SEC
+                    json.dump(b, open(BUDGET_FILE, "w"), indent=1)
+                    sleep_until_reset()
+                    continue
+                hard = meta.get("http") in (400, 403, 404)
+                if hard:
+                    # 영상 하나의 문제인지 키·모델의 문제인지는 다음 영상이 성공하는지를 보고 판단한다.
+                    hard_streak += 1
+                    suspects.append({"source_id": v["source_id"], "title": v["title"], "meta": meta, "at": now_iso()})
+                    log("실패(판단 보류):", v["title"][:50], json.dumps(meta, ensure_ascii=False)[:160])
+                    if hard_streak >= 4:
+                        log("같은 종류의 실패가 %d회 이어졌습니다. 키나 모델의 문제로 보고 영구 제외 없이 30분 쉽니다." % hard_streak)
+                        suspects, hard_streak = [], 0
+                        time.sleep(1800)
+                else:
+                    with open(FAIL_FILE, "a", encoding="utf-8") as f:
+                        f.write(json.dumps({"source_id": v["source_id"], "title": v["title"], "meta": meta, "permanent": False, "at": now_iso()}, ensure_ascii=False) + "\n")
+                    log("실패(다음 바퀴에서 재시도):", v["title"][:50], json.dumps(meta, ensure_ascii=False)[:160])
+                    time.sleep(20)
+                continue
+            # 성공했다면, 바로 앞에서 실패한 영상들은 그 영상 자체의 문제였다고 보고 영구 제외로 기록한다.
+            if suspects:
+                with open(FAIL_FILE, "a", encoding="utf-8") as f:
+                    for x in suspects:
+                        x["permanent"] = True
+                        f.write(json.dumps(x, ensure_ascii=False) + "\n")
+                suspects = []
+            hard_streak = 0
+            progress += 1
+            used = add_budget(v["duration_sec"])
+            rec = {
+                "source_id": v["source_id"], "url": v["url"], "age_rating": v["age_rating"],
+                "channel_seed": v["channel_seed"], "channel_group": v["channel_group"], "title": v["title"],
+                "duration_sec": v["duration_sec"], "views": v["views"], "model": used_model, "priority": prio,
+                "extracted_at": now_iso(), "tokens": {"prompt": meta.get("prompt_tokens"), "output": meta.get("output_tokens")},
+                "story": story,
+            }
+            writer.write(rec, adult=v["adult"])
+            log("완료 P%d | %-20s | %4ss | 오늘 사용 %.2f시간 | %s | %s" % (prio, v["channel_seed"][:20], v["duration_sec"], used / 3600, used_model.replace("gemini-", ""), v["title"][:40]))
+        if progress == 0:
+            log("이번 바퀴에서 새로 처리한 영상이 없어 멈춥니다. 남은 영상은 다시 실행하면 이어서 시도합니다.")
+            break
+    log("처리를 마쳤습니다. 남은 영상 %d편." % len([1 for p, v in q if v["source_id"] not in done_ids()]))
+    writer.close({"models": MODELS})
 
 
 if __name__ == "__main__":

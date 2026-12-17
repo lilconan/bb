@@ -6,7 +6,9 @@
 import io, json, subprocess
 V = "/Users/conanconan/BL/viewer/"
 # 2) 용어집: data.js 의 칸·선택지와 화면 문구를 key 와 함께 내보낸다
-js = "global.window={};require('%sdata.js');process.stdout.write(JSON.stringify(window.DATA))" % V
+js = ("global.window={};require('%sdata.js');try{require('%soptions.js')}catch(e){};var D=window.DATA,X=window.EXTRA||{};"
+      "D.slots.forEach(function(s){(X[s.id]||[]).forEach(function(e){if(!s.options.some(function(o){return o.label===e.label}))s.options.push(e)})});"
+      "process.stdout.write(JSON.stringify(D))") % (V, V)
 D = json.loads(subprocess.check_output(["node", "-e", js]).decode("utf-8"))
 UI = [
  ("ui.brand", u"BL 스토리 조합"), ("ui.preset.button", u"인기작에서 시작하기"), ("ui.preset.sub", u"검증된 조합을 불러와 일부만 바꿉니다"),

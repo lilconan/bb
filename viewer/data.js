@@ -6,13 +6,14 @@
 // - rare: true 이면 "낯선 선택지". 기본 설정에서는 한 번에 한 칸만 낯설게 뽑는다.
 // - 인물은 모두 성인으로 둔다. 특정 작품의 고유 설정이나 이름은 넣지 않는다.
 window.DATA = {
-  version: "0.8",
+  version: "0.9",
   groups: [
     { id: "world", name: "세계관" },
     { id: "top", name: "공" },
     { id: "bottom", name: "수" },
     { id: "rel", name: "관계" },
     { id: "plot", name: "줄거리" },
+    { id: "side", name: "주변 인물" },
     { id: "extra", name: "켜고 끄는 칸" }
   ],
   slots: [
@@ -218,12 +219,10 @@ window.DATA = {
       { id: "t5", label: "장르 반전", desc: "로맨스로 가던 이야기에 전혀 다른 위기가 터진다", rare: true },
       { id: "t6", label: "지위 반전", desc: "아래에 있던 쪽이 사실은 더 큰 힘을 쥐고 있었다" }
     ]},
-    { id: "support", group: "extra", name: "조연 한 명", optional: true, on: false, source: "조연의 기능 분류(작법 체계)", options: [
-      { id: "s1", label: "갈라놓는 힘의 얼굴", desc: "집안의 어른, 조직의 윗선처럼 장애물을 대표하는 인물" },
-      { id: "s2", label: "라이벌", desc: "같은 사람을 원하거나, 한쪽을 오래 지켜본 인물" },
-      { id: "s3", label: "털어놓는 상대", desc: "주인공이 속마음을 말하게 해 주는 친구나 부하" },
-      { id: "s4", label: "등을 떠미는 촉매", desc: "둘의 관계를 눈치채고 판을 흔드는 인물" }
-    ]}
+{ id: "motif", group: "extra", name: "넣을 장면·소재", optional: true, on: true, source: "AO3와 일본 소설의 태그에서 뽑은 장면·소재", options: [] },
+    { id: "rival", group: "side", name: "라이벌 (둘 사이에 끼어드는 사람)", optional: true, on: false, source: "조연의 기능 분류(작법 체계), 직접 작성", options: [] },
+    { id: "ally", group: "side", name: "조력자 (속마음을 털어놓는 사람)", optional: true, on: false, source: "조연의 기능 분류(작법 체계), 직접 작성", options: [] },
+    { id: "blocker", group: "side", name: "방해자 (갈라놓는 힘을 대표하는 사람)", optional: true, on: false, source: "조연의 기능 분류(작법 체계), 직접 작성", options: [] }
   ],
   // 함께 나오지 않게 할 쌍(금지)과 잘 맞는 쌍. "칸id:선택지id" 형식.
   forbid: [
@@ -684,6 +683,17 @@ window.DATA = {
 ],
   // 업데이트 내역. 뷰어를 고칠 때마다 맨 위에 한 항목을 더한다.
   changelog: [
+ {
+  "v": "0.9",
+  "date": "2026-12-17",
+  "items": [
+   "수집 자료(AO3 419만 건, 일본 소설 5만 6천 건, AniList, MangaDex, 경쟁 유튜브 영상)의 태그 3,069종을 분류하고 정리하여 선택지 약 290개를 더했습니다. 선택지마다 근거 건수와 자료 이름이 표시됩니다.",
+   "주변 인물 묶음을 추가했습니다(라이벌, 조력자, 방해자). 시리즈 형식을 고르면 자동으로 켜집니다.",
+   "'넣을 장면·소재' 칸을 추가했습니다.",
+   "칸의 선택지 목록에서 글자를 입력하면 바로 검색됩니다.",
+   "칸 구성이 바뀌어도 이전에 저장된 상태 때문에 화면이 멈추지 않게 고쳤고, 직접 입력한 글자가 화면을 깨뜨리지 않게 고쳤습니다."
+  ]
+ },
  {
   "v": "0.8",
   "date": "2026-12-17",
