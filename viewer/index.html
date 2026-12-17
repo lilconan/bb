@@ -405,6 +405,10 @@ svg.ck{width:13px;height:13px;flex:none;stroke:var(--green);fill:none;stroke-wid
 .dockhint{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12.5px;color:var(--text-2);background:#fff;padding:6px 12px;border-radius:12px;box-shadow:0 4px 14px rgba(17,24,39,.12)}
 .conflictbar.off{background:var(--amber-bg);box-shadow:inset 0 0 0 1px #F3D28B} .conflictbar.off b{color:var(--amber)}
 .sitem .wt{display:block;font-size:14px;font-weight:700;color:var(--ink);margin:2px 0 1px}
+.sec.starts{display:flex;gap:8px}
+.tile{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:14px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line-2);background:#fff;font:inherit;font-size:14px;font-weight:600;line-height:1.35;color:var(--ink);text-align:left;cursor:pointer}
+.tile:hover{background:var(--gray-bg-2);box-shadow:inset 0 0 0 1.5px var(--green-2)}
+.tile svg{width:20px;height:20px;stroke:var(--green);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 [hidden]{display:none!important}
 .rdtop2{display:flex;gap:6px;margin:14px 0 0;overflow-x:auto;scrollbar-width:none}
 .rdtop2::-webkit-scrollbar{display:none}
@@ -431,8 +435,9 @@ svg.ck{width:13px;height:13px;flex:none;stroke:var(--green);fill:none;stroke-wid
       <span class="mark"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14M9 4v16M15 4v16"/></svg></span>
       <div><b>디자인 레퍼런스 분석</b><span id="ver"></span></div>
     </div>
-    <div class="sec"><button class="start" id="btnPreset"><b>인기작에서 시작하기</b><span>검증된 조합을 불러와 일부만 바꿉니다</span></button>
-      <button class="start mine" id="btnImport2"><b>내 이야기로 시작하기</b><span>써 둔 이야기를 넣으면 칸과 형식으로 정리합니다</span></button></div>
+    <div class="sec starts"><!-- 시작하기 버튼 두 개는 같은 무게의 타일로 나란히 둔다(2026-12-18 D안) -->
+      <button class="tile" id="btnPreset" title="검증된 조합을 불러와 일부만 바꿉니다"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>인기작에서<br>시작하기</button>
+      <button class="tile" id="btnImport2" title="써 둔 이야기를 넣으면 칸과 형식으로 정리합니다"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>내 이야기로<br>시작하기</button></div>
     <div class="sec"><h4>뻔하지 않은 설정 섞기</h4><div class="seg" id="segWild">
       <button data-v="0">안 섞기</button><button data-v="1">하나만</button><button data-v="9">마음껏</button></div>
       <p class="help">레이싱, 타임루프처럼 흔하지 않은 설정을 조합에 넣을지 정합니다. 누르면 바로 다시 뽑습니다.</p></div>
