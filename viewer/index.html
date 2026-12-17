@@ -41,8 +41,6 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .sitem:hover{background:var(--gray-bg)}
 .sitem .txt{font-size:14px;line-height:1.45;cursor:pointer;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .sitem .tag{display:inline-block;font-size:11px;font-weight:600;color:var(--green);background:var(--green-bg);padding:1px 7px;border-radius:9px;margin-right:6px;vertical-align:1px}
-.sitem input{width:100%;margin-top:4px;border:0;background:none;font:inherit;font-size:12.5px;color:var(--text-2);padding:2px 0;outline:none}
-.sitem input::placeholder{color:var(--text-4)}
 .sitem .tools{display:flex;flex-direction:column;opacity:0}
 .sitem:hover .tools{opacity:1}
 .empty{color:var(--text-3);font-size:13px;line-height:1.55;padding:4px 8px}
@@ -110,10 +108,6 @@ kbd{font:500 11px/1 Pretendard,sans-serif;background:rgba(255,255,255,.22);paddi
 .ic[aria-pressed=true]{color:var(--green)}
 .ic svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 
-.start{display:block;width:100%;text-align:left;padding:14px 16px;border-radius:18px;background:var(--green-bg);box-shadow:inset 0 0 0 1px var(--green-2)}
-.start:hover{background:#E2F7EF}
-.start b{display:block;font-size:15px;font-weight:700;color:var(--green)}
-.start span{display:block;font-size:12.5px;color:var(--text-2);margin-top:2px}
 .sidefoot{align-items:center;flex-wrap:wrap}
 .sidefoot .link{white-space:nowrap;padding:0 8px;font-size:12.5px}
 .pre{display:block;width:100%;text-align:left;padding:14px 14px;border-radius:16px}
@@ -361,8 +355,6 @@ svg.ck{width:13px;height:13px;flex:none;stroke:var(--green);fill:none;stroke-wid
 .rdseg button.stale svg.ck{stroke:var(--amber)}
 .rdseg button.stale[aria-selected=true] svg.ck{stroke:#F3D28B}
 .tabs button{display:inline-flex;align-items:center;gap:5px}
-.start.mine{margin-top:8px;background:#fff;box-shadow:inset 0 0 0 1px var(--line-2)}
-.start.mine b{color:var(--ink)}
 .imbody{flex:1;overflow:auto;overscroll-behavior:contain;padding:20px 28px}
 .imdrop{display:flex;flex-direction:column;gap:8px;height:calc(100% - 120px);min-height:280px}
 .imdrop.over textarea{box-shadow:inset 0 0 0 2px var(--green);background:var(--green-bg)}
@@ -1494,16 +1486,18 @@ function renderReview(){
   D.groups.forEach(function(g){
     var rows = D.slots.filter(function(s){ return s.group === g.id; }).map(function(s){
       var x = sl[s.id] || {}, val = String(x.value || "").trim(), st = val ? (x.status === "원문" ? "src" : "guess") : "none";
+      var ed = IM.edits && IM.edits[s.id] !== undefined; if(ed){ val = IM.edits[s.id]; st = val ? "mine" : "none"; }   // 확인 화면에서 직접 고친 칸은 다시 나눠도 그대로 둔다
       return '<div class="imrow ' + st + '" data-slot="' + s.id + '"><div class="n">' + esc(s.name) + '</div>'
         + '<div class="f"><div class="imin"><input value="' + esc(val) + '" placeholder="' + (s.optional ? "비워 두면 이 칸을 쓰지 않습니다" : "비워 두면 뷰어가 뽑습니다") + '"><button type="button" class="impick" data-pick="' + s.id + '" title="기존 항목에서 고르기" aria-label="기존 항목에서 고르기"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>'
         + (x.evidence && st === "src" ? '<small>“' + esc(String(x.evidence).slice(0, 80)) + '”</small>' : "") + '</div>'
-        + '<span class="ist">' + (st === "src" ? "원문에 있음" : st === "guess" ? "AI가 추측함" : "비어 있음") + '</span></div>';
+        + '<span class="ist">' + (st === "src" ? "원문에 있음" : st === "guess" ? "AI가 추측함" : st === "mine" ? "고친 값 유지" : "비어 있음") + '</span></div>';
     }).join("");
     html += '<h4 class="imh">' + esc(g.name) + '</h4>' + rows;
   });
   $("imS2").innerHTML = html;
   var n = { src: 0, guess: 0 }; [].forEach.call($("imS2").querySelectorAll(".imrow"), function(r){ if(r.classList.contains("src")) n.src++; if(r.classList.contains("guess")) n.guess++; });
-  $("imSum").textContent = "원문에 있음 " + n.src + "칸 · AI가 추측함 " + n.guess + "칸. 값을 고치거나 비울 수 있습니다. 주황색 칸은 원문에 없던 내용입니다.";
+  var ne = IM.edits ? Object.keys(IM.edits).length : 0;
+  $("imSum").textContent = "원문에 있음 " + n.src + "칸 · AI가 추측함 " + n.guess + "칸" + (ne ? " · 직접 고친 " + ne + "칸은 그대로 둠" : "") + ". 값을 고치거나 비울 수 있습니다. 주황색 칸은 원문에 없던 내용입니다.";
 }
 /* 확인 화면: 칸마다 ▾ 버튼을 누르면 그 칸의 기존 항목을 검색하며 고를 수 있다. */
 function closeImPick(){ var p = $("imPop"); if(p){ p.remove(); } }
@@ -1516,9 +1510,12 @@ function openImPick(btn){
   var list = pop.querySelector(".iml"), q = pop.querySelector(".imq2");
   function draw(){
     var k = q.value.trim(), cur = inp.value.trim();
+    // 확인 화면의 시대·장르 틀 값으로 궁합을 따진다(본 화면의 목록과 같은 '안 어울림' 표시).
+    var eraLabel = (($("imS2").querySelector('.imrow[data-slot="era"] input') || {}).value || "").trim(), eo = SLOT.era.options.filter(function(o){ return o.label === eraLabel; })[0], ctx = eo ? { era: eo.id } : {};
+    var why = function(o){ return sid === "era" ? "" : reason(s, o, ctx); };
     var opts = s.options.filter(function(o){ return !o.preset && (!k || o.label.indexOf(k) >= 0 || (o.desc || "").indexOf(k) >= 0); });
-    opts.sort(function(a, b){ return (b.label === cur) - (a.label === cur) || (a.rare ? 1 : 0) - (b.rare ? 1 : 0) || (b.count || 0) - (a.count || 0); });
-    list.innerHTML = opts.length ? opts.map(function(o){ return '<button type="button" data-val="' + esc(o.label) + '" class="' + (o.label === cur ? "cur" : "") + '"><b>' + esc(o.label) + '</b>' + (o.rare ? '<span class="flag rare">드묾</span>' : "") + ((o.custom || o.mine) ? '<span class="flag mine">내 것</span>' : "") + (o.desc ? '<small>' + esc(o.desc) + '</small>' : o.count ? '<small>작품 ' + num(o.count) + '건</small>' : "") + '</button>'; }).join("")
+    opts.sort(function(a, b){ return (b.label === cur) - (a.label === cur) || (why(a) ? 1 : 0) - (why(b) ? 1 : 0) || (a.rare ? 1 : 0) - (b.rare ? 1 : 0) || (b.count || 0) - (a.count || 0); });
+    list.innerHTML = opts.length ? opts.map(function(o){ return '<button type="button" data-val="' + esc(o.label) + '" class="' + (o.label === cur ? "cur" : "") + '"><b>' + esc(o.label) + '</b>' + (o.rare ? '<span class="flag rare">드묾</span>' : "") + (why(o) ? '<span class="flag clash">안 어울림</span>' : "") + ((o.custom || o.mine) ? '<span class="flag mine">내 것</span>' : "") + (o.desc ? '<small>' + esc(o.desc) + '</small>' : o.count ? '<small>작품 ' + num(o.count) + '건</small>' : "") + '</button>'; }).join("")
       : '<p class="imnone">맞는 항목이 없습니다. 입력 칸에 직접 적으면 새 항목(내 것)으로 넣습니다.</p>';
   }
   draw(); q.addEventListener("input", draw); q.focus();
@@ -1531,6 +1528,7 @@ $("imS2").addEventListener("input", function(e){
   var row = e.target.closest(".imrow"); if(!row) return;
   row.classList.remove("src", "guess", "none"); row.classList.add(e.target.value.trim() ? "mine" : "none");
   var v = e.target.value.trim(), inList = v && SLOT[row.dataset.slot].options.some(function(o){ return !o.preset && o.label === v; });
+  (IM.edits = IM.edits || {})[row.dataset.slot] = v;
   row.querySelector(".ist").textContent = !v ? "비어 있음" : inList ? "목록에서 고름" : "직접 적음(새 항목)";
 });
 function applyImport(){
@@ -1599,7 +1597,7 @@ $("imGo").onclick = analyze; $("imApply").onclick = applyImport;
 $("imBack").onclick = function(){ imStep(1); };
 $("imClose").onclick = function(){ closeImport(); }; $("imScrim").onclick = function(){ closeImport(); };
 $("imStop").onclick = stopAI;
-$("im").addEventListener("keydown", function(e){ if(e.key === "Escape"){ e.stopPropagation(); closeImport(); } });
+$("im").addEventListener("keydown", function(e){ if(e.key === "Escape"){ e.stopPropagation(); if($("imPop")){ closeImPick(); return; } closeImport(); } });
 // 파일 넣기: .md/.txt 는 이야기로, .json 은 채팅에서 받은 가져오기 파일로 읽는다(확인 화면부터 시작).
 function imReadFile(f){
   if(!f) return; var rd = new FileReader();
@@ -2394,6 +2392,7 @@ $("meCancel").onclick = closeMemo; $("meScrim").onclick = closeMemo;
 $("me").addEventListener("keydown", function(e){
   if(e.key === "Escape"){ e.stopPropagation(); closeMemo(); }
   if(e.key === "Enter" && (e.metaKey || e.ctrlKey || e.target.id === "meName")){ e.preventDefault(); $("meSave").onclick(); }
+  if(e.key === "Tab"){ var f = [].filter.call($("me").querySelectorAll("input,textarea,button"), function(x){ return x.offsetParent !== null; }), i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
 });
 $("btnExport").onclick = function(){
   var blob = new Blob([JSON.stringify({ app:"bl-viewer", version:D.version, exported_at:new Date().toISOString(), saved:S.saved, custom:S.custom }, null, 1)], {type:"application/json"});
