@@ -92,7 +92,10 @@ kbd{font:500 11px/1 Pretendard,sans-serif;background:rgba(255,255,255,.22);paddi
 .card.g-extra .rows{display:grid;grid-template-columns:repeat(2,1fr)}
 .row{display:grid;grid-template-columns:1fr auto;align-items:start;gap:2px;padding:10px 6px 10px 12px;border-radius:16px}
 .row:hover{background:#fff}
-.row.locked{background:#fff;box-shadow:inset 0 0 0 1.5px var(--green-2)}
+/* 잠긴 칸은 테두리로 강조하지 않는다. 자물쇠 아이콘만 채워서 알린다. */
+.row.locked{background:transparent;box-shadow:none}
+.row.locked .ic[data-act="lock"]{color:var(--green);background:var(--green-bg)}
+.row.locked .ic[data-act="lock"] svg rect{fill:var(--green);stroke:var(--green)}
 .row .main{padding:0;cursor:pointer;min-width:0;text-align:left;width:100%}
 .row .name{font-size:13px;color:var(--text-3);display:block;font-weight:400}
 .row .val{font-size:17px;font-weight:600;display:block;letter-spacing:-.01em;line-height:1.4;margin-top:1px}
