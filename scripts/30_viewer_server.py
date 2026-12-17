@@ -3,6 +3,7 @@
 
 - 뷰어(viewer/)를 http://127.0.0.1:8791 에서 보여 준다.
 - POST /api/ai  {prompt, model}  → `claude -p` 를 실행하여 답과 토큰 사용량을 돌려준다.
+- POST /api/cancel {id}        → 쓰고 있는 요청을 중단한다(Claude 프로세스를 끝낸다)
 - GET  /api/status              → 쓸 수 있는 모델 목록
 - GET  /api/usage               → 오늘과 전체의 사용량 합계(data/logs/claude_usage.jsonl 기준)
 - GET/POST /api/store           → 뷰어의 작업 내용 전체를 '작업/상태.json' 에서 읽고 쓴다(하루에 한 번 '작업/백업/'에 사본을 남긴다)
@@ -17,11 +18,14 @@ import json
 import os
 import re
 import secrets
+import select
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 from datetime import datetime
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -65,18 +69,58 @@ def find_claude():
 CLAUDE = find_claude()
 
 
-def ask_claude(prompt, model):
+RUNNING = {}      # 요청 id → 실행 중인 Claude 프로세스
+CANCELLED = set()
+
+
+class Cancelled(Exception):
+    """사용자가 중단을 눌렀거나 뷰어 창이 닫혔다."""
+
+
+def client_gone(conn):
+    """요청을 보낸 창이 연결을 끊었는지 본다(중단을 누르거나 창을 닫은 경우)."""
+    try:
+        if not select.select([conn], [], [], 0)[0]:
+            return False
+        return conn.recv(1, socket.MSG_PEEK) == b""
+    except (OSError, ValueError):
+        return True
+
+
+def ask_claude(prompt, model, rid="", conn=None):
     WORKDIR.mkdir(exist_ok=True)
     env = dict(os.environ)
     env.pop("ANTHROPIC_API_KEY", None)  # 구독 로그인을 쓴다. 키가 있으면 키 요금으로 나가므로 뺀다.
     cmd = [CLAUDE, "-p", "--model", model, "--output-format", "json", "--tools", "", "--no-session-persistence",
            "--strict-mcp-config", "--setting-sources", "", "--disable-slash-commands", "--system-prompt", SYSTEM]
-    r = subprocess.run(cmd, input=prompt.encode("utf-8"), stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=str(WORKDIR), env=env, timeout=TIMEOUT)
-    out = r.stdout.decode("utf-8", "replace").strip()
+    p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=str(WORKDIR), env=env)
+    if rid:
+        RUNNING[rid] = p
+    deadline, data, so, se = time.time() + TIMEOUT, prompt.encode("utf-8"), b"", b""
+    try:
+        while True:
+            try:
+                so, se = p.communicate(input=data, timeout=0.5)
+                break
+            except subprocess.TimeoutExpired:
+                data = None  # 입력은 처음 한 번만 보낸다
+                if rid in CANCELLED or (conn is not None and client_gone(conn)):
+                    p.kill()
+                    p.communicate()
+                    raise Cancelled()
+                if time.time() > deadline:
+                    p.kill()
+                    p.communicate()
+                    raise subprocess.TimeoutExpired(cmd, TIMEOUT)
+    finally:
+        RUNNING.pop(rid, None)
+        CANCELLED.discard(rid)
+
+    out = so.decode("utf-8", "replace").strip()
     try:
         d = json.loads(out)
     except ValueError:
-        raise RuntimeError((r.stderr.decode("utf-8", "replace").strip() or out or "Claude가 응답하지 않았습니다")[:400])
+        raise RuntimeError((se.decode("utf-8", "replace").strip() or out or "Claude가 응답하지 않았습니다")[:400])
     if d.get("is_error") or not d.get("result"):
         raise RuntimeError(str(d.get("result") or d.get("subtype") or "Claude가 내용을 돌려주지 않았습니다")[:400])
     u = d.get("usage") or {}
@@ -218,12 +262,21 @@ class Handler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
-        if not self.path.startswith(("/api/ai", "/api/store", "/api/file")):
+        if not self.path.startswith(("/api/ai", "/api/store", "/api/file", "/api/cancel")):
             return self.send_json(404, {"error": "없는 주소입니다"})
         if not self.local_only() or "application/json" not in (self.headers.get("Content-Type") or ""):
             return self.send_json(403, {"error": "이 컴퓨터의 뷰어에서만 쓸 수 있습니다"})
         if not secrets.compare_digest(self.headers.get("X-Viewer-Token") or "", TOKEN):
             return self.send_json(403, {"error": "뷰어를 새로 고친 뒤에 다시 시도해 주세요", "code": "token"})
+        if self.path.startswith("/api/cancel"):
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                rid = str(json.loads(self.rfile.read(n).decode("utf-8")).get("id") or "") if 0 < n < 2000 else ""
+            except (ValueError, UnicodeDecodeError):
+                rid = ""
+            if rid and rid in RUNNING:
+                CANCELLED.add(rid)
+            return self.send_json(200, {"ok": True})
         if self.path.startswith(("/api/store", "/api/file")):
             try:
                 n = int(self.headers.get("Content-Length") or 0)
@@ -250,7 +303,7 @@ class Handler(SimpleHTTPRequestHandler):
             if n <= 0 or n > MAX_PROMPT * 4 + 2000:
                 raise ValueError
             req = json.loads(self.rfile.read(n).decode("utf-8"))
-            prompt, model = str(req.get("prompt") or "").strip(), str(req.get("model") or "sonnet")
+            prompt, model, rid = str(req.get("prompt") or "").strip(), str(req.get("model") or "sonnet"), str(req.get("id") or "")[:64]
             if not prompt or len(prompt) > MAX_PROMPT or model not in MODEL_IDS:
                 raise ValueError
         except (ValueError, UnicodeDecodeError):
@@ -258,7 +311,13 @@ class Handler(SimpleHTTPRequestHandler):
         if not SLOTS.acquire(blocking=False):
             return self.send_json(429, {"error": "이미 다른 요청 두 개를 쓰는 중입니다. 끝난 뒤에 다시 눌러 주세요"})
         try:
-            res = ask_claude(prompt, model)
+            res = ask_claude(prompt, model, rid, self.connection)
+        except Cancelled:
+            sys.stderr.write("[%s] 요청이 중단되었습니다\n" % datetime.now().strftime("%H:%M:%S"))
+            try:
+                return self.send_json(499, {"error": "중단했습니다", "code": "cancelled"})
+            except OSError:
+                return None
         except subprocess.TimeoutExpired:
             return self.send_json(504, {"error": "Claude의 응답이 %d분을 넘겨 멈췄습니다. 다시 시도하거나 더 빠른 모델을 골라 주세요" % (TIMEOUT // 60)})
         except RuntimeError as e:
