@@ -116,6 +116,7 @@ kbd{font:500 11px/1 Pretendard,sans-serif;background:rgba(255,255,255,.22);paddi
 .row.off .val{color:var(--text-4);font-weight:500}
 .row .desc{font-size:11.5px;color:var(--text-2);display:block;margin-top:3px;font-weight:400;line-height:1.5}
 .row .tools{display:flex;gap:0;padding-top:8px}
+.row.off .tools [data-act=edit],.row.off .tools [data-act=one],.row.off .tools [data-act=lock]{display:none}   /* 조합에서 뺀 칸은 체크만 보인다 */
 .row input.edit{width:100%;height:36px;margin-top:2px;border:0;border-radius:10px;box-shadow:inset 0 0 0 2px var(--green);padding:0 10px;font:inherit;font-size:14px;font-weight:600;outline:none;background:#fff;color:var(--ink)}
 .row .edithelp{display:block;font-size:12px;color:var(--text-3);margin-top:4px}
 .ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:var(--text-4)}
@@ -813,7 +814,14 @@ function initStore(){
       if(S.hist && S.hist.length){ HIST = S.hist.slice(-60); HI = HIST.length - 1; } else { HIST = [histEntry()]; HI = 0; } render();
       if(!HAD_LOCAL || CONFLICT) toast("'작업' 폴더에 저장해 둔 내용을 불러왔습니다");
       STORE = true; storeMsg(true);
-    } else { STORE = true; pushStore(); }
+    } else {
+      // 폴더와 브라우저의 내용이 같으면 다시 올리지 않는다. 올리면 저장 시각만 바뀌어, 먼저 열려 있던 다른 창이 '다른 창에서 바뀜'으로 잘못 멈춘다.
+      var same = false;
+      try{ var pickK = function(x){ var o = {}; ["pick","lock","on","strict","wild","saved","format","custom","origin","blank","work"].forEach(function(k){ o[k] = x[k] === undefined ? null : x[k]; }); return JSON.stringify(o); };
+        same = !!(d && d.state) && pickK(S) === pickK(d.state) && JSON.stringify(AI) === JSON.stringify(d.ai || {}); }catch(e){}
+      STORE = true;
+      if(same){ try{ localStorage.setItem(UK, d.updated || ""); }catch(e){} storeMsg(true); } else pushStore();
+    }
   }).catch(function(){ storeMsg(); });
 }
 
@@ -2197,7 +2205,9 @@ function openDrawer(id){
   $("dAdd").hidden = false; $("dInput").value = ""; $("dInput").placeholder = "검색하거나 직접 입력 (선택지 " + s.options.length + "개)";
   lockScroll(true); document.body.classList.add("open"); $("drawer").setAttribute("aria-hidden","false");
 }
-function lockScroll(on){ document.documentElement.classList.toggle("noscroll", !!on); }
+// 뒤 화면 스크롤 잠금은 '지금 열린 창이 하나라도 있는가'로 정한다. 켜고 끄기를 따로 하면 창이 겹칠 때(읽기 창 위의 확인 창, 서랍을 닫으며 여는 창) 잠금이 풀린다.
+function syncScrollLock(){ var open = document.body.classList.contains("open") || ["rd","im","me","sv","wc","sp","cf"].some(function(id){ var e = $(id); return e && !e.hidden; }); document.documentElement.classList.toggle("noscroll", open); }
+function lockScroll(){ syncScrollLock(); (window.queueMicrotask || setTimeout)(syncScrollLock); }
 function closeDrawer(){ lockScroll(false); document.body.classList.remove("open"); $("drawer").setAttribute("aria-hidden","true"); openSlot = null; }
 function choose(slotId, optId){
   S.pick[slotId] = optId; S.lock[slotId] = true;
@@ -2355,7 +2365,8 @@ $("btnPrompt").onclick = function(){ copy(aiPrompt(), fmt(S.format).label + " �
 $("segWild").onclick = function(e){ var b = e.target.closest("button"); if(b && +b.dataset.v !== +S.wild) confirmSetting("wild", +b.dataset.v, "뻔하지 않은 설정 섞기", b.textContent); };
 $("segFormat").onclick = function(e){ var b = e.target.closest("button"); if(!b) return;
   var was = !!fmt(S.format).episodes; S.format = b.dataset.v; var now = !!fmt(S.format).episodes;
-  if(was !== now){ ["rival","ally","blocker"].forEach(function(id){ if(SLOT[id]) S.on[id] = now; }); if(now) toast("시리즈에서는 주변 인물 칸을 켜 두었습니다"); }
+  // 켜는 주변 인물 칸이 비어 있으면 바로 뽑는다. 비워 두면 조합이 덜 찬 것으로 보여 '이 조합으로 만들기'가 통째로 사라진다.
+  if(was !== now){ ["rival","ally","blocker"].forEach(function(id){ var sl = SLOT[id]; if(!sl) return; S.on[id] = now; if(now && !sl.byId[S.pick[id]]){ S.pick[id] = null; S.pick[id] = draw(sl, S.pick); } }); if(now) toast("시리즈에서는 주변 인물 칸을 켜 두었습니다"); }
   persist(); render(); };
 $("segStrict").onclick = function(e){ var b = e.target.closest("button"); if(b && +b.dataset.v !== +S.strict) confirmSetting("strict", +b.dataset.v, "조합 맞추기", b.textContent); };
 /* 설정을 바꾸기 전에, 바꾸면 조합이 어떻게 달라지는지 먼저 보여 주고 확인을 받는다. */
