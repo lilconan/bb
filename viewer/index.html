@@ -1264,7 +1264,7 @@ function renderSync(){
 $("syncAll").onclick = syncAll; $("syncStop").onclick = stopAI;
 /* AI에게 글을 고쳐 쓰게 한다. 요청이 설정 칸을 바꾸는 내용이면, 바꿀 칸을 함께 받아 확인한 뒤에 설정에도 반영한다. */
 function reviseCore(kind, id, instruction, stateEl, quiet){
-  if(busy || needKey()) return Promise.resolve(false);
+  if(busyGuard() || needKey()) return Promise.resolve(false);
   ensureWork();
   var key = docKey(kind, id), hit = AI[key]; if(!hit) return Promise.resolve(false);
   var label = (rdItems(kind).filter(function(x){ return x.id === String(id); })[0] || {}).label || "";
@@ -1381,7 +1381,7 @@ function parseJSON(text){
 function analyze(){
   var text = $("imText").value.trim();
   if(text.length < 20){ $("imState").textContent = "이야기를 조금 더 적어 주세요(20자 이상)"; $("imState").className = "aistate err"; return; }
-  if(busy || needKey()) return;
+  if(busyGuard() || needKey()) return;
   busy = true; IM.running = true; $("imGo").disabled = true;
   var pg = startProg($("imState"), "analyze", "이야기를 칸으로 나누는 중입니다");
   callAI(analyzePrompt(text)).then(function(v){
@@ -1511,7 +1511,8 @@ $("btnKey").onclick = function(){ var b = $("keyBox"); b.hidden = !b.hidden; if(
 $("keyBox").addEventListener("submit", function(e){ e.preventDefault(); var v = $("keyInput").value.trim(); if(!v) return; try{ localStorage.setItem(GK, v); }catch(err){} $("keyInput").value = ""; $("keyBox").hidden = true; toast("키를 이 브라우저에 저장했습니다"); });
 $("keyDel").onclick = function(){ try{ localStorage.removeItem(GK); }catch(e){} $("keyBox").hidden = true; toast("저장된 키를 지웠습니다"); };
 /* 글을 쓸 AI: 연결 프로그램(scripts/30_viewer_server.py)이 켜져 있으면 Claude Code 를, 아니면 Gemini 키를 쓴다. */
-var MK = "bl-viewer-state-v1-model", CLAUDE_MODELS = [], TOKEN = "";
+var MK = "bl-viewer-state-v1-model-2",   // 2026-12-17 기본 모델을 Opus 5.5로 바꾸면서 예전 선택을 초기화했다
+   MK_UNUSED = "", CLAUDE_MODELS = [], TOKEN = "";
 function aiModel(){ return $("aiModel").value || "gemini"; }
 function isClaude(){ return aiModel() !== "gemini"; }
 function num(n){ return String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
@@ -1597,8 +1598,16 @@ function keepAI(k, v){
 /* 진행 표시: 응답이 한꺼번에 오기 때문에 실제 진행률은 알 수 없다. 같은 종류의 요청이 지난번에 걸린 시간을 기억해 두고, 그 시간에 비추어 예상 진행률을 보여 준다. */
 var DK = KEY + "-dur", PROG = null, PROG_NOTE = "";
 function durGet(){ try{ return JSON.parse(localStorage.getItem(DK)) || {}; }catch(e){ return {}; } }
+/* AI는 한 번에 하나씩 쓴다(글끼리 서로를 참고하므로). 쓰는 중에 다른 것을 누르면 무엇을 쓰는 중인지 알려 준다. */
+var BUSY_LABEL = "";
+function busyGuard(){
+  if(!busy) return false;
+  toast((BUSY_LABEL ? BUSY_LABEL.replace(/ 중입니다$/, " 중") : "AI가 다른 글을 쓰는 중") + "입니다. 끝난 뒤에 다시 눌러 주세요");
+  return true;
+}
 function startProg(el, kind, label){
-  var model = aiModel(), k = kind + "|" + model, exp = durGet()[k] || ({ haiku: 35, sonnet: 60, opus: 95, fable: 120, gemini: 25 }[model] || 60), t0 = Date.now(), known = !!durGet()[k];
+  BUSY_LABEL = label;
+  var model = aiModel(), k = kind + "|" + model, exp = durGet()[k] || ({ haiku: 35, sonnet: 60, opus: 95, "claude-opus-5-5": 95, fable: 120, gemini: 25 }[model] || 60), t0 = Date.now(), known = !!durGet()[k];
   function tick(){
     var t = (Date.now() - t0) / 1000, r = t / exp, pct = r < 1 ? Math.round(r * 88) : Math.min(98, Math.round(88 + 10 * (1 - Math.exp(-(r - 1) * 1.5))));
     el.className = "aistate prog";
@@ -1609,7 +1618,7 @@ function startProg(el, kind, label){
   var stopBtn = $({ castState: "castStop", epState: "epStop", rdState: "rdStop", syncState: "syncStop", imState: "imStop" }[el.id] || "btnStop"); stopBtn.hidden = false;
   PROG_NOTE = ""; tick(); var iv = setInterval(tick, 500);
   return { done: function(ok){
-    clearInterval(iv); PROG = null; PROG_NOTE = ""; stopBtn.hidden = true; RUN = null;
+    clearInterval(iv); PROG = null; PROG_NOTE = ""; BUSY_LABEL = ""; stopBtn.hidden = true; RUN = null;
     if(ok){ var t = (Date.now() - t0) / 1000, d = durGet(); d[k] = Math.round(d[k] ? d[k] * 0.5 + t * 0.5 : t); try{ localStorage.setItem(DK, JSON.stringify(d)); }catch(e){} }
   } };
 }
@@ -1626,7 +1635,7 @@ function fileStamp(){ var d = new Date(), z = function(n){ return ("0" + n).slic
 function fileName(){ var d = new Date(), z = function(n){ return ("0" + n).slice(-2); }; return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + " " + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()) + " " + fmt(S.format).label + " " + short(L("era")) + " " + L("top_role") + "와 " + L("bot_role"); }
 function needKey(){ if(isClaude() || getKey()) return false; $("keyBox").hidden = false; $("keyInput").focus(); state("먼저 Gemini 키를 한 번 입력해 주세요", true); return true; }
 function writePlan(){
-  if(busy || needKey()) return Promise.resolve(false);
+  if(busyGuard() || needKey()) return Promise.resolve(false);
   ensureWork();
   var mySig = sig(), t0 = Date.now(), bs = basisFor("plan", "plan");
   busy = true; $("btnAI").disabled = true; var pg = startProg($("aiState"), "plan", "쓰는 중입니다");
@@ -1664,7 +1673,7 @@ function writeEpsFrom(list){
 }
 function stChip(done, writing, stale){ return '<span class="st' + (stale && !writing ? " warn" : "") + '">' + (writing ? "쓰는 중" : stale ? "기준이 바뀜" : done ? '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>완료' : "아직") + '</span>'; }
 function writeEp(n){
-  if(busy || needKey()) return Promise.resolve(false);
+  if(busyGuard() || needKey()) return Promise.resolve(false);
   ensureWork();
   var f = fmt(S.format), base = sig(), plan = AI[base], bs = basisFor("ep", n);
   if(!plan){ epState("먼저 'AI로 채우기'로 시리즈 기획을 받아 주세요", true); $("btnAI").scrollIntoView({ behavior:"smooth", block:"center" }); return Promise.resolve(false); }
@@ -1753,7 +1762,7 @@ function renderCast(){
   $("castCopyAll").hidden = !n;
 }
 function writeCast(id, chain){
-  if(busy || needKey()) return Promise.resolve(false);
+  if(busyGuard() || needKey()) return Promise.resolve(false);
   var c = castList().filter(function(x){ return x.id === id; })[0]; if(!c) return Promise.resolve(false);
   ensureWork();
   var key = castKey(id), t0 = Date.now(), bs = basisFor("cast", id);

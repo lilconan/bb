@@ -40,8 +40,8 @@ FOLDERS = {u"저장한 조합": ".md", u"내보내기": ".md", u"백업": ".json
 MAX_STATE = 30 * 1024 * 1024
 PORT = int(os.environ.get("BL_VIEWER_PORT", "8791"))
 MODELS = [
+    {"id": "claude-opus-5-5", "label": "Claude Opus 5.5", "note": "기본 · 공들인 글"},
     {"id": "sonnet", "label": "Claude Sonnet", "note": "빠르고 고른 품질"},
-    {"id": "opus", "label": "Claude Opus", "note": "더 공들인 글"},
     {"id": "fable", "label": "Claude Fable", "note": "가장 뛰어나지만 사용량이 큼"},
     {"id": "haiku", "label": "Claude Haiku", "note": "가장 빠르고 가벼움"},
 ]
