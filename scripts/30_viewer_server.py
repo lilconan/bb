@@ -113,12 +113,25 @@ def usage_summary():
     return s
 
 
+CORRUPT = {"moved": False}
+
+
 def read_state():
     if not STATE.exists():
         return None
     try:
-        return json.loads(STATE.read_text(encoding="utf-8"))
+        d = json.loads(STATE.read_text(encoding="utf-8"))
+        if not isinstance(d, dict):
+            raise ValueError
+        return d
     except ValueError:
+        # 읽을 수 없는 파일은 덮어쓰지 않고 백업 폴더로 옮겨 둔다(사람이 열어서 고쳐 볼 수 있게).
+        try:
+            (WORK / u"백업").mkdir(exist_ok=True)
+            os.replace(str(STATE), str(WORK / u"백업" / (u"상태 손상 %s.json" % datetime.now().strftime("%Y-%m-%d %H%M%S"))))
+            CORRUPT["moved"] = True
+        except OSError:
+            pass
         return None
 
 
@@ -195,7 +208,9 @@ class Handler(SimpleHTTPRequestHandler):
             if self.path.startswith("/api/usage"):
                 return self.send_json(200, usage_summary())
             if self.path.startswith("/api/store"):
-                return self.send_json(200, {"data": read_state(), "folder": str(WORK)})
+                data = read_state()
+                moved, CORRUPT["moved"] = CORRUPT["moved"], False
+                return self.send_json(200, {"data": data, "corrupt": moved})
             return self.send_json(404, {"error": "없는 주소입니다"})
         return super().do_GET()
 
