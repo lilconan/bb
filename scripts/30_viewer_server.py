@@ -193,11 +193,18 @@ class Stale(Exception):
     """다른 창이 그사이에 저장했다. 오래된 내용으로 덮어쓰지 않는다."""
 
 
+def ensure_dirs():
+    """작업 폴더와 하위 폴더(저장한 조합, 내보내기, 백업)를 만든다. 작업 폴더를 통째로 지워도 다시 켜거나 저장할 때 원래 구조대로 생긴다."""
+    WORK.mkdir(parents=True, exist_ok=True)
+    for name in FOLDERS:
+        (WORK / name).mkdir(exist_ok=True)
+
+
 def write_state(data, base):
     """작업 내용을 파일에 쓴다. 쓰다가 끊겨도 기존 파일이 깨지지 않게 임시 파일에 쓴 뒤 바꿔치기한다.
     base 는 이 창이 마지막으로 알고 있던 파일의 수정 시각이다. 파일이 그 뒤에 다른 창에서 바뀌었으면 쓰지 않는다."""
     with LOCK:
-        WORK.mkdir(exist_ok=True)
+        ensure_dirs()
         cur = read_state()
         if cur and str(cur.get("updated") or "") != str(base or ""):
             raise Stale()
@@ -362,6 +369,7 @@ def main():
         srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     except OSError:
         sys.exit("포트 %d 를 이미 다른 프로그램이 쓰고 있습니다. 뷰어가 이미 열려 있다면 브라우저에서 http://127.0.0.1:%d 로 들어가면 됩니다." % (PORT, PORT))
+    ensure_dirs()
     print("뷰어: http://127.0.0.1:%d" % PORT)
     print("작업 폴더: %s" % WORK)
     print("Claude Code: %s" % (CLAUDE or "찾지 못함(AI로 채우기는 Gemini 키로만 쓸 수 있습니다)"))
