@@ -227,8 +227,8 @@ def write_file(folder, name, text):
         raise ValueError
     name = re.sub(r'[\\/:*?"<>|\x00-\x1f]', " ", name)
     name = re.sub(r"\s+", " ", name).strip(" .")[:80] or u"이름 없음"
+    ensure_dirs()   # 서버가 켜진 채로 작업 폴더를 지웠어도 원래 구조대로 다시 만든다
     d = WORK / folder
-    d.mkdir(parents=True, exist_ok=True)
     ext = FOLDERS[folder]
     (d / (name + ext)).write_text(text, encoding="utf-8")
     if folder == u"백업":
@@ -369,7 +369,11 @@ def main():
         srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     except OSError:
         sys.exit("포트 %d 를 이미 다른 프로그램이 쓰고 있습니다. 뷰어가 이미 열려 있다면 브라우저에서 http://127.0.0.1:%d 로 들어가면 됩니다." % (PORT, PORT))
-    ensure_dirs()
+    try:
+        ensure_dirs()
+    except OSError as e:
+        # 작업 폴더를 만들 수 없어도 서버는 켠다(화면과 AI 쓰기는 된다). 저장할 때 오류를 알린다
+        print("주의: 작업 폴더를 만들지 못했습니다(%s). 저장하려면 %s 를 확인해 주세요." % (e.__class__.__name__, WORK))
     print("뷰어: http://127.0.0.1:%d" % PORT)
     print("작업 폴더: %s" % WORK)
     print("Claude Code: %s" % (CLAUDE or "찾지 못함(AI로 채우기는 Gemini 키로만 쓸 수 있습니다)"))
