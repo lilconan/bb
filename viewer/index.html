@@ -50,12 +50,14 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .sec.saved h4{display:flex;align-items:center;gap:6px}
 .sec.saved h4 em{font-style:normal;color:var(--green);font-weight:600}
 #savedList{flex:1;overflow:auto;margin:0 -4px;padding:0 4px}
-.sitem{padding:10px 8px 8px 12px;border-radius:12px;display:grid;grid-template-columns:1fr auto;gap:2px}
+.sitem{position:relative;padding:10px 8px 10px 12px;border-radius:12px;display:grid;grid-template-columns:1fr;gap:2px}
 .sitem:hover{background:var(--gray-bg)}
+.sitem .txt:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 .sitem .txt{font-size:14px;line-height:1.45;cursor:pointer;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .sitem .tag{display:inline-block;font-size:11px;font-weight:600;color:var(--green);background:var(--green-bg);padding:1px 7px;border-radius:9px;margin-right:6px;vertical-align:1px}
-.sitem .tools{display:flex;flex-direction:column;opacity:0}
-.sitem:hover .tools{opacity:1}
+.sitem .tools{position:absolute;right:6px;top:6px;display:flex;flex-direction:row;padding:2px;border-radius:10px;background:var(--gray-bg);box-shadow:0 1px 4px rgba(0,0,0,.1);opacity:0;pointer-events:none}
+.sitem:hover .tools,.sitem:focus-within .tools{opacity:1;pointer-events:auto}
+@media (hover:none){.sitem .tools{position:static;opacity:1;pointer-events:auto;background:none;box-shadow:none;justify-content:flex-end;padding:0}}
 .empty{color:var(--text-3);font-size:13px;line-height:1.55;padding:4px 8px}
 .sidefoot{display:flex;gap:4px;padding:0 2px}
 .link{height:32px;padding:0 10px;border-radius:8px;font-size:13px;color:var(--text-2)}
@@ -715,6 +717,10 @@ try{ UPD0 = localStorage.getItem(UK) || ""; LOCAL0 = localStorage.getItem(KEY) |
 var S = { pick:{}, lock:{}, on:{}, strict:1, wild:1, saved:[], format:"single", custom:{}, origin:"", blank:false, work:null };
 var FORMATS = D.formats || [{ id:"single", label:"단편", prompt:D.prompt }];
 function fmt(id){ for(var i=0;i<FORMATS.length;i++){ if(FORMATS[i].id === id) return FORMATS[i]; } return FORMATS[0]; }
+function eul(w){ w = String(w); var c = w.replace(/[^가-힣0-9A-Za-z]+$/, "").slice(-1), k = c.charCodeAt(0);   // 받침에 따라 을/를을 붙인다
+  if(k >= 0xAC00 && k <= 0xD7A3) return w + ((k - 0xAC00) % 28 ? "을" : "를");
+  if(/[0-9]/.test(c)) return w + ("013678".indexOf(c) >= 0 ? "을" : "를");
+  return w + "을(를)"; }
 function planName(f){ return f.episodes ? f.episodes + "화 전체 구성" : f.label + " 기획"; }   // 시리즈는 화를 다 쓰는 것이 아니라 전체 구성을 쓴다(화는 아래 '화별로 펼치기'에서)
 function promptFor(id){ var f = fmt(id); if(f.prompt) return f.prompt; if(f.episodes && D.seriesPrompt) return D.seriesPrompt.replace(/\{N\}/g, f.episodes); return D.prompt || ""; }
 var HIST = [], HI = -1;
@@ -1012,7 +1018,7 @@ function renderSaved(){
   $("savedCount").textContent = S.saved.length ? S.saved.length : "";
   $("savedList").innerHTML = S.saved.length ? S.saved.map(function(it, i){
     var cur = anyPick() && sameAsSaved(it);
-    return '<div class="sitem'+(cur ? " cur" : "")+'"><div><div class="txt" data-act="load" data-i="'+i+'">'+(cur ? '<span class="tag now">지금 보는 중</span>' : "")+(it.work ? '<span class="tag work">작품</span>' + (it.work.title ? '<b class="wt">' + esc(it.work.title) + '</b>' : "") : "")+(it.format ? '<span class="tag">'+esc(fmt(it.format).label)+'</span>' : "")+esc(logline(it.pick,true))+'</div>'
+    return '<div class="sitem'+(cur ? " cur" : "")+'"><div><div class="txt" role="button" tabindex="0" data-act="load" data-i="'+i+'">'+(cur ? '<span class="tag now">지금 보는 중</span>' : "")+(it.work ? '<span class="tag work">작품</span>' + (it.work.title ? '<b class="wt">' + esc(it.work.title) + '</b>' : "") : "")+(it.format ? '<span class="tag">'+esc(fmt(it.format).label)+'</span>' : "")+esc(logline(it.pick,true))+'</div>'
       + (it.memo ? '<div class="smemo">'+esc(it.memo)+'</div>' : "")+'</div>'
       + '<span class="tools"><button class="ic" title="글로 복사" data-act="copy" data-i="'+i+'"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15V6a1 1 0 0 1 1-1h9"/></svg></button>'
       + '<button class="ic" title="'+(it.work ? "작품 이름과 메모 고치기" : "메모 고치기")+'" data-act="rename" data-i="'+i+'">'+IC.pen+'</button>'
@@ -1391,7 +1397,7 @@ function reviseCore(kind, id, instruction, stateEl, quiet){
     "- 요청이 설정 칸 목록의 값(인물의 성격·태도·직업, 세계관, 관계, 장애물 등)을 바꾸는 내용이라면, 글 맨 끝에 다음 한 줄을 덧붙인다. 바꿀 칸이 없으면 덧붙이지 않는다.",
     '  @@설정변경@@ [{"id":"칸 id","값":"새 값(짧은 한 구절)"}]']).join("\n");
   var t0 = Date.now(); busy = true; if(RD) renderReader(); renderSync();
-  var pg = startProg(stateEl, "revise", label + "을(를) 고쳐 쓰는 중입니다");
+  var pg = startProg(stateEl, "revise", eul(kind === "cast" ? label + " 시트" : label) + " 고쳐 쓰는 중입니다");
   return callAI(prompt).then(function(v){
     pg.done(true); busy = false;
     var text = v.text, props = [], at = text.lastIndexOf("@@설정변경@@");
@@ -1405,7 +1411,7 @@ function reviseCore(kind, id, instruction, stateEl, quiet){
     n.text = text; n.model = v.model; n.at = v.at; n.revised = instruction.split("\n")[0].slice(0, 120); delete n.edited;
     AI[key] = n; setBasis(kind, id); saveAI();
     if(RD){ $("rdAskIn").value = ""; renderReader(); $("rdState").textContent = Math.round((Date.now() - t0) / 1000) + "초 만에 고쳐 썼습니다" + (v.usage ? " · " + usageText(v.usage) : ""); }
-    else stateEl.textContent = label + "을(를) 맞추었습니다";
+    else stateEl.textContent = eul(kind === "cast" ? label + " 시트" : label) + " 맞추었습니다";
     renderMake(); renderFormats();
     if(props.length && !quiet) proposeSlots(props, kind, id);
     return true;
@@ -1744,11 +1750,11 @@ function stoppedErr(){ var e = new Error("중단했습니다"); e.stopped = true
 // Claude Code 가 영어로 돌려주는 오류 가운데 자주 만나는 것을 한국어로 바꾼다.
 function friendlyError(m, src){
   m = String(m || "");
-  if(src === "gemini" && /quota|exhausted|rate limit/i.test(m)) return "Gemini 무료 한도에 도달했습니다. 모델 선택에서 Claude를 고르거나, 한국 시각 오후 5시 이후에 다시 시도해 주세요.";
+  if(src === "gemini" && /quota|exhausted|rate limit/i.test(m)) return "Gemini 무료 한도에 도달했습니다. 왼쪽 바의 'AI 모델'에서 Claude를 고르거나, 한국 시각 오후 5시 이후에 다시 시도해 주세요.";
   if(/usage limit|hit your|limit reached|rate limit|usage credits|resource has been exhausted|quota/i.test(m)){
     var r = m.match(/resets?\s+(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)/i), when = "";
     if(r){ var h = +r[1] % 12 + (/pm/i.test(r[3]) ? 12 : 0); when = (h < 12 ? "오전 " : "오후 ") + (h % 12 || 12) + "시" + (r[2] && r[2] !== "00" ? " " + r[2] + "분" : "") + "에 "; }
-    return "Claude 사용 한도에 도달했습니다. " + (when ? when + "다시 쓸 수 있습니다." : "잠시 뒤에 다시 시도해 주세요.") + " 그동안은 모델 선택에서 Gemini를 고를 수 있습니다(키 필요).";
+    return "Claude 사용 한도에 도달했습니다. " + (when ? when + "다시 쓸 수 있습니다." : "잠시 뒤에 다시 시도해 주세요.") + " 그동안은 왼쪽 바의 'AI 모델'에서 Gemini를 고를 수 있습니다(키 필요).";
   }
   if(/overloaded|529/i.test(m)) return "Claude 쪽이 붐벼서 응답하지 못했습니다. 잠시 뒤에 다시 시도해 주세요.";
   if(/not logged in|login|authentication/i.test(m)) return "Claude Code에 로그인되어 있지 않습니다. 터미널에서 claude 를 한 번 실행해 로그인해 주세요.";
@@ -1835,6 +1841,9 @@ function saveFile(folder, name, text, retried){
     if(!r.ok) throw new Error(j.error || "저장하지 못했습니다"); return j.path;
   }); });
 }
+function pad2(n){ return ("0" + n).slice(-2); }
+function localDay(d){ d = d || new Date(); return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }   // toISOString()은 UTC라서 자정~오전 9시에 하루 전 날짜가 된다
+function localStamp(iso){ var d = new Date(iso); return isNaN(d) ? "" : localDay(d) + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
 function fileStamp(){ var d = new Date(), z = function(n){ return ("0" + n).slice(-2); }; return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + " " + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()); }
 function fileName(){ var d = new Date(), z = function(n){ return ("0" + n).slice(-2); }; return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + " " + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()) + " " + fmt(S.format).label + " " + short(L("era")) + " " + L("top_role") + "와 " + L("bot_role"); }
 function needKey(){ if(isClaude() || getKey()) return false; $("keyBox").hidden = false; $("keyInput").focus(); state("먼저 Gemini 키를 한 번 입력해 주세요", true); return true; }
@@ -1842,7 +1851,7 @@ function writePlan(){
   if(busyGuard() || needKey()) return Promise.resolve(false);
   ensureWork();
   var mySig = sig(), t0 = Date.now(), bs = basisFor("plan", "plan");
-  busy = true; $("btnAI").disabled = true; var pg = startProg($("aiState"), "plan", "쓰는 중입니다");
+  busy = true; $("btnAI").disabled = true; var pg = startProg($("aiState"), "plan", eul(planName(fmt(S.format))) + " 쓰는 중입니다");
   var old = AI[mySig];
   return callAI(aiPrompt()).then(function(v){ pg.done(true); v.basis = bs;
     if(old) v.prev = { text: old.text, model: old.model, at: old.at, edited: old.edited, revised: old.revised, basis: old.basis };   // 덮어쓰기 전의 기획은 큰 창의 '되돌리기'로 돌아갈 수 있다
@@ -1869,7 +1878,7 @@ $("cfMine").onclick = function(){
 };
 $("btnAI").onclick = function(){
   var h = AI[sig()];
-  if(h && !busy && !confirm("이미 쓴 " + fmt(S.format).label + " 기획을 새로 씁니다" + (h.edited || h.revised ? "(직접 고치거나 AI로 고쳐 쓴 내용 포함)" : "") + ".\n이전 기획은 큰 창의 '되돌리기'로 돌아갈 수 있습니다. 계속할까요?")) return;
+  if(h && !busy && !confirm("이미 쓴 " + eul(planName(fmt(S.format))) + " 새로 씁니다" + (h.edited || h.revised ? "(직접 고치거나 AI로 고쳐 쓴 내용 포함)" : "") + ".\n이전 기획은 큰 창의 '되돌리기'로 돌아갈 수 있습니다. 계속할까요?")) return;
   writePlan();
 };
 var EP = 0;
@@ -2041,7 +2050,7 @@ function rdItems(kind){
   // 기획과 화별 내용은 한 묶음이다. 시리즈라면 창 안에서 기획 → 1화 → 2화 … 로 옮겨 다닌다.
   if(kind === "src") return [{ id: "src", label: "원작 메모", hit: AI[srcKey()] }];
   if(kind === "plan" || kind === "ep"){
-    var a = [{ id: "plan", label: f.label + " 기획", hit: AI[sig()] }];
+    var a = [{ id: "plan", label: planName(f), hit: AI[sig()] }];
     for(var i = 1; i <= (f.episodes || 0); i++) a.push({ id: String(i), label: i + "화", hit: AI[sig() + "|ep" + i] });
     return a;
   }
@@ -2076,7 +2085,7 @@ function renderReader(){
   }).join("");
   var body = $("rdBody");
   var why = cur.hit && staleOf(RD.kind, cur.id);
-  if(cur.hit){ body.innerHTML = (why ? '<div class="rstale"><b>이 글을 쓴 뒤에 바뀐 것이 있습니다</b><ul>' + why.map(function(w){ return "<li><em>" + esc(w.t) + "</em> " + esc(w.d.join(", ")) + "</li>"; }).join("") + '</ul><div class="rsbtn"><button class="btn primary" data-sync="1"' + (busy ? " disabled" : "") + '>새 기준에 맞추기</button><button class="btn" data-ack="1">이대로 두기</button></div></div>' : "") + '<p class="rmeta">' + (cur.hit.revised ? "<b>AI가 고쳐 씀: “" + esc(cur.hit.revised.slice(0, 80)) + "”</b> · " : "") + esc(cur.hit.model) + (cur.hit.edited ? " · 직접 고침" : "") + " · " + num(cur.hit.text.length) + "자" + (cur.hit.at ? " · " + esc(cur.hit.at.slice(0, 16).replace("T", " ")) : "") + '</p>' + md(cur.hit.text); }
+  if(cur.hit){ body.innerHTML = (why ? '<div class="rstale"><b>이 글을 쓴 뒤에 바뀐 것이 있습니다</b><ul>' + why.map(function(w){ return "<li><em>" + esc(w.t) + "</em> " + esc(w.d.join(", ")) + "</li>"; }).join("") + '</ul><div class="rsbtn"><button class="btn primary" data-sync="1"' + (busy ? " disabled" : "") + '>새 기준에 맞추기</button><button class="btn" data-ack="1">이대로 두기</button></div></div>' : "") + '<p class="rmeta">' + (cur.hit.revised ? "<b>AI가 고쳐 씀: “" + esc(cur.hit.revised.slice(0, 80)) + "”</b> · " : "") + esc(cur.hit.model) + (cur.hit.edited ? " · 직접 고침" : "") + " · " + num(cur.hit.text.length) + "자" + (cur.hit.at ? " · " + esc(localStamp(cur.hit.at)) : "") + '</p>' + md(cur.hit.text); }
   else body.innerHTML = '<div class="rempty"><b>아직 쓰지 않았습니다.</b><span>' + esc(RD.kind === "cast" ? "이 인물의 시트를 쓰면 여기에 나타납니다." : cur.id === "plan" ? "'기획 쓰기'로 기획을 쓰면 여기에 나타납니다." : "이 화를 쓰면 여기에 나타납니다." + (AI[sig()] ? "" : " 먼저 기획을 써 주세요.")) + '</span><button class="btn primary" data-rwrite="1">' + esc(RD.kind === "cast" ? cur.label + " 시트 쓰기" : cur.id === "plan" ? "기획 쓰기" : cur.label + " 쓰기") + '</button></div>';
   body.scrollTop = 0;
   $("rdCopy").hidden = $("rdEdit").hidden = !cur.hit || busy; $("rdUndo").hidden = !cur.hit || !cur.hit.prev || busy;
@@ -2330,11 +2339,16 @@ $("btnMD").onclick = function(){
 };
 function downloadMD(text){
   var blob = new Blob([text], { type: "text/markdown;charset=utf-8" }), a = document.createElement("a");
-  a.href = URL.createObjectURL(blob); a.download = "BL-" + fmt(S.format).label.replace(/\s+/g, "") + "-" + new Date().toISOString().slice(0, 10) + ".md"; a.click();
+  a.href = URL.createObjectURL(blob); a.download = "BL-" + fmt(S.format).label.replace(/\s+/g, "") + "-" + localDay() + ".md"; a.click();
   setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000); toast("내려받았습니다. 다운로드 폴더를 확인해 주세요");
 }
 $("btnMDdown").onclick = function(){ downloadMD(exportMD()); };
-$("btnSave").onclick = function(){ if(S.work){ stashWork(); if(STORE) saveFile("저장한 조합", fileName(), exportMD()).catch(function(){}); toast("작품은 원래 목록에 자동으로 들어 있습니다. 지금 상태로 갱신했습니다"); return; } S.saved.unshift({ at:new Date().toISOString(), pick:JSON.parse(JSON.stringify(S.pick)), on:JSON.parse(JSON.stringify(S.on)), format:S.format, memo:"", ai:(AI[sig()] || null), extra:aiExtra() }); persist(); renderSaved();
+$("btnSave").onclick = function(){ if(S.work){ stashWork(); if(STORE) saveFile("저장한 조합", fileName(), exportMD()).catch(function(){}); toast("작품은 원래 목록에 자동으로 들어 있습니다. 지금 상태로 갱신했습니다"); return; }
+  // 같은 조합을 다시 저장하면 목록에 겹쳐 쌓지 않고, 쓴 글이 달라졌을 때만 그 항목을 갱신한다
+  var ex = S.saved.filter(function(it){ return !it.work && sameAsSaved(it) && JSON.stringify(it.on || {}) === JSON.stringify(S.on); })[0];
+  if(ex){ var ai0 = AI[sig()] || null; if(ex.format === S.format && ((ex.ai && ex.ai.at) || "") === ((ai0 && ai0.at) || "")){ toast("이미 저장한 조합입니다"); return; }
+    ex.format = S.format; ex.ai = ai0; ex.extra = aiExtra(); persist(); renderSaved(); toast("이미 저장한 조합이라 쓴 글만 갱신했습니다"); return; }
+  S.saved.unshift({ at:new Date().toISOString(), pick:JSON.parse(JSON.stringify(S.pick)), on:JSON.parse(JSON.stringify(S.on)), format:S.format, memo:"", ai:(AI[sig()] || null), extra:aiExtra() }); persist(); renderSaved();
   if(STORE) saveFile("저장한 조합", fileName(), exportMD()).then(function(p){ toast("저장했습니다. 파일로도 남겼습니다: " + p); }, function(){ toast("저장했습니다(파일로는 남기지 못했습니다)"); });
   else toast(STORE_LOST ? "이 브라우저에만 저장했습니다. 이 창은 폴더 저장이 꺼져 있으니 새로 고친 뒤에 다시 저장해 주세요" : "저장했습니다"); };
 $("btnPrompt").onclick = function(){ copy(aiPrompt(), fmt(S.format).label + " 프롬프트를 복사했습니다. Claude에 붙여 넣으세요"); };
@@ -2384,6 +2398,7 @@ $("cf").addEventListener("keydown", function(e){
   if(e.key === "Tab"){ var f = [].filter.call($("cf").querySelectorAll("button"), function(x){ return !x.hidden; }), i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
 });
 $("btnGoMake").onclick = function(){ $("make").scrollIntoView({ behavior:"smooth", block:"start" }); };
+$("savedList").addEventListener("keydown", function(e){ var t = e.target.closest && e.target.closest(".txt[role=button]"); if(t && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); t.click(); } });
 $("savedList").addEventListener("click", function(e){
   var b = e.target.closest("[data-act]"); if(!b) return; var i = +b.dataset.i, it = S.saved[i];
   if(b.dataset.act === "load"){
@@ -2461,14 +2476,14 @@ $("me").addEventListener("keydown", function(e){
 });
 $("btnExport").onclick = function(){
   var blob = new Blob([JSON.stringify({ app:"bl-viewer", version:D.version, exported_at:new Date().toISOString(), saved:S.saved, custom:S.custom }, null, 1)], {type:"application/json"});
-  var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "bl-조합-" + new Date().toISOString().slice(0,10) + ".json"; a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+  var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "bl-조합-" + localDay() + ".json"; a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
 };
 $("btnImport").onclick = function(){ $("file").click(); };
 $("file").onchange = function(e){
   var f = e.target.files[0]; if(!f) return; var rd = new FileReader();
   rd.onload = function(){ try{ var jn = JSON.parse(rd.result), have = {}; S.saved.forEach(function(x){ have[x.at] = 1; }); var n = 0; for(var k in (jn.custom||{})){ if(!SLOT[k]) continue; var ids = {}; (S.custom[k] = S.custom[k] || []).forEach(function(c){ ids[c.id] = 1; }); jn.custom[k].forEach(function(c){ if(c.id && c.label && !ids[c.id]) S.custom[k].push({ id:c.id, label:String(c.label) }); }); }
     mergeCustom();
-    (jn.saved||[]).forEach(function(x){ if(x.pick && !have[x.at]){ S.saved.push(x); n++; } }); persist(); renderSaved(); toast(n+"개를 불러왔습니다"); }catch(err){ toast("읽을 수 없는 파일입니다"); } e.target.value = ""; };
+    (jn.saved||[]).forEach(function(x){ if(x.pick && !have[x.at]){ S.saved.push(x); n++; } }); persist(); renderSaved(); toast(n ? n + "개를 불러왔습니다" : "새로 들어온 조합이 없습니다. 이미 목록에 있는 조합입니다"); }catch(err){ toast("읽을 수 없는 파일입니다"); } e.target.value = ""; };
   rd.readAsText(f);
 };
 document.addEventListener("keydown", function(e){
@@ -2481,6 +2496,8 @@ document.addEventListener("keydown", function(e){
   if(e.key === "Escape" && !$("cf").hidden){ cfClose(); return; }
   if(e.target.matches && e.target.matches("input,textarea,select")) return;
   if(e.key === "Escape"){ if(!$("cf").hidden) cfClose(); else closeDrawer(); return; }
+  // 키보드로 버튼에 포커스를 옮긴 경우에는 스페이스가 그 버튼을 누르는 기본 동작을 그대로 둔다(마우스로 누른 뒤의 스페이스만 뽑기로 쓴다)
+  if(e.code === "Space" && e.target.matches && e.target.matches("button:focus-visible,a:focus-visible,summary:focus-visible,[role=button]:focus-visible")) return;
   if(e.code === "Space" && !document.body.classList.contains("open") && $("cf").hidden && !RD && !IM && !SV && !ME && $("wc").hidden && $("sp").hidden){ e.preventDefault(); roll(); }
 });
 
