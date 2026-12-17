@@ -266,6 +266,13 @@ html.noscroll{overflow:hidden}
 .castbtns button .w{display:block;margin-top:8px;height:4px;border-radius:2px;background:rgba(255,255,255,.25);overflow:hidden}
 .castbtns button .w i{display:block;height:100%;background:var(--green-2);border-radius:2px;transition:width .5s linear}
 @media (prefers-reduced-motion:reduce){.pbar i,.castbtns button .w i{transition:none}}
+.cfsum{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
+.cfsum span{font-size:13px;font-weight:600;padding:5px 12px;border-radius:14px;background:var(--gray-bg);color:var(--text-2)}
+.cfsum span.ch{background:var(--green-bg);color:var(--green)}
+.cfhead{padding:14px 0 6px;font-size:12.5px;font-weight:600;color:var(--text-3)}
+.cfkeep{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;padding:0 0 12px;font-size:13.5px;color:var(--text-3);align-items:baseline}
+.cfkeep .k{color:var(--text-4)} .cfkeep .l{font-size:12px;color:var(--text-4)}
+.cfkeep svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2;vertical-align:-1px;margin-right:3px}
 </style>
 </head>
 <body>
@@ -368,6 +375,7 @@ html.noscroll{overflow:hidden}
 <div class="modal" id="cf" role="dialog" aria-modal="true" aria-labelledby="cfTitle" hidden>
   <h3 id="cfTitle"></h3>
   <p class="mdesc" id="cfDesc"></p>
+  <div class="cfsum" id="cfSum"></div>
   <div class="cflist" id="cfList"></div>
   <div class="cfbtns"><button class="btn" id="cfAgain">다른 조합 보기</button><div class="spacer"></div><button class="btn" id="cfCancel">취소</button><button class="btn primary" id="cfOk">이대로 적용</button></div>
 </div>
@@ -1214,12 +1222,18 @@ function cfDraw(){
   var old = S[CF.key]; S[CF.key] = CF.val; CF.pick = drawPick(); S[CF.key] = old;   // 새 설정으로 뽑아 보기만 한다
   var ch = diffPick(CF.pick), free = lockStat().free, gname = {}; D.groups.forEach(function(g){ gname[g.id] = g.name; });
   $("cfTitle").textContent = CF.title + ": " + CF.label;
-  $("cfDesc").textContent = ch.length ? "이 설정으로 바꾸면 잠그지 않은 칸을 다시 뽑습니다. 아래처럼 " + ch.length + "칸이 바뀝니다." : "";
-  $("cfList").innerHTML = ch.length ? ch.map(function(s){
+  var act = D.slots.filter(active), keep = act.filter(function(s){ return ch.indexOf(s) < 0; }), nlock = keep.filter(function(s){ return S.lock[s.id]; }).length;
+  $("cfDesc").textContent = "이 설정으로 바꾸면 잠그지 않은 칸만 다시 뽑습니다. 잠근 칸은 그대로 둡니다.";
+  $("cfSum").innerHTML = '<span class="ch">바뀌는 칸 ' + ch.length + '개</span><span>그대로 두는 칸 ' + keep.length + '개' + (keep.length ? " (잠금 " + nlock + "개" + (keep.length > nlock ? ", 같은 값이 다시 뽑힘 " + (keep.length - nlock) + "개" : "") + ")" : "") + '</span>';
+  var keepHtml = keep.length ? '<div class="cfhead">그대로 두는 칸</div><div class="cfkeep">' + keep.map(function(s){
+    var o = s.byId[S.pick[s.id]];
+    return '<span class="k">' + esc(gname[s.group] + " · " + s.name) + '</span><span>' + esc(o ? o.label : "없음") + '</span><span class="l">' + (S.lock[s.id] ? IC.lock + "잠금" : "같은 값") + '</span>';
+  }).join("") + '</div>' : "";
+  $("cfList").innerHTML = (ch.length ? '<div class="cfhead">바뀌는 칸</div>' : "") + (ch.length ? ch.map(function(s){
     var a = s.byId[S.pick[s.id]], b = s.byId[CF.pick[s.id]], sv = S.pick; S.pick = CF.pick; var why = b && reason(s, b, CF.pick); S.pick = sv;
     return '<div class="cfrow"><div class="n">' + esc(gname[s.group] + " · " + s.name) + '</div><div class="v"><s>' + esc(a ? a.label : "없음") + '</s><i>→</i><b>' + esc(b ? b.label : "없음") + '</b>'
       + (b && b.rare ? ' <span class="flag rare">드묾</span>' : "") + (why ? ' <span class="flag clash">안 어울림</span>' : "") + '</div></div>';
-  }).join("") : '<div class="cfempty">' + (free ? "이번에 뽑아 본 결과는 지금 조합과 같습니다. '다른 조합 보기'로 다시 뽑아 볼 수 있습니다." : "모든 칸이 잠겨 있어서 지금 조합은 그대로입니다. 설정만 바뀌고, 다음에 뽑을 때부터 적용됩니다.") + '</div>';
+  }).join("") : '<div class="cfempty">' + (free ? "이번에 뽑아 본 결과는 지금 조합과 같습니다. '다른 조합 보기'로 다시 뽑아 볼 수 있습니다." : "모든 칸이 잠겨 있어서 지금 조합은 그대로입니다. 설정만 바뀌고, 다음에 뽑을 때부터 적용됩니다.") + '</div>') + keepHtml;
   $("cfAgain").hidden = !free;
   $("cfOk").textContent = ch.length ? "이대로 적용" : "설정만 바꾸기";
 }
