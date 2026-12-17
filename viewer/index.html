@@ -659,7 +659,7 @@ svg.ck{width:13px;height:13px;flex:none;stroke:var(--green);fill:none;stroke-wid
   <div class="cflist" id="cfList"></div>
   <div class="cfbtns"><button class="btn" id="cfAgain">다른 조합 보기</button><div class="spacer"></div><button class="btn" id="cfCancel">취소</button><button class="btn primary" id="cfOk">이대로 적용</button></div>
 </div>
-<aside class="drawer" id="drawer" aria-hidden="true">
+<aside class="drawer" id="drawer" aria-hidden="true" inert>
   <header><h3 id="dTitle"></h3><button class="ic" id="dClose" title="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
   <div class="src" id="dSrc"></div>
   <form class="add" id="dAdd" autocomplete="off">
@@ -737,12 +737,18 @@ D.slots.forEach(function(s){ if(s.optional && S.on[s.id] === undefined) S.on[s.i
 // 칸 구성이 바뀌었을 때 남아 있는 예전 칸의 값은 버린다
 ["pick","lock","on","custom"].forEach(function(k){ for(var id in S[k]){ if(!SLOT[id]) delete S[k][id]; } });
 // 직접 넣은 선택지를 칸의 목록에 합친다. 원본 data.js 는 건드리지 않고 사용자 상태에만 저장한다.
+function eraGuess(label){
+  var rules = [[/^동양풍|사극|조선|궁중|무협|선협|신선/, "동양풍"], [/^서양풍|왕국|중세/, "서양풍"], [/^현대/, "현대 도시"]];
+  for(var i = 0; i < rules.length; i++) if(rules[i][0].test(label)){ var o = SLOT.era.options.filter(function(x){ return !x.custom && !x.preset && !x.like && x.label.indexOf(rules[i][1]) === 0; })[0]; if(o) return o.id; }
+  return "";
+}
 function mergeCustom(){
   D.slots.forEach(function(s){
     s.options = s.options.filter(function(o){ return !o.custom && !o.preset; });
     (D.presets || []).forEach(function(p){ var v = p.values[s.id]; if(v && !s.options.some(function(o){ return o.id === v || o.label === v; })){
       var po = { id:"p_" + s.id + "_" + p.id, label:v, preset:p.title }, pe = p.values.era, eo = pe && (SLOT.era.byId[pe] || SLOT.era.options.filter(function(o){ return o.label === pe; })[0]), tg = eo && eraTag(s.id, eo.id);
       if(tg) po.era = tg;   // 인기작의 무대·직업은 그 인기작의 시대 틀에 어울리는 것으로 본다
+      if(s.id === "era"){ var lk = p.eraLike || eraGuess(v); if(lk) po.like = lk; }   // 목록에 없는 시대(예: 동양풍 선협 세계)는 가까운 기본 시대를 따른다
       s.options.push(po); } });
     var alias = {};
     (S.custom[s.id] || []).forEach(function(c){
@@ -868,15 +874,27 @@ function weight(slot, opt, pick){
   if(m){ var n = SLOT[m[1]+"_nature"].byId[pick[m[1]+"_nature"]]; if(n && n.temp && opt.temp && n.temp !== opt.temp) w *= 3; }
   return w;
 }
+// 이 칸에 o를 넣으면, 잠가 둔 다른 칸(예: 직접 고른 직업)이 시대·무대와 '맞지 않음'이 되는가
+function breaksOthers(slot, o, pick){
+  var tmp = {}; for(var k in pick) tmp[k] = pick[k]; tmp[slot.id] = o.id;
+  return D.slots.some(function(t){
+    if(t.id === slot.id || !active(t) || !S.lock[t.id]) return false;   // 잠근 칸(직접 고른 칸)만 지킨다. 잠기지 않은 칸은 뒤에서 다시 맞춘다
+    var ot = t.byId[pick[t.id]]; if(!ot) return false;
+    return culprits(t, ot, tmp).indexOf(slot.id) >= 0;   // 이 칸의 값 때문에 어긋나는가(다른 원인이 함께 있어도 짚는다)
+  });
+}
 function draw(slot, pick){
   var pool = [], total = 0, rc = rareCount(pick, slot.id);
   slot.options.forEach(function(o){
     if(S.strict && reason(slot, o, pick)) return;
     if(!S.strict && /맞지 않음$/.test(reason(slot, o, pick))) return; // 시대와 무대는 자유 모드에서도 맞춘다
+    if(breaksOthers(slot, o, pick)) return;   // 시대나 무대를 뽑을 때 이미 정해진 직업 등과 어긋나는 값은 뺀다
     if(o.preset) return; // 인기작에서 온 값은 직접 고를 때만 쓴다
     if(o.rare && rc >= S.wild) return;
     var w = weight(slot, o, pick); pool.push([o, w]); total += w;
   });
+  // 후보가 없으면 드묾 한도와 인기작 제한을 풀되, 시대·무대 맞춤과 잠근 칸은 끝까지 지킨다
+  if(!pool.length) slot.options.forEach(function(o){ if(!/맞지 않음$/.test(reason(slot, o, pick)) && !breaksOthers(slot, o, pick)){ pool.push([o,1]); total += 1; } });
   if(!pool.length) slot.options.forEach(function(o){ if(!/맞지 않음$/.test(reason(slot, o, pick))){ pool.push([o,1]); total += 1; } });
   if(!pool.length){ pool = slot.options.map(function(o){ return [o,1]; }); total = pool.length; }
   var r = Math.random() * total;
@@ -978,7 +996,14 @@ var IC = {
 };
 function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
 function $(id){ return document.getElementById(id); }
+// 시대가 비어 있을 때 넣은 '내 것'(eraPending)은 시대가 정해지는 순간 그 시대 표시를 붙인다
+function tagPendingCustom(){
+  if(!S.pick.era) return; var ch = false;
+  for(var sid in S.custom){ (S.custom[sid] || []).forEach(function(c){ if(c.eraPending){ var tg = eraTag(sid, S.pick.era); if(tg){ c.era = tg; delete c.eraPending; ch = true; } } }); }   // 궁합을 따질 수 없는 시대(직접 넣은 시대 등)이면 다음 시대를 기다린다
+  if(ch){ mergeCustom(); try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+}
 function render(){
+  tagPendingCustom();
   var any = anyPick(), full = filled();
   $("logline").innerHTML = any ? logline() : '<span class="blank">아직 아무것도 고르지 않았습니다.</span>';
   $("sub2").textContent = any ? subline() : "아래의 칸을 눌러 하나씩 고르거나, '다시 뽑기'로 한꺼번에 채울 수 있습니다.";
@@ -1083,7 +1108,7 @@ function skeleton(){
       ["0–3초", "훅", "이야기에서 가장 센 한 컷을 맨 앞에. " + j(w.top,"과","와") + " " + w.bot + "의 거리가 가장 가까운 순간, 또는 가장 위험한 한마디"],
       ["3–10초", "세계관", world + ". 이 세계에서 금지된 것 한 문장: " + obs],
       ["10–20초", "감정이 쌓임", j(L("start"),"인","인") + " 두 사람이 " + ro(adh) + " 묶인다. 가까운 거리, 시선, 손이 닿는 컷 3~4개. 공은 " + L("top_attitude") + ", 수는 " + L("bot_attitude")],
-      ["20–27초", "반전의 질문", tw ? tw.label + "을 암시한다. 답은 보여 주지 않는다" : j(obs,"이","가") + " 둘 앞에 나타난다. 결과는 보여 주지 않는다"],
+      ["20–27초", "반전의 질문", tw ? eul(tw.label) + " 암시한다. 답은 보여 주지 않는다" : j(obs,"이","가") + " 둘 앞에 나타난다. 결과는 보여 주지 않는다"],
       ["27–30초", "제목", "작품 제목과 공개일"]
     ];
   } else if(f.id === "single"){
@@ -1110,14 +1135,14 @@ function skeleton(){
     head = ["화", "구간", "이번 화의 사건", "복선과 반전", "끊는 장면"]; note = "관계의 네 구간을 " + N + "화에 나누어 배치했습니다. 반전은 " + twistEp + "화에 두고, 그 앞의 화에 복선을 깝니다. 1화가 가장 중요합니다. 첫 15초에 붙잡고, 이 시리즈의 재미를 한 번은 맛보게 하고, 큰 질문 하나를 남긴 채 끊어야 2화를 누릅니다.";
     for(var ph = 0; ph < 4; ph++){ for(var k = 0; k < c[ph]; k++){ ep++;
       var fs = !tw ? "" : ep === twistEp ? "반전: " + tw.label : ep < twistEp ? (ep === 1 || ep === Math.ceil(twistEp/2) ? "복선: " + tw.label + "의 단서를 지나가듯 보여 준다" : "") : (ep === twistEp + 1 ? "반전의 여파" : "");
-      rows.push([ep + "화", '<span class="ph p' + (ph+1) + '">' + names[ph] + "</span>", beats[ph][k % beats[ph].length] + (ep === twistEp && tw && tw.desc ? "<small>" + esc(tw.desc) + "</small>" : ""), fs, ep === N ? cuts[3] : cuts[ph]]);
+      rows.push([ep + "화", '<span class="ph p' + (ph+1) + '">' + names[ph] + "</span>", (function(b){ return ep === twistEp && tw && tw.desc ? { html: esc(b) + "<small>" + esc(tw.desc) + "</small>", text: b + " " + tw.desc } : b; })(beats[ph][k % beats[ph].length]), fs, ep === N ? cuts[3] : cuts[ph]]);
     } }
   }
   return { head: head, rows: rows, note: note, world: world, who: w };
 }
 function skeletonText(){
   var sk = skeleton();
-  return sk.rows.map(function(r){ return "- " + r.map(function(x){ return String(x).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(); }).filter(Boolean).join(" | "); }).join("\n");
+  return sk.rows.map(function(r){ return "- " + r.map(function(x){ return String(x && typeof x === "object" ? x.text : x).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(); }).filter(Boolean).join(" | "); }).join("\n");
 }
 function aiPrompt(){ return promptFor(S.format) + "\n\n[조합]\n" + fullText() + srcBlock() + castBlock() + "\n\n[뼈대] 아래 구성을 출발점으로 삼되, 더 좋은 전개가 있으면 고쳐도 된다.\n" + skeletonText() + "\n\n답은 한국어 마크다운으로 쓴다. 제목은 ##, 표는 마크다운 표를 쓴다."; }
 /* ---------- 다른 AI에게 넘기기: 단계별 의뢰 글 세 묶음 ----------
@@ -1313,7 +1338,7 @@ function setBasis(kind, id){ if(id === "plan") kind = "plan"; var k = docKey(kin
 function ensureWork(){
   if(S.work) return;
   var old = docBase(), id = Date.now().toString(36);
-  S.work = { id: id, at: new Date().toISOString(), title: short(L("era")) + " · " + L("top_role") + "와 " + L("bot_role") };
+  S.work = { id: id, at: new Date().toISOString(), title: short(L("era")) + " · " + j(L("top_role"), "과", "와") + " " + L("bot_role") };
   var nb = docBase();
   Object.keys(AI).forEach(function(k){
     var hit = k.indexOf("|" + old) >= 0 && (k.indexOf("ch|" + old) === 0 || FORMATS.some(function(f){ return k.indexOf(f.id + "|" + old) === 0; }));
@@ -1538,12 +1563,15 @@ function analyze(){
   }).catch(function(err){ pg.done(false); busy = false; if(IM){ IM.running = false; $("imGo").disabled = false; $("imState").textContent = String(err.message || err); $("imState").className = "aistate err"; } });
 }
 function renderReview(){
-  var r = IM.res || {}, sl = r.slots || {}, chars = (r.characters || []).filter(function(c){ return c && c.name; });
-  var warn = (r.warnings || []).filter(Boolean);
+  var r = IM.res || {}, sl = (r.slots && typeof r.slots === "object") ? r.slots : {}, chars = (Array.isArray(r.characters) ? r.characters : []).filter(function(c){ return c && c.name; });
+  var warn = (Array.isArray(r.warnings) ? r.warnings : r.warnings ? [String(r.warnings)] : []).filter(function(w){ return w && !/^\s*(없음|없다|없습니다|none|n\/a|-)\s*\.?$/i.test(String(w)); });
   var names = chars.map(function(c){ return c.name; });
-  var pickOpts = function(sel){ return ['<option value="">(정하지 않음)</option>'].concat(names.map(function(n){ return '<option' + (n === sel ? " selected" : "") + '>' + esc(n) + '</option>'; })).join(""); };
+  var matchName = function(sel){ if(!sel) return ""; sel = String(sel); var n = sel.replace(/[(（][^)）]*[)）]/g, "").trim();
+    return names.filter(function(x){ return x === sel; })[0] || names.filter(function(x){ return x === n || (n && (n.indexOf(x) === 0 || x.indexOf(n) === 0)); })[0] || ""; };
+  var who = IM.who || {};
+  var pickOpts = function(sel){ sel = matchName(sel); return ['<option value="">(정하지 않음)</option>'].concat(names.map(function(n){ return '<option' + (n === sel ? " selected" : "") + '>' + esc(n) + '</option>'; })).join(""); };
   var html = (warn.length ? '<div class="rstale"><b>확인이 필요한 점</b><ul>' + warn.map(function(w){ return "<li>" + esc(w) + "</li>"; }).join("") + "</ul></div>" : "")
-    + (names.length ? '<div class="imwho"><label>공<select id="imTop">' + pickOpts(r.top) + '</select></label><label>수<select id="imBot">' + pickOpts(r.bot) + '</select></label><span>' + esc(chars.map(function(c){ return c.name + (c.role ? "(" + c.role + ")" : "") + (c.note ? ": " + c.note : ""); }).join(" · ")) + '</span></div>' : "");
+    + (names.length ? '<div class="imwho"><label>공<select id="imTop">' + pickOpts(who.imTop !== undefined && names.indexOf(who.imTop) >= 0 ? who.imTop : r.top) + '</select></label><label>수<select id="imBot">' + pickOpts(who.imBot !== undefined && names.indexOf(who.imBot) >= 0 ? who.imBot : r.bot) + '</select></label><span>' + esc(chars.map(function(c){ return c.name + (c.role ? "(" + c.role + ")" : "") + (c.note ? ": " + c.note : ""); }).join(" · ")) + '</span></div>' : "");
   D.groups.forEach(function(g){
     var rows = D.slots.filter(function(s){ return s.group === g.id; }).map(function(s){
       var x = sl[s.id] || {}, val = String(x.value || "").trim(), st = val ? (x.status === "원문" ? "src" : "guess") : "none";
@@ -1634,9 +1662,10 @@ function applyImport(){
     if(same) oid = same.id; else { oid = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); var ce = { id: oid, label: label }; (S.custom[id] = S.custom[id] || []).push(ce); NEWC.push([id, ce]); if(id === "era") mergeCustom(); }
     pick[id] = oid; S.lock[id] = true; if(s.optional) S.on[id] = true;
   });
-  NEWC.forEach(function(x){ var tg = eraTag(x[0], pick.era); if(tg) x[1].era = tg; });
   mergeCustom();
   D.slots.forEach(function(s){ if(!pick[s.id] && active(s)) pick[s.id] = draw(s, pick); });
+  NEWC.forEach(function(x){ var tg = eraTag(x[0], pick.era); if(tg) x[1].era = tg; });   // 빈 시대를 뽑은 뒤에 붙인다
+  mergeCustom();
   S.pick = pick; CHANGED = {}; LASTPICK = JSON.stringify(S.pick); LASTWORK = null;
   ensureWork();
   S.work.title = String(r.title || "").slice(0, 60) || S.work.title; S.work.fromStory = true;
@@ -1711,6 +1740,7 @@ function imReadFile(f){
   };
   rd.readAsText(f);
 }
+$("imS2").addEventListener("change", function(e){ if(IM && (e.target.id === "imTop" || e.target.id === "imBot")){ IM.who = IM.who || {}; IM.who[e.target.id] = e.target.value; } });
 $("imFile").onchange = function(e){ imReadFile(e.target.files[0]); e.target.value = ""; };
 $("imDrop").addEventListener("dragover", function(e){ e.preventDefault(); this.classList.add("over"); });
 $("imDrop").addEventListener("dragleave", function(){ this.classList.remove("over"); });
@@ -1720,7 +1750,7 @@ function renderMake(){
   $("makeNote").textContent = f.label + (f.note ? " · " + f.note : "") + ". " + sk.note + " 아래는 조합을 틀에 끼운 뼈대이며, 구체적인 사건과 대사는 '" + planName(f) + " 쓰기'로 받습니다.";
   var fixed = f.episodes ? '<div class="fixed"><div><b>세계</b>' + esc(sk.world) + '</div><div><b>관계의 출발</b>' + esc(L("start")) + ", " + esc(L("adhesion")) + '</div><div><b>공</b>' + esc(sk.who.top) + " · " + esc(L("top_attitude")) + '</div><div><b>수</b>' + esc(sk.who.bot) + " · " + esc(L("bot_attitude")) + "</div></div>" : "";
   $("skeleton").innerHTML = fixed + "<table><thead><tr>" + sk.head.map(function(x){ return "<th>" + x + "</th>"; }).join("") + "</tr></thead><tbody>"
-    + sk.rows.map(function(r){ return "<tr>" + r.map(function(c, i){ return '<td class="' + (i === 0 ? "t" : i === 1 ? "k" : "") + '">' + (i === 1 || /<small>/.test(c) ? c : esc(c)) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>";
+    + sk.rows.map(function(r){ return "<tr>" + r.map(function(c, i){ return '<td class="' + (i === 0 ? "t" : i === 1 ? "k" : "") + '">' + (c && typeof c === "object" ? c.html : i === 1 ? c : esc(c)) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>";
   var hit = AI[sig()], box = $("aiOut");
   var src = AI[srcKey()], srcCard = src ? rcard("src", "src", "내가 쓴 이야기", "원작 메모", src) : "";
   if(hit){ box.hidden = false; box.innerHTML = srcCard + rcard("plan", "plan", "AI가 채운 내용", planName(f), hit); $("btnAI").textContent = planName(f) + " 다시 쓰기"; }
@@ -1829,7 +1859,7 @@ function callAI(prompt){
         throw new Error(res.status === 400 || res.status === 403 ? "키가 올바르지 않거나 권한이 없습니다 (" + res.status + ")" : res.status === 429 ? "오늘의 무료 한도를 다 썼습니다. 한국 시각 오후 5시 이후에 다시 시도해 주세요 (429)" : "요청이 실패했습니다 (" + res.status + ") " + m.slice(0, 120));
       }
       var c = (res.body.candidates || [])[0] || {}, text = ((c.content || {}).parts || []).map(function(p){ return p.text || ""; }).join("");
-      if(!text) throw new Error("내용이 돌아오지 않았습니다" + (c.finishReason ? " (" + c.finishReason + ")" : ""));
+      if(!text) throw new Error(/SAFETY|PROHIBITED|BLOCKLIST|RECITATION/.test(c.finishReason || "") ? "Gemini가 자체 안전 기준 때문에 답하지 않았습니다. 왼쪽 바의 'AI 모델'에서 Claude를 골라 다시 시도해 주세요" : "내용이 돌아오지 않았습니다" + (c.finishReason ? " (" + c.finishReason + ")" : ""));
       return { text: text, model: model, at: new Date().toISOString() };
     });
   }
@@ -1885,7 +1915,7 @@ function pad2(n){ return ("0" + n).slice(-2); }
 function localDay(d){ d = d || new Date(); return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }   // toISOString()은 UTC라서 자정~오전 9시에 하루 전 날짜가 된다
 function localStamp(iso){ var d = new Date(iso); return isNaN(d) ? "" : localDay(d) + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
 function fileStamp(){ var d = new Date(), z = function(n){ return ("0" + n).slice(-2); }; return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + " " + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()); }
-function fileName(){ var d = new Date(), z = function(n){ return ("0" + n).slice(-2); }; return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + " " + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()) + " " + fmt(S.format).label + " " + short(L("era")) + " " + L("top_role") + "와 " + L("bot_role"); }
+function fileName(){ var d = new Date(), z = function(n){ return ("0" + n).slice(-2); }; return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + " " + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()) + " " + fmt(S.format).label + " " + short(L("era")) + " " + j(L("top_role"), "과", "와") + " " + L("bot_role"); }
 function needKey(){ if(isClaude() || getKey()) return false; $("keyBox").hidden = false; $("keyInput").focus(); state("먼저 Gemini 키를 한 번 입력해 주세요", true); return true; }
 function writePlan(){
   if(busyGuard() || needKey()) return Promise.resolve(false);
@@ -2242,22 +2272,40 @@ function openDrawer(id){
     return o.custom ? '<div class="orow">'+btn+'<button class="ic" title="이 선택지 지우기" data-del="'+o.id+'">'+IC.x+'</button></div>' : btn;
   }).join("");
   $("dAdd").hidden = false; $("dInput").value = ""; $("dInput").placeholder = "검색하거나 직접 입력 (선택지 " + s.options.length + "개)";
-  lockScroll(true); document.body.classList.add("open"); $("drawer").setAttribute("aria-hidden","false");
+  lockScroll(true); document.body.classList.add("open"); $("drawer").setAttribute("aria-hidden","false"); $("drawer").inert = false;
 }
 // 뒤 화면 스크롤 잠금은 '지금 열린 창이 하나라도 있는가'로 정한다. 켜고 끄기를 따로 하면 창이 겹칠 때(읽기 창 위의 확인 창, 서랍을 닫으며 여는 창) 잠금이 풀린다.
 function syncScrollLock(){ var open = document.body.classList.contains("open") || ["rd","im","me","sv","wc","sp","cf"].some(function(id){ var e = $(id); return e && !e.hidden; }); document.documentElement.classList.toggle("noscroll", open); }
 function lockScroll(){ syncScrollLock(); (window.queueMicrotask || setTimeout)(syncScrollLock); }
-function closeDrawer(){ lockScroll(false); document.body.classList.remove("open"); $("drawer").setAttribute("aria-hidden","true"); openSlot = null; }
+function closeDrawer(){ lockScroll(false); document.body.classList.remove("open"); $("drawer").setAttribute("aria-hidden","true"); $("drawer").inert = true; openSlot = null; }
+// 이 선택지를 '맞지 않음'으로 만드는 다른 칸들(시대, needs에 걸린 칸). 원인이 여러 개여도 모두 짚는다
+function culprits(slot, opt, pick){
+  var out = [], era = eraBase(pick.era);
+  if(slot.id !== "era" && opt.era && era && opt.era.indexOf(era) < 0) out.push("era");
+  if(opt.needs){ for(var k in opt.needs){ if(pick[k] && opt.needs[k].indexOf(pick[k]) < 0) out.push(k); } }
+  return out;
+}
+function blamesChosen(sid, slotId){   // 고른 칸이 '맞지 않음'인 원인 가운데 sid 칸이 있는가
+  var cs = SLOT[slotId], co = cs.byId[S.pick[slotId]]; if(!co) return false;
+  return culprits(cs, co, S.pick).indexOf(sid) >= 0;
+}
+function settle(slotId){   // 잠기지 않은 칸 가운데 어긋난 칸을 다시 뽑는다. 시대가 바뀌면 무대·직업도 따라 맞춘다
+  for(var pass = 0; pass < 2; pass++) D.slots.forEach(function(s){
+    if(s.id === slotId || S.lock[s.id] || !active(s)) return;
+    var o = s.byId[S.pick[s.id]];
+    if(o && (/맞지 않음$/.test(reason(s, o, S.pick)) || blamesChosen(s.id, slotId))){ S.pick[s.id] = null; S.pick[s.id] = draw(s, S.pick); }
+  });
+}
 function choose(slotId, optId){
   S.pick[slotId] = optId; S.lock[slotId] = true;
-  D.slots.forEach(function(s){ var o = s.byId[S.pick[s.id]]; if(s.id !== slotId && !S.lock[s.id] && o && /맞지 않음$/.test(reason(s, o, S.pick))){ S.pick[s.id] = null; S.pick[s.id] = draw(s, S.pick); } });
+  settle(slotId);
   closeDrawer(); pushHist(); render();
 }
 function addCustom(slotId, text){
   var label = String(text).replace(/\s+/g, " ").trim(); if(!label) return false;
   var s = SLOT[slotId], same = s.options.filter(function(o){ return o.label === label; })[0], id;
   if(same){ id = same.id; }
-  else { id = "c" + Date.now().toString(36); var ce = { id:id, label:label }, tg = eraTag(slotId, S.pick.era); if(tg) ce.era = tg; (S.custom[slotId] = S.custom[slotId] || []).push(ce); mergeCustom(); }
+  else { id = "c" + Date.now().toString(36); var ce = { id:id, label:label }, tg = eraTag(slotId, S.pick.era); if(tg) ce.era = tg; else if(!S.pick.era && eraTag(slotId, SLOT.era.options[0].id)) ce.eraPending = 1; (S.custom[slotId] = S.custom[slotId] || []).push(ce); mergeCustom(); }
   if(s.optional) S.on[slotId] = true;
   choose(slotId, id); toast("넣었습니다. 이 칸의 목록에도 남습니다"); return true;
 }
@@ -2293,12 +2341,12 @@ $("dList").addEventListener("click", function(e){
     askBefore({ kind: "불러올 인기작", next: pp ? pp.title : "", verb: "불러오기", memo: "인기작을 불러오기 전에 저장", go: function(){ S.lock = {}; S.origin = ""; LASTPICK = null; applyPreset(pid); } }); return; }
   var b = e.target.closest(".opt"); if(!b || !openSlot) return;
   S.pick[openSlot] = b.dataset.opt; S.lock[openSlot] = true;
-  D.slots.forEach(function(s){ var o = s.byId[S.pick[s.id]]; if(s.id !== openSlot && !S.lock[s.id] && o && /맞지 않음$/.test(reason(s, o, S.pick))){ S.pick[s.id] = null; S.pick[s.id] = draw(s, S.pick); } });
+  settle(openSlot);   // 고른 값과 어긋나는 잠기지 않은 칸(시대·무대 등)을 다시 맞춘다
   closeDrawer(); pushHist(); render(); toast("고른 칸은 잠가 두었습니다");
 });
 
 /* ---------- 인기작에서 시작하기, 업데이트 내역 ---------- */
-function openPanel(title, sub, html){ openSlot = null; $("dTitle").textContent = title; $("dSrc").textContent = sub; $("dAdd").hidden = true; $("dList").innerHTML = html; lockScroll(true); document.body.classList.add("open"); $("drawer").setAttribute("aria-hidden","false"); }
+function openPanel(title, sub, html){ openSlot = null; $("dTitle").textContent = title; $("dSrc").textContent = sub; $("dAdd").hidden = true; $("dList").innerHTML = html; lockScroll(true); document.body.classList.add("open"); $("drawer").setAttribute("aria-hidden","false"); $("drawer").inert = false; }
 $("btnPreset").onclick = function(){
   var groups = {}, order = [];
   (D.presets || []).forEach(function(p){ if(!groups[p.source]){ groups[p.source] = []; order.push(p.source); } groups[p.source].push(p); });
@@ -2355,7 +2403,7 @@ $("grid").addEventListener("click", function(e){
   else if(act === "edit"){ startEdit(id); }
   else if(act === "lock"){ S.lock[id] = !S.lock[id]; persist(); render(); }
   else if(act === "toggle"){ S.on[id] = !S.on[id]; persist(); render(); }
-  else if(act === "one"){ CHANGED = {}; CHANGED[id] = 1; var keep = S.pick[id]; S.pick[id] = null; var tries = 0, nv; do{ nv = draw(SLOT[id], S.pick); tries++; }while(nv === keep && tries < 8 && SLOT[id].options.length > 1); S.pick[id] = nv; pushHist(); render(); }
+  else if(act === "one"){ CHANGED = {}; CHANGED[id] = 1; var keep = S.pick[id]; S.pick[id] = null; var tries = 0, nv; do{ nv = draw(SLOT[id], S.pick); tries++; }while(nv === keep && tries < 8 && SLOT[id].options.length > 1); S.pick[id] = nv; settle(id); pushHist(); render(); }
 });
 $("btnRoll").onclick = function(){ roll(); };
 function histGo(d){
@@ -2538,6 +2586,23 @@ $("file").onchange = function(e){
     (jn.saved||[]).forEach(function(x){ if(x.pick && !have[x.at]){ S.saved.push(x); n++; } }); persist(); renderSaved(); toast(n ? n + "개를 불러왔습니다" : "새로 들어온 조합이 없습니다. 이미 목록에 있는 조합입니다"); }catch(err){ toast("읽을 수 없는 파일입니다"); } e.target.value = ""; };
   rd.readAsText(f);
 };
+// 창(또는 서랍)이 열려 있으면 Tab 이동을 그 창 안에서만 돌린다. 겹쳐 있으면 맨 위 창을 쓴다.
+function topLayer(){
+  var open = ["rd","im","me","sv","wc","sp","cf"].map(function(id){ return $(id); }).filter(function(m){ return m && !m.hidden; });
+  if(document.body.classList.contains("open")) open.push($("drawer"));
+  open.sort(function(a, b){ return (+getComputedStyle(b).zIndex || 0) - (+getComputedStyle(a).zIndex || 0); });
+  return open[0] || null;
+}
+document.addEventListener("keydown", function(e){
+  if(e.key !== "Tab") return;
+  var m = topLayer(); if(!m) return;
+  var f = [].filter.call(m.querySelectorAll('button,input,textarea,select,a[href],[tabindex]:not([tabindex="-1"])'), function(el){ return !el.disabled && !el.hidden && el.getClientRects().length; });
+  if(!f.length) return;
+  var first = f[0], last = f[f.length - 1], a = document.activeElement;
+  if(!m.contains(a)){ e.preventDefault(); first.focus(); }
+  else if(e.shiftKey && a === first){ e.preventDefault(); last.focus(); }
+  else if(!e.shiftKey && a === last){ e.preventDefault(); first.focus(); }
+});
 document.addEventListener("keydown", function(e){
   if(e.key === "Escape" && ME){ closeMemo(); return; }
   if(e.key === "Escape" && SV){ closeAskOpen(); return; }
