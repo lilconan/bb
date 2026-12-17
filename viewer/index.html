@@ -28,6 +28,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .brand .mark svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .brand b{font-size:16px;font-weight:700;letter-spacing:-.01em}
 .brand span{display:block;font-size:12px;color:var(--text-3);font-weight:400}
+.side .aisel{display:block;width:calc(100% - 8px);margin:0 4px;height:40px;font-size:13.5px}
 .sec h4{margin:0 8px 8px;font-size:13px;color:var(--text-3);font-weight:500}
 .seg{display:flex;flex-wrap:wrap;gap:6px;padding:0 4px}
 .seg button{height:34px;padding:0 13px;border-radius:17px;font-size:14px;font-weight:500;color:var(--text-2);box-shadow:inset 0 0 0 1px var(--line-2);background:#fff;white-space:nowrap}
@@ -192,7 +193,7 @@ body.open .drawer{transform:none}
 .opt.dim{color:var(--text-4)}
 .opt small{display:block;font-size:13px;color:var(--text-2);font-weight:400;margin-top:2px;line-height:1.5}
 .opt.dim small{color:var(--text-4)}
-.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:22px;font-size:14px;font-weight:500;opacity:0;transition:all .18s;pointer-events:none;box-shadow:var(--shadow)}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:22px;font-size:14px;font-weight:500;opacity:0;transition:all .18s;pointer-events:none;box-shadow:var(--shadow);z-index:90}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 @media (max-width:1080px){.card.g-side .rows{grid-template-columns:1fr}.card.g-top,.card.g-bottom,.card.g-rel,.card.g-plot{grid-column:span 12}.card.g-world .rows,.card.g-extra .rows{grid-template-columns:1fr}}
 @media (max-width:820px){.app{grid-template-columns:1fr}.side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line-2)}.main{padding:24px 16px 80px}.hero p.logline{font-size:20px}}
@@ -461,6 +462,9 @@ svg.ck{width:13px;height:13px;flex:none;stroke:var(--green);fill:none;stroke-wid
     <div class="sec"><h4>어울리는 것끼리만 뽑기</h4><div class="seg" id="segStrict">
       <button data-v="1">켜기</button><button data-v="0">끄기</button></div>
       <p class="help">켜면 "사극인데 재벌"처럼 안 맞는 조합이 나오지 않습니다. 끄면 엉뚱한 조합도 나옵니다.</p></div>
+    <div class="sec"><h4>글을 쓸 AI 모델</h4><!-- 2026-12-18 사용자 지시로 '이 조합으로 만들기'에서 왼쪽 바로 옮김 -->
+      <select class="aisel" id="aiModel" aria-label="글을 쓸 AI 모델"></select>
+      <p class="help" id="modelHelp">AI로 채우기, 인물 시트, 내 이야기 나누기에 모두 이 모델을 씁니다.</p></div>
     <div class="sec saved">
       <h4>저장한 조합 <em id="savedCount"></em></h4>
       <div id="savedList"></div>
@@ -508,7 +512,6 @@ svg.ck{width:13px;height:13px;flex:none;stroke:var(--green);fill:none;stroke-wid
         <div class="airow">
           <button class="btn primary" id="btnAI">AI로 채우기</button>
           <button class="btn stop" id="btnStop" hidden>중단</button>
-          <select class="aisel" id="aiModel" aria-label="글을 쓸 AI 모델"></select>
           <button class="btn" id="btnPrompt"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2.5"/><path d="M5 15V7a2 2 0 0 1 2-2h8"/></svg>프롬프트 복사</button>
           <span class="aistate" id="aiState"></span>
           <div class="spacer"></div>
@@ -594,7 +597,8 @@ svg.ck{width:13px;height:13px;flex:none;stroke:var(--green);fill:none;stroke-wid
         <label><input type="checkbox" checked disabled> 설정 칸 채우기</label>
         <label><input type="checkbox" id="imCast" checked> 인물 시트(공·수)</label>
         <span class="imf" id="imFormats">기획: <label><input type="checkbox" value="trailer"> 트레일러</label><label><input type="checkbox" value="single"> 단편</label><label><input type="checkbox" value="series5"> 시리즈 5화(1화까지)</label><label><input type="checkbox" value="series10"> 시리즈 10화(1화까지)</label></span>
-        <small>형식은 다듬을 것 하나만 고르는 것을 권합니다. 나머지는 나중에 '이 조합으로 만들기'에서 쓸 수 있습니다.</small></div>
+        <small>형식은 다듬을 것 하나만 고르는 것을 권합니다. 나머지는 나중에 '이 조합으로 만들기'에서 쓸 수 있습니다.</small>
+        <small class="immodel" id="imModel"></small></div>
     </div>
     <div id="imS2" hidden></div>
   </div>
@@ -1471,8 +1475,12 @@ function parseJSON(text){
 }
 function analyze(){
   var text = $("imText").value.trim();
-  if(text.length < 20){ $("imState").textContent = "이야기를 조금 더 적어 주세요(20자 이상)"; $("imState").className = "aistate err"; return; }
-  if(busyGuard() || needKey()) return;
+  var imErr = function(m){ $("imState").textContent = m; $("imState").className = "aistate err"; };
+  if(text.length < 20) return imErr("이야기를 조금 더 적어 주세요(20자 이상)");
+  if(busy) return imErr((BUSY_LABEL ? BUSY_LABEL.replace(/ 중입니다$/, " 중") : "AI가 다른 글을 쓰는 중") + "입니다. 끝난 뒤에 다시 눌러 주세요");
+  if(!isClaude() && !getKey()) return imErr(CLAUDE_MODELS.length
+    ? "Gemini는 키가 있어야 쓸 수 있습니다. 왼쪽 바의 'AI 모델'에서 Claude를 골라 주세요."
+    : "Claude 연결 프로그램이 꺼져 있어 나눌 수 없습니다. 프로젝트 폴더의 '뷰어 열기'를 다시 실행한 뒤 이 화면을 새로 고쳐 주세요. 적은 이야기는 남아 있습니다.");
   busy = true; IM.running = true; $("imGo").disabled = true;
   var pg = startProg($("imState"), "analyze", "이야기를 칸으로 나누는 중입니다");
   callAI(analyzePrompt(text)).then(function(v){
@@ -1679,12 +1687,16 @@ function num(n){ return String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))
 function usageText(u){ return u ? "입력 " + num(u.input) + " · 출력 " + num(u.output) + " 토큰" : ""; }
 function renderModels(){
   var saved = ""; try{ saved = localStorage.getItem(MK) || ""; }catch(e){}
-  var opts = CLAUDE_MODELS.map(function(m){ return '<option value="'+esc(m.id)+'">'+esc(m.label)+' · '+esc(m.note)+'</option>'; }).join("") + '<option value="gemini">Gemini (키 필요)</option>';
+  var opts = CLAUDE_MODELS.map(function(m){ return '<option value="'+esc(m.id)+'">'+esc(m.label)+'</option>'; }).join("") + '<option value="gemini">Gemini (키 필요)</option>';
   $("aiModel").innerHTML = opts;
   $("aiModel").value = (saved && (saved === "gemini" || CLAUDE_MODELS.some(function(m){ return m.id === saved; }))) ? saved : (CLAUDE_MODELS.length ? CLAUDE_MODELS[0].id : "gemini");
   syncAI();
 }
+function modelName(){ var o = $("aiModel").selectedOptions[0]; return o ? o.textContent.split(" · ")[0] : ""; }
 function syncAI(){
+  var cur = CLAUDE_MODELS.filter(function(m){ return m.id === aiModel(); })[0];
+  $("modelHelp").textContent = (cur ? cur.note + ". " : isClaude() ? "" : "Gemini API 키가 있어야 씁니다. ") + "AI로 채우기, 인물 시트, 내 이야기 나누기에 모두 이 모델을 씁니다.";
+  if($("imModel")) $("imModel").textContent = "나누기에 쓸 모델: " + modelName() + " (왼쪽 바의 'AI 모델'에서 바꿀 수 있습니다)";
   $("btnKey").hidden = isClaude(); if(isClaude()) $("keyBox").hidden = true;
   if(!CLAUDE_MODELS.length) $("aiUsage").innerHTML = "Claude로 쓰려면 프로젝트 폴더의 '뷰어 열기' 파일을 더블 클릭하여 뷰어를 열어 주세요. 지금은 Gemini 키로만 쓸 수 있습니다.";
 }
