@@ -258,6 +258,14 @@ body.open .drawer{transform:none}
 html{scrollbar-gutter:stable}
 html.noscroll{overflow:hidden}
 .drawer .list,.cflist,.side{overscroll-behavior:contain}
+.aistate.prog{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--text-2)}
+.aistate.prog b{font-weight:700;color:var(--green);font-variant-numeric:tabular-nums;min-width:38px}
+.pbar{width:140px;height:8px;border-radius:4px;background:var(--line-2);overflow:hidden;flex:none}
+.pbar i{display:block;height:100%;border-radius:4px;background:var(--green);transition:width .5s linear}
+.castbtns button.writing{box-shadow:inset 0 0 0 2px var(--green)}
+.castbtns button .w{display:block;margin-top:8px;height:4px;border-radius:2px;background:rgba(255,255,255,.25);overflow:hidden}
+.castbtns button .w i{display:block;height:100%;background:var(--green-2);border-radius:2px;transition:width .5s linear}
+@media (prefers-reduced-motion:reduce){.pbar i,.castbtns button .w i{transition:none}}
 </style>
 </head>
 <body>
@@ -300,6 +308,7 @@ html.noscroll{overflow:hidden}
           <div class="spacer"></div>
           <button class="btn" id="btnUnlock">잠금 풀기</button>
           <button class="btn" id="btnSave">저장</button>
+          <button class="btn" id="btnMD" title="지금 조합과 AI가 쓴 내용 전체를 마크다운 파일 하나로 내려받습니다">MD 파일로 저장</button>
           <div class="hand" id="hand">
             <button class="btn" id="btnHandoff" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2.5"/><path d="M5 15V7a2 2 0 0 1 2-2h8"/></svg>다른 AI에게 넘기기</button>
             <div class="handmenu" id="handMenu" role="menu">
@@ -760,6 +769,25 @@ function handC(){
     "## 이번에 할 일", "1. 위 대본을 샷 표로 바꾼다. 열은 위의 표와 같게 한다.", "2. 표 아래에 샷의 수와 길이의 합계를 적는다.", "3. 샷 규칙에 어긋난 샷이 있는지 스스로 점검하고, 있으면 고친 뒤에 무엇을 고쳤는지 적는다."];
   return out.join("\n");
 }
+/* 지금 조합에 딸린 모든 것(설정, 구성, 규칙, AI가 쓴 기획·화별 내용·인물 시트)을 마크다운 파일 하나로 묶는다. 다른 곳에서 이어서 작업할 때 쓴다. */
+function exportMD(){
+  var down = function(s){ return String(s).replace(/^(#{1,4}) /gm, "##$1 "); };   // 붙여 넣는 글의 제목을 두 단계 낮추어 문서의 목차가 섞이지 않게 한다
+  var f = fmt(S.format), plan = AI[sig()], cast = castText(), pr = (D.presets || []).filter(function(p){ return p.id === S.origin; })[0], d = new Date();
+  var out = ["# BL 숏드라마 설정 묶음", "",
+    "- 만든 날: " + d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2),
+    "- 형식: " + f.label + (f.note ? " (" + f.note + ")" : ""),
+    "- 용도: 유튜브에 올릴 가로형(16:9) BL 숏드라마, AI 영상으로 제작"];
+  if(pr) out.push("- 출발점으로 삼은 유형: " + pr.title);
+  out = out.concat(["", "## 한 줄 요약", logline(S.pick, true), ""], handTable(), handTurns(), handRules(true));
+  out.push("## 이야기 기획", plan ? "(AI가 쓴 내용 · " + plan.model + ")\n\n" + down(plan.text) : "(아직 쓰지 않았습니다. 뷰어의 'AI로 채우기'로 받을 수 있습니다.)", "");
+  if(f.episodes){
+    out.push("## 화별 내용");
+    for(var i = 1, n = 0; i <= f.episodes; i++){ var e = AI[sig() + "|ep" + i]; if(e){ out.push("### " + i + "화", "", down(e.text), ""); n++; } }
+    if(!n) out.push("(아직 쓰지 않았습니다.)", "");
+  }
+  out.push("## 인물 시트", (cast && down(cast)) || "(아직 쓰지 않았습니다. 뷰어의 '인물'에서 받을 수 있습니다.)", "");
+  return out.join("\n");
+}
 function handoff(kind){ return kind === "B" ? handB() : kind === "C" ? handC() : handA(); }
 function sig(){ return S.format + "|" + JSON.stringify(S.pick) + "|" + JSON.stringify(S.on); }
 var AI = {}; try{ AI = JSON.parse(localStorage.getItem(KEY + "-ai") || "{}"); }catch(e){}
@@ -872,14 +900,32 @@ function keepAI(k, v){
   if(keys.length > 40){ keys.sort(function(a, b){ return AI[a].at < AI[b].at ? -1 : 1; }).slice(0, keys.length - 40).forEach(function(x){ delete AI[x]; }); }
   try{ localStorage.setItem(KEY + "-ai", JSON.stringify(AI)); }catch(e){}
 }
+/* 진행 표시: 응답이 한꺼번에 오기 때문에 실제 진행률은 알 수 없다. 같은 종류의 요청이 지난번에 걸린 시간을 기억해 두고, 그 시간에 비추어 예상 진행률을 보여 준다. */
+var DK = KEY + "-dur", PROG = null;
+function durGet(){ try{ return JSON.parse(localStorage.getItem(DK)) || {}; }catch(e){ return {}; } }
+function startProg(el, kind, label){
+  var model = aiModel(), k = kind + "|" + model, exp = durGet()[k] || ({ haiku: 35, sonnet: 60, opus: 95, fable: 120, gemini: 25 }[model] || 60), t0 = Date.now(), known = !!durGet()[k];
+  function tick(){
+    var t = (Date.now() - t0) / 1000, r = t / exp, pct = r < 1 ? Math.round(r * 88) : Math.min(98, Math.round(88 + 10 * (1 - Math.exp(-(r - 1) * 1.5))));
+    el.className = "aistate prog";
+    el.innerHTML = '<span class="pbar"><i style="width:' + pct + '%"></i></span><b>' + pct + '%</b><span>' + esc(label) + " · " + Math.round(t) + "초 지남 · " + (known ? "지난번에는 " + Math.round(exp) + "초쯤 걸렸습니다" : "보통 " + Math.round(exp) + "초쯤 걸립니다") + '</span>';
+    PROG = { kind: kind, pct: pct };
+    var w = document.querySelector(".castbtns button.writing .w i"); if(w) w.style.width = pct + "%";
+  }
+  tick(); var iv = setInterval(tick, 500);
+  return { done: function(ok){
+    clearInterval(iv); PROG = null;
+    if(ok){ var t = (Date.now() - t0) / 1000, d = durGet(); d[k] = Math.round(d[k] ? d[k] * 0.5 + t * 0.5 : t); try{ localStorage.setItem(DK, JSON.stringify(d)); }catch(e){} }
+  } };
+}
 function saveAI(){ try{ localStorage.setItem(KEY + "-ai", JSON.stringify(AI)); }catch(e){} }
 function needKey(){ if(isClaude() || getKey()) return false; $("keyBox").hidden = false; $("keyInput").focus(); state("먼저 Gemini 키를 한 번 입력해 주세요", true); return true; }
 $("btnAI").onclick = function(){
   if(busy || needKey()) return;
   var mySig = sig(), t0 = Date.now();
-  busy = true; $("btnAI").disabled = true; state(isClaude() ? "Claude가 쓰는 중입니다. 모델에 따라 30초에서 2분쯤 걸립니다" : "쓰는 중입니다. 보통 10~40초가 걸립니다");
-  callAI(aiPrompt()).then(function(v){ keepAI(mySig, v); busy = false; $("btnAI").disabled = false; renderMake(); state(Math.round((Date.now() - t0) / 1000) + "초 걸렸습니다" + (v.usage ? " · " + usageText(v.usage) : "")); })
-  .catch(function(err){ busy = false; $("btnAI").disabled = false; state(String(err.message || err), true); });
+  busy = true; $("btnAI").disabled = true; var pg = startProg($("aiState"), "plan", "쓰는 중입니다");
+  callAI(aiPrompt()).then(function(v){ pg.done(true); keepAI(mySig, v); busy = false; $("btnAI").disabled = false; renderMake(); state(Math.round((Date.now() - t0) / 1000) + "초 걸렸습니다" + (v.usage ? " · " + usageText(v.usage) : "")); })
+  .catch(function(err){ pg.done(false); busy = false; $("btnAI").disabled = false; state(String(err.message || err), true); });
 };
 var EP = 0;
 function renderEps(){
@@ -898,13 +944,13 @@ function writeEp(n){
   if(!plan){ state("먼저 'AI로 채우기'로 시리즈 기획을 받아 주세요", true); $("btnAI").scrollIntoView({ behavior:"smooth", block:"center" }); return; }
   var prev = AI[base + "|ep" + (n - 1)], t0 = Date.now();
   var prompt = D.episodePrompt.replace(/\{E\}/g, n).replace(/\{N\}/g, f.episodes) + "\n\n[조합]\n" + fullText() + castBlock() + "\n\n[시리즈 기획]\n" + plan.text + (prev ? "\n\n[바로 앞 화(" + (n - 1) + "화)의 내용]\n" + prev.text : "") + "\n\n답은 한국어 마크다운으로 쓴다. 제목은 ##, 표는 마크다운 표를 쓴다.";
-  busy = true; EP = n; renderEps(); state(n + "화를 쓰는 중입니다");
-  callAI(prompt).then(function(v){ keepAI(base + "|ep" + n, v); busy = false; renderEps(); state(n + "화를 " + Math.round((Date.now() - t0) / 1000) + "초 만에 썼습니다" + (v.usage ? " · " + usageText(v.usage) : "")); })
-  .catch(function(err){ busy = false; state(String(err.message || err), true); });
+  busy = true; EP = n; renderEps(); var pg = startProg($("aiState"), "ep", n + "화를 쓰는 중입니다");
+  callAI(prompt).then(function(v){ pg.done(true); keepAI(base + "|ep" + n, v); busy = false; renderEps(); state(n + "화를 " + Math.round((Date.now() - t0) / 1000) + "초 만에 썼습니다" + (v.usage ? " · " + usageText(v.usage) : "")); })
+  .catch(function(err){ pg.done(false); busy = false; state(String(err.message || err), true); });
 }
 /* ---------- 인물: 인물마다 인물 시트를 AI로 쓴다 ----------
    참고 자료는 characters.js (수집 자료에서 뽑은 인물 유형). 이름과 고유 설정은 들어 있지 않다. */
-var CH = "", CR = window.CHARREF || { yt: [], pat: [] };
+var CH = "", WRITING = "", CR = window.CHARREF || { yt: [], pat: [] };
 function castList(){
   var a = [
     { id: "top", name: "공", role: "top", line: L("top_nature") + " " + L("top_role"), detail: "성격: " + L("top_nature") + " / 상대를 대하는 태도: " + L("top_attitude") + " / 신분·직업: " + L("top_role") },
@@ -970,7 +1016,7 @@ function renderCast(){
   var list = castList();
   if(!list.some(function(c){ return c.id === CH; })) CH = "";
   $("castBtns").innerHTML = list.map(function(c){
-    return '<button data-cast="' + c.id + '" class="' + (AI[castKey(c.id)] ? "has" : "") + '" aria-pressed="' + (CH === c.id) + '"><b>' + esc(c.name) + '</b>' + esc(c.line) + '</button>';
+    return '<button data-cast="' + c.id + '" class="' + (AI[castKey(c.id)] ? "has" : "") + (WRITING === c.id ? " writing" : "") + '" aria-pressed="' + (CH === c.id) + '"><b>' + esc(c.name) + (WRITING === c.id ? " · 쓰는 중" : "") + '</b>' + esc(c.line) + (WRITING === c.id ? '<span class="w"><i style="width:' + ((PROG && PROG.pct) || 0) + '%"></i></span>' : "") + '</button>';
   }).join("");
   var hit = CH && AI[castKey(CH)], out = $("castOut"), c = list.filter(function(x){ return x.id === CH; })[0];
   if(hit){ out.hidden = false; out.innerHTML = '<div class="outtools"><span>' + esc(c.name) + " 인물 시트 · " + esc(hit.model) + '</span><div class="spacer"></div><button class="link" data-castrewrite="' + CH + '">다시 쓰기</button><button class="link" data-castcopy="' + CH + '">글로 복사</button></div>' + md(hit.text); }
@@ -983,9 +1029,9 @@ function writeCast(id, chain){
   if(busy || needKey()) return Promise.resolve(false);
   var c = castList().filter(function(x){ return x.id === id; })[0]; if(!c) return Promise.resolve(false);
   var key = castKey(id), t0 = Date.now();
-  busy = true; CH = id; renderCast(); castState(c.name + "의 인물 시트를 쓰는 중입니다");
-  return callAI(castPrompt(c)).then(function(v){ keepAI(key, v); busy = false; renderCast(); castState(c.name + "의 인물 시트를 " + Math.round((Date.now() - t0) / 1000) + "초 만에 썼습니다" + (v.usage ? " · " + usageText(v.usage) : "")); return true; })
-  .catch(function(err){ busy = false; castState(String(err.message || err), true); return false; });
+  busy = true; CH = id; WRITING = id; renderCast(); var pg = startProg($("castState"), "cast", c.name + "의 인물 시트를 쓰는 중입니다");
+  return callAI(castPrompt(c)).then(function(v){ pg.done(true); keepAI(key, v); busy = false; WRITING = ""; renderCast(); castState(c.name + "의 인물 시트를 " + Math.round((Date.now() - t0) / 1000) + "초 만에 썼습니다" + (v.usage ? " · " + usageText(v.usage) : "")); return true; })
+  .catch(function(err){ pg.done(false); busy = false; WRITING = ""; renderCast(); castState(String(err.message || err), true); return false; });
 }
 function castText(noLook){
   var strip = function(s){ return noLook ? s.replace(/(^|\n)## 겉모습[\s\S]*?(?=\n## |$)/, "$1").replace(/\n{3,}/g, "\n\n") : s; };
@@ -1145,6 +1191,11 @@ $("btnHandoff").onclick = function(e){ e.stopPropagation(); var on = $("hand").c
 $("handMenu").onclick = function(e){ var b = e.target.closest("button[data-hand]"); if(!b) return; var k = b.dataset.hand; copy(handoff(k), {A:"처음 의뢰 글", B:"대본 의뢰 글", C:"샷 표 의뢰 글"}[k] + "을 복사했습니다. 다른 AI에 붙여 넣으세요"); $("hand").classList.remove("open"); $("btnHandoff").setAttribute("aria-expanded", false); };
 document.addEventListener("click", function(e){ if(!e.target.closest("#hand")){ $("hand").classList.remove("open"); $("btnHandoff").setAttribute("aria-expanded", false); } });
 document.addEventListener("keydown", function(e){ if(e.key === "Escape") $("hand").classList.remove("open"); });
+$("btnMD").onclick = function(){
+  var blob = new Blob([exportMD()], { type: "text/markdown;charset=utf-8" }), a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "BL-" + fmt(S.format).label.replace(/\s+/g, "") + "-" + new Date().toISOString().slice(0, 10) + ".md"; a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000); toast("MD 파일로 저장했습니다. 다운로드 폴더를 확인해 주세요");
+};
 $("btnSave").onclick = function(){ S.saved.unshift({ at:new Date().toISOString(), pick:JSON.parse(JSON.stringify(S.pick)), on:JSON.parse(JSON.stringify(S.on)), format:S.format, memo:"", ai:(AI[sig()] || null), extra:aiExtra() }); persist(); renderSaved(); toast("저장했습니다"); };
 $("btnPrompt").onclick = function(){ copy(aiPrompt(), fmt(S.format).label + " 프롬프트를 복사했습니다. Claude에 붙여 넣으세요"); };
 $("segWild").onclick = function(e){ var b = e.target.closest("button"); if(b && +b.dataset.v !== +S.wild) confirmSetting("wild", +b.dataset.v, "뻔하지 않은 설정 섞기", b.textContent); };
