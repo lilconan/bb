@@ -99,6 +99,8 @@ kbd{font:500 11px/1 Pretendard,sans-serif;background:rgba(255,255,255,.22);paddi
 .row.off .val{color:var(--text-4);font-weight:500}
 .row .desc{font-size:13.5px;color:var(--text-2);display:block;margin-top:3px;font-weight:400;line-height:1.5}
 .row .tools{display:flex;gap:0;padding-top:8px}
+.row input.edit{width:100%;height:36px;margin-top:2px;border:0;border-radius:10px;box-shadow:inset 0 0 0 2px var(--green);padding:0 10px;font:inherit;font-size:16px;font-weight:600;outline:none;background:#fff;color:var(--ink)}
+.row .edithelp{display:block;font-size:12px;color:var(--text-3);margin-top:4px}
 .ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:var(--text-4)}
 .ic:hover{background:var(--gray-bg);color:var(--ink)}
 .row:hover .ic:hover{background:var(--gray-bg)}
@@ -417,6 +419,7 @@ var IC = {
   dice:'<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5"/></svg>',
   on:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/></svg>',
   off:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>',
+  pen:'<svg viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16v4zM13.5 6.5l4 4"/></svg>',
   x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'
 };
 function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
@@ -438,6 +441,7 @@ function render(){
         + '<span class="val">'+(on ? esc(o.label)+badge : "쓰지 않음")+'</span>'+(on && o.desc ? '<span class="desc">'+esc(o.desc)+'</span>' : "")+(on && o.count ? '<span class="ev">'+esc(evid(o))+'</span>' : "")+'</button>'
         + '<span class="tools">'
         + (s.optional ? '<button class="ic" title="이 칸 쓰기/끄기" data-act="toggle" data-slot="'+s.id+'" aria-pressed="'+on+'">'+(on?IC.on:IC.off)+'</button>' : "")
+        + '<button class="ic" title="직접 입력" data-act="edit" data-slot="'+s.id+'">'+IC.pen+'</button>'
         + '<button class="ic" title="이 칸만 다시 뽑기" data-act="one" data-slot="'+s.id+'">'+IC.dice+'</button>'
         + '<button class="ic" title="잠금" data-act="lock" data-slot="'+s.id+'" aria-pressed="'+lk+'">'+(lk?IC.lock:IC.open)+'</button>'
         + '</span></div>';
@@ -643,14 +647,30 @@ function choose(slotId, optId){
   D.slots.forEach(function(s){ var o = s.byId[S.pick[s.id]]; if(s.id !== slotId && !S.lock[s.id] && o && /맞지 않음$/.test(reason(s, o, S.pick))){ S.pick[s.id] = null; S.pick[s.id] = draw(s, S.pick); } });
   closeDrawer(); pushHist(); render();
 }
-$("dAdd").addEventListener("submit", function(e){
-  e.preventDefault(); if(!openSlot) return;
-  var label = $("dInput").value.replace(/\s+/g, " ").trim(); if(!label) return;
-  var s = SLOT[openSlot], same = s.options.filter(function(o){ return o.label === label; })[0], id;
+function addCustom(slotId, text){
+  var label = String(text).replace(/\s+/g, " ").trim(); if(!label) return false;
+  var s = SLOT[slotId], same = s.options.filter(function(o){ return o.label === label; })[0], id;
   if(same){ id = same.id; }
-  else { id = "c" + Date.now().toString(36); (S.custom[openSlot] = S.custom[openSlot] || []).push({ id:id, label:label }); mergeCustom(); }
-  choose(openSlot, id); toast("넣었습니다. 이 칸의 목록에도 남습니다");
-});
+  else { id = "c" + Date.now().toString(36); (S.custom[slotId] = S.custom[slotId] || []).push({ id:id, label:label }); mergeCustom(); }
+  if(s.optional) S.on[slotId] = true;
+  choose(slotId, id); toast("넣었습니다. 이 칸의 목록에도 남습니다"); return true;
+}
+$("dAdd").addEventListener("submit", function(e){ e.preventDefault(); if(openSlot) addCustom(openSlot, $("dInput").value); });
+// 칸에서 바로 입력하기
+function startEdit(slotId){
+  var btn = document.querySelector('.row [data-act="pick"][data-slot="' + slotId + '"]'); if(!btn) return;
+  var s = SLOT[slotId], cur = active(s) && s.byId[S.pick[slotId]] ? s.byId[S.pick[slotId]].label : "";
+  var box = document.createElement("div"); box.className = "main";
+  box.innerHTML = '<span class="name">' + esc(s.name) + '</span><input class="edit" maxlength="60"><span class="edithelp">Enter로 넣기 · Esc로 취소</span>';
+  btn.parentNode.replaceChild(box, btn);
+  var inp = box.querySelector("input"); inp.value = cur; inp.focus(); inp.select();
+  var done = false;
+  inp.addEventListener("keydown", function(e){
+    if(e.key === "Enter"){ e.preventDefault(); done = true; if(!addCustom(slotId, inp.value)) render(); }
+    else if(e.key === "Escape"){ e.stopPropagation(); done = true; render(); }
+  });
+  inp.addEventListener("blur", function(){ if(done) return; done = true; if(inp.value.trim() && inp.value.trim() !== cur) addCustom(slotId, inp.value); else render(); });
+}
 $("dList").addEventListener("click", function(e){
   var d = e.target.closest("[data-del]");
   if(d && openSlot){
@@ -718,6 +738,7 @@ $("dClose").onclick = closeDrawer; $("scrim").onclick = closeDrawer;
 $("grid").addEventListener("click", function(e){
   var b = e.target.closest("[data-act]"); if(!b) return; var id = b.dataset.slot, act = b.dataset.act;
   if(act === "pick"){ if(!active(SLOT[id])){ S.on[id] = true; persist(); render(); } else openDrawer(id); }
+  else if(act === "edit"){ startEdit(id); }
   else if(act === "lock"){ S.lock[id] = !S.lock[id]; persist(); render(); }
   else if(act === "toggle"){ S.on[id] = !S.on[id]; persist(); render(); }
   else if(act === "one"){ var keep = S.pick[id]; S.pick[id] = null; var tries = 0, nv; do{ nv = draw(SLOT[id], S.pick); tries++; }while(nv === keep && tries < 8 && SLOT[id].options.length > 1); S.pick[id] = nv; pushHist(); render(); }
