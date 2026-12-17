@@ -15,7 +15,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DROP = re.compile(u"성관계|섹스|강간|정사|성적|성행위|음란|조교|성노예|미성년|고등학생|중학생|초등학생|학생|소년|아이를|임신|자해|자살")
+DROP = re.compile(u"성관계|섹스|강간|정사|성적|성행위|음란|조교|성노예|미성년|(?<!대)학생|소년|아이를|임신|자해|자살")
 ROLE = {u"공": "top", u"수": "bot", u"라이벌": "rival", u"조력자": "ally", u"방해자": "blocker"}
 
 
@@ -28,11 +28,13 @@ p = ROOT / "data" / "records" / "youtube_story.jsonl"
 if p.exists():
     for line in io.open(p, encoding="utf-8"):
         chars = (json.loads(line).get("story") or {}).get("characters") or []
-        names = {}
+        names, short_names = {}, []
         for c in chars:
             n = clean(c.get("name"))
             if len(n) >= 2:
                 names[n] = {u"공": u"공", u"수": u"수"}.get(clean(c.get("role")), u"그 사람")
+            elif n:
+                short_names.append((n, {u"공": u"공", u"수": u"수"}.get(clean(c.get("role")), u"그 사람")))
         for c in chars:
             role = ROLE.get(clean(c.get("role")))
             if not role:
@@ -42,6 +44,12 @@ if p.exists():
                 v = clean(c.get(k))
                 for n in sorted(names, key=len, reverse=True):
                     v = v.replace(n, names[n])
+                # 한 글자 이름: 영문은 앞뒤가 영문이 아닐 때, 한글은 앞이 한글이 아니고 뒤에 조사가 올 때만 바꾼다.
+                for n, to in short_names:
+                    if re.match(r"[A-Za-z]$", n):
+                        v = re.sub(r"(?<![A-Za-z])%s(?![A-Za-z])" % re.escape(n), to, v)
+                    else:
+                        v = re.sub(u"(?<![가-힣])%s(?=(은|는|이|가|을|를|의|와|과|에게|도|만|에)(?![가-힣]))" % re.escape(n), to, v)
                 item[k] = v[:90]
             text = " ".join(item[k] for k in ("type", "surface", "want", "lack", "secret"))
             if DROP.search(text) or not (item["want"] and item["lack"]):

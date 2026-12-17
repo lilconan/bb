@@ -12,6 +12,7 @@ API 키는 쓰지 않는다. Claude Code 에 로그인된 계정을 그대로 �
 """
 import json
 import os
+import secrets
 import shutil
 import subprocess
 import sys
@@ -39,6 +40,8 @@ MAX_PROMPT = 60000
 TIMEOUT = 420
 WORKDIR = Path(tempfile.gettempdir()) / "bl-viewer-claude"
 LOCK = threading.Lock()
+TOKEN = secrets.token_urlsafe(24)  # 뷰어 화면이 /api/status 로 받아 가서 요청마다 함께 보낸다. 다른 프로그램의 요청을 걸러 낸다.
+SLOTS = threading.BoundedSemaphore(2)  # 동시에 실행하는 Claude 요청의 수
 
 
 def find_claude():
@@ -135,7 +138,7 @@ class Handler(SimpleHTTPRequestHandler):
             if not self.local_only():
                 return self.send_json(403, {"error": "이 컴퓨터의 뷰어에서만 쓸 수 있습니다"})
             if self.path.startswith("/api/status"):
-                return self.send_json(200, {"ok": bool(CLAUDE), "models": MODELS if CLAUDE else [], "error": None if CLAUDE else "Claude Code를 찾지 못했습니다"})
+                return self.send_json(200, {"ok": bool(CLAUDE), "token": TOKEN, "models": MODELS if CLAUDE else [], "error": None if CLAUDE else "Claude Code를 찾지 못했습니다"})
             if self.path.startswith("/api/usage"):
                 return self.send_json(200, usage_summary())
             return self.send_json(404, {"error": "없는 주소입니다"})
@@ -146,6 +149,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json(404, {"error": "없는 주소입니다"})
         if not self.local_only() or "application/json" not in (self.headers.get("Content-Type") or ""):
             return self.send_json(403, {"error": "이 컴퓨터의 뷰어에서만 쓸 수 있습니다"})
+        if not secrets.compare_digest(self.headers.get("X-Viewer-Token") or "", TOKEN):
+            return self.send_json(403, {"error": "뷰어를 새로 고친 뒤에 다시 시도해 주세요", "code": "token"})
         if not CLAUDE:
             return self.send_json(503, {"error": "Claude Code를 찾지 못했습니다. 터미널에서 claude 명령이 실행되는지 확인해 주세요"})
         try:
@@ -158,12 +163,16 @@ class Handler(SimpleHTTPRequestHandler):
                 raise ValueError
         except (ValueError, UnicodeDecodeError):
             return self.send_json(400, {"error": "요청 형식이 올바르지 않습니다"})
+        if not SLOTS.acquire(blocking=False):
+            return self.send_json(429, {"error": "이미 다른 요청 두 개를 쓰는 중입니다. 끝난 뒤에 다시 눌러 주세요"})
         try:
             res = ask_claude(prompt, model)
         except subprocess.TimeoutExpired:
             return self.send_json(504, {"error": "Claude의 응답이 %d분을 넘겨 멈췄습니다. 다시 시도하거나 더 빠른 모델을 골라 주세요" % (TIMEOUT // 60)})
         except RuntimeError as e:
             return self.send_json(502, {"error": "Claude 요청이 실패했습니다: %s" % e})
+        finally:
+            SLOTS.release()
         log_usage(res["model"], res["usage"])
         res["total"] = usage_summary()
         return self.send_json(200, res)
