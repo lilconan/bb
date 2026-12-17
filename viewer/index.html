@@ -326,6 +326,7 @@ html.noscroll{overflow:hidden}
           <button class="btn round" id="btnPrev" title="이전 조합"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
           <button class="btn round" id="btnNext" title="다음 조합"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
           <div class="spacer"></div>
+          <button class="btn" id="btnFresh" title="잠금을 모두 풀고 모든 칸을 새로 뽑습니다. 저장한 조합은 그대로 남습니다">새로 시작</button>
           <button class="btn" id="btnUnlock">잠금 풀기</button>
           <button class="btn" id="btnGoMake">이 조합으로 만들기 ↓</button>
         </div>
@@ -1258,6 +1259,13 @@ $("grid").addEventListener("click", function(e){
 $("btnRoll").onclick = function(){ roll(); };
 $("btnPrev").onclick = function(){ if(HI > 0){ CHANGED = {}; HI--; S.pick = JSON.parse(HIST[HI]); persist(); render(); } };
 $("btnNext").onclick = function(){ if(HI < HIST.length-1){ CHANGED = {}; HI++; S.pick = JSON.parse(HIST[HI]); persist(); render(); } };
+$("btnFresh").onclick = function(){
+  // 잠금과 출발점을 지우고 모든 칸을 새로 뽑는다. 저장한 조합, 직접 입력한 선택지, 설정은 건드리지 않는다.
+  S.lock = {}; S.origin = ""; CH = ""; EP = 0;
+  applyPick(drawPick(), true); CHANGED = {}; render();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  toast("새 조합으로 시작했습니다. 이전 조합은 ← 버튼으로 돌아갈 수 있습니다");
+};
 $("btnUnlock").onclick = function(){ S.lock = {}; S.origin = ""; persist(); render(); };
 $("btnHandoff").onclick = function(e){ e.stopPropagation(); var on = $("hand").classList.toggle("open"); this.setAttribute("aria-expanded", on); };
 $("handMenu").onclick = function(e){ var b = e.target.closest("button[data-hand]"); if(!b) return; var k = b.dataset.hand; copy(handoff(k), {A:"처음 의뢰 글", B:"대본 의뢰 글", C:"샷 표 의뢰 글"}[k] + "을 복사했습니다. 다른 AI에 붙여 넣으세요"); $("hand").classList.remove("open"); $("btnHandoff").setAttribute("aria-expanded", false); };
