@@ -285,6 +285,11 @@ html.noscroll{overflow:hidden}
 @media (max-width:560px){.dock{max-width:calc(100vw - 16px);gap:0;padding:5px}.dock .btn{height:40px;padding:0 11px;font-size:13.5px}.dock .btn.round{width:36px;padding:0}.dock #btnHandoff svg{display:none}.dock .handmenu{right:0;width:min(320px,calc(100vw - 24px))}}
 .storestate{margin:0 4px;font-size:12px;line-height:1.5;color:var(--text-3)}
 .storestate.on::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);margin-right:6px;vertical-align:1px}
+.hero p.logline .blank{color:var(--text-4);font-weight:600}
+.row .val.none{color:var(--text-4);font-weight:500}
+.makewait{margin:28px 4px 0;padding:22px 24px;border-radius:24px;background:var(--gray-bg-2);color:var(--text-3);font-size:14.5px}
+.dock .btn:disabled{background:none;opacity:.35}
+.dock #btnHandoff:disabled{background:var(--line);color:#fff;opacity:1}
 </style>
 </head>
 <body>
@@ -326,7 +331,7 @@ html.noscroll{overflow:hidden}
           <button class="btn round" id="btnPrev" title="이전 조합"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
           <button class="btn round" id="btnNext" title="다음 조합"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
           <div class="spacer"></div>
-          <button class="btn" id="btnFresh" title="잠금을 모두 풀고 모든 칸을 새로 뽑습니다. 저장한 조합은 그대로 남습니다">새로 시작</button>
+          <button class="btn" id="btnFresh" title="모든 칸을 비우고 처음부터 시작합니다. 저장한 조합은 그대로 남습니다">새로 시작</button>
           <button class="btn" id="btnUnlock">잠금 풀기</button>
           <button class="btn" id="btnGoMake">이 조합으로 만들기 ↓</button>
         </div>
@@ -334,6 +339,7 @@ html.noscroll{overflow:hidden}
       </section>
       <main class="grid" id="grid"></main>
 
+      <p class="makewait" id="makeWait" hidden>칸을 모두 채우면 이 아래에 트레일러·단편·시리즈 구성과 인물이 나타납니다.</p>
       <section class="make" id="make">
         <div class="makehead">
           <h2>이 조합으로 만들기</h2>
@@ -433,15 +439,16 @@ function num(n){ return n >= 10000 ? (Math.round(n / 1000) / 10) + "만" : Strin
 function evid(o){ return o.count ? "작품 " + num(o.count) + "건" + (o.src && o.src.length ? " · " + o.src.join(", ") : "") : (o.hand ? "" : ""); }
 var KEY = "bl-viewer-state-v1";
 /* 작업 내용은 브라우저에 두고, 연결 프로그램이 켜져 있으면 프로젝트의 '작업' 폴더에도 자동으로 저장한다(브라우저 자료를 지워도 남는다). */
-var UK = KEY + "-updated", HAD_LOCAL = false, UPD0 = "", STORE = false, storeT = 0, BASE = "", storeRetry = 0;
-try{ UPD0 = localStorage.getItem(UK) || ""; HAD_LOCAL = !!localStorage.getItem(KEY); }catch(e){}
-var S = { pick:{}, lock:{}, on:{}, strict:1, wild:1, saved:[], format:"single", custom:{}, origin:"" };
+var UK = KEY + "-updated", CK = KEY + "-conflict", HAD_LOCAL = false, UPD0 = "", STORE = false, storeT = 0, BASE = "", storeRetry = 0;
+var CONFLICT = false, STORE_LOST = false, pushing = false, pushAgain = false, LOCAL0 = "", LOCAL_AI0 = "";
+try{ UPD0 = localStorage.getItem(UK) || ""; LOCAL0 = localStorage.getItem(KEY) || ""; LOCAL_AI0 = localStorage.getItem(KEY + "-ai") || ""; HAD_LOCAL = !!LOCAL0; CONFLICT = !!localStorage.getItem(CK); }catch(e){}
+var S = { pick:{}, lock:{}, on:{}, strict:1, wild:1, saved:[], format:"single", custom:{}, origin:"", blank:false };
 var FORMATS = D.formats || [{ id:"single", label:"단편", prompt:D.prompt }];
 function fmt(id){ for(var i=0;i<FORMATS.length;i++){ if(FORMATS[i].id === id) return FORMATS[i]; } return FORMATS[0]; }
 function promptFor(id){ var f = fmt(id); if(f.prompt) return f.prompt; if(f.episodes && D.seriesPrompt) return D.seriesPrompt.replace(/\{N\}/g, f.episodes); return D.prompt || ""; }
 var HIST = [], HI = -1;
 D.slots.forEach(function(s){ if(s.optional) S.on[s.id] = !!s.on; });
-try{ var raw = JSON.parse(localStorage.getItem(KEY) || "null"); if(raw){ ["lock","on","strict","wild","saved","format","custom","origin"].forEach(function(k){ if(raw[k] !== undefined) S[k] = raw[k]; }); if(raw.pick) S.pick = raw.pick; } }catch(e){}
+try{ var raw = JSON.parse(localStorage.getItem(KEY) || "null"); if(raw){ ["lock","on","strict","wild","saved","format","custom","origin","blank"].forEach(function(k){ if(raw[k] !== undefined) S[k] = raw[k]; }); if(raw.pick) S.pick = raw.pick; } }catch(e){}
 // 새로 생긴 켜고 끄는 칸은 기본값을 따른다(주변 인물은 시리즈 형식일 때 켠다)
 D.slots.forEach(function(s){ if(s.optional && S.on[s.id] === undefined) S.on[s.id] = s.group === "side" ? !!fmt(S.format).episodes : !!s.on; });
 // 칸 구성이 바뀌었을 때 남아 있는 예전 칸의 값은 버린다
@@ -456,19 +463,32 @@ function mergeCustom(){
   });
 }
 mergeCustom();
-function persist(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} touch(); }
+function persist(){
+  // 빈 칸이 하나라도 있으면 표시해 둔다. 다음에 열 때 빈 칸을 멋대로 다시 뽑지 않기 위해서다.
+  S.blank = !D.slots.every(function(s){ return s.byId && s.byId[S.pick[s.id]]; });
+  try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} touch();
+}
 function touch(){ try{ localStorage.setItem(UK, new Date().toISOString()); }catch(e){} if(STORE){ clearTimeout(storeT); storeT = setTimeout(pushStore, 700); } }
 function pushStore(){
   if(!STORE) return;
+  // 저장 요청은 한 번에 하나만 보낸다. 보내는 중에 생긴 변경은 응답을 받은 뒤에 이어서 보낸다(겹치면 자기 자신을 충돌로 오해한다).
+  if(pushing){ pushAgain = true; return; }
+  pushing = true;
   var upd = ""; try{ upd = localStorage.getItem(UK) || ""; }catch(e){}
   upd = upd || new Date().toISOString();
   fetch("/api/store", { method: "POST", headers: { "Content-Type": "application/json", "X-Viewer-Token": TOKEN }, body: JSON.stringify({ base: BASE, data: { v: 1, updated: upd, state: S, ai: AI } }) })
   .then(function(r){
-    if(r.status === 403 && storeRetry < 2){ storeRetry++; return refreshToken().then(function(){ storeT = setTimeout(pushStore, 300); }); }
-    if(r.status === 409){ STORE = false; storeMsg(false, "다른 창에서 작업 내용이 바뀌었습니다. 이 창의 내용은 폴더에 저장하지 않습니다. 새로 고치면 최신 내용을 불러옵니다."); return; }
+    pushing = false;
+    if(r.status === 403 && storeRetry < 2){ storeRetry++; pushAgain = false; return refreshToken().then(function(){ storeT = setTimeout(pushStore, 300); }); }
+    if(r.status === 409){
+      // 다른 창이 먼저 저장했다. 이 창은 폴더에 쓰지 않고, 다음에 열 때 폴더의 내용을 불러오도록 표시해 둔다.
+      STORE = false; STORE_LOST = true; pushAgain = false; try{ localStorage.setItem(CK, "1"); }catch(e){}
+      storeMsg(false, "다른 창에서 작업 내용이 바뀌었습니다. 이 창의 내용은 폴더에 저장하지 않습니다. 새로 고치면 폴더의 최신 내용을 불러옵니다(이 창의 내용은 '작업/백업'에 사본으로 남깁니다)."); return;
+    }
     if(r.ok){ BASE = upd; storeRetry = 0; }
     storeMsg(r.ok);
-  }, function(){ storeMsg(false); });
+    if(pushAgain){ pushAgain = false; pushStore(); }
+  }, function(){ pushing = false; pushAgain = false; storeMsg(false); });
 }
 function storeMsg(ok, msg){
   var el = $("storeState");
@@ -478,19 +498,23 @@ function storeMsg(ok, msg){
 }
 function initStore(){
   // 시작할 때 '작업' 폴더의 내용과 브라우저의 내용 가운데 더 새로운 쪽을 쓴다. 브라우저가 비어 있으면 폴더의 내용을 불러온다.
-  return fetch("/api/store").then(function(r){ return r.ok ? r.json() : null; }).then(function(res){
-    if(!res) return;
+  return fetch("/api/store").then(function(r){ return r.json().then(function(j){ j.httpOk = r.ok; return j; }); }).then(function(res){
+    if(!res.httpOk){ storeMsg(false, res.error || "'작업' 폴더의 파일을 열 수 없습니다. 브라우저에만 저장됩니다."); return; }
     if(res.corrupt) setTimeout(function(){ toast("'작업/상태.json'을 읽지 못해 '작업/백업' 폴더로 옮겨 두었습니다"); }, 600);
     var d = res.data;
     BASE = (d && d.updated) || "";
     // 폴더의 내용을 쓰는 경우: 브라우저가 비어 있을 때, 또는 폴더 쪽이 더 새로울 때.
     // 이 기능이 생기기 전부터 쓰던 브라우저(수정 시각 기록이 없음)는 브라우저의 내용을 지키고 폴더로 올린다.
-    if(d && d.state && (!HAD_LOCAL || (UPD0 && String(d.updated || "") > UPD0))){
-      ["pick","lock","on","strict","wild","saved","format","custom","origin"].forEach(function(k){ if(d.state[k] !== undefined) S[k] = d.state[k]; });
+    var useFile = d && d.state && (!HAD_LOCAL || CONFLICT || (UPD0 && String(d.updated || "") > UPD0));
+    try{ localStorage.removeItem(CK); }catch(e){}
+    if(useFile){
+      // 브라우저에 있던 내용이 폴더의 내용과 다르면, 바꾸기 전에 사본을 남긴다.
+      if(HAD_LOCAL && LOCAL0 !== JSON.stringify(d.state)) saveFile("백업", "브라우저 사본 " + fileStamp(), '{"state":' + LOCAL0 + ',"ai":' + (LOCAL_AI0 || "{}") + '}').catch(function(){});
+      ["pick","lock","on","strict","wild","saved","format","custom","origin","blank"].forEach(function(k){ if(d.state[k] !== undefined) S[k] = d.state[k]; });
       AI = d.ai || {}; mergeCustom(); CHANGED = {};
       try{ localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(KEY + "-ai", JSON.stringify(AI)); localStorage.setItem(UK, d.updated || ""); }catch(e){}
       HIST = []; HI = -1; HIST.push(JSON.stringify(S.pick)); HI = 0; render();
-      if(!HAD_LOCAL) toast("'작업' 폴더에 저장해 둔 내용을 불러왔습니다");
+      if(!HAD_LOCAL || CONFLICT) toast("'작업' 폴더에 저장해 둔 내용을 불러왔습니다");
       STORE = true; storeMsg(true);
     } else { STORE = true; pushStore(); }
   }).catch(function(){ storeMsg(); });
@@ -581,7 +605,9 @@ function hasBatchim(w){ var s = String(w).replace(/\([^)]*\)\s*$/,"").trim(); va
 function isRieul(w){ var s = String(w).replace(/\([^)]*\)\s*$/,"").trim(); var c = s.charCodeAt(s.length-1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 === 8; }
 function j(w, a, b){ return w + (hasBatchim(w) ? a : b); }
 function ro(w){ return w + (hasBatchim(w) && !isRieul(w) ? "으로" : "로"); }
-function L(id, pick){ var o = SLOT[id].byId[(pick||S.pick)[id]]; return o ? o.label : "(지워진 선택지)"; }
+function L(id, pick){ var o = SLOT[id].byId[(pick||S.pick)[id]]; return o ? o.label : "(미정)"; }
+function filled(){ return D.slots.filter(active).every(function(s){ return s.byId[S.pick[s.id]]; }); }
+function anyPick(){ return D.slots.some(function(s){ return s.byId[S.pick[s.id]]; }); }
 function short(label){ return label.replace(/\([^)]*\)/g,"").trim(); }
 function logline(pick, plain){
   pick = pick || S.pick;
@@ -620,8 +646,12 @@ var IC = {
 function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
 function $(id){ return document.getElementById(id); }
 function render(){
-  $("logline").innerHTML = logline();
-  $("sub2").textContent = subline();
+  var any = anyPick(), full = filled();
+  $("logline").innerHTML = any ? logline() : '<span class="blank">아직 아무것도 고르지 않았습니다.</span>';
+  $("sub2").textContent = any ? subline() : "아래의 칸을 눌러 하나씩 고르거나, '다시 뽑기'로 한꺼번에 채울 수 있습니다.";
+  // 칸이 다 차기 전에는 구성과 내보내기를 쓰지 않는다.
+  $("make").hidden = !full; $("makeWait").hidden = full; $("btnGoMake").hidden = !full;
+  ["btnSave","btnMD","btnMDdown","btnHandoff"].forEach(function(id){ $(id).disabled = !full; });
   var rares = [], clashes = [];
   D.slots.forEach(function(s){ if(!active(s)) return; var o = s.byId[S.pick[s.id]]; if(!o) return; if(o.rare) rares.push(s.name); if(reason(s,o,S.pick)) clashes.push(s.name); });
   var pr = (D.presets || []).filter(function(p){ return p.id === S.origin; })[0];
@@ -633,7 +663,7 @@ function render(){
       var badge = (o.rare && on ? ' <span class="flag rare">드묾</span>' : "") + (on && o.id && reason(s,o,S.pick) ? ' <span class="flag clash">안 어울림</span>' : "") + (on && CHANGED[s.id] ? ' <span class="flag new">바뀜</span>' : "");
       return '<div class="row'+(lk?" locked":"")+(on?"":" off")+(CHANGED[s.id]&&on?" changed":"")+'">'
         + '<button class="main" data-act="pick" data-slot="'+s.id+'"><span class="name">'+esc(s.name)+'</span>'
-        + '<span class="val">'+(on ? esc(o.label)+badge : "쓰지 않음")+'</span>'+(on && o.desc ? '<span class="desc">'+esc(o.desc)+'</span>' : "")+(on && o.count ? '<span class="ev">'+esc(evid(o))+'</span>' : "")+'</button>'
+        + '<span class="val'+(on && !o.id ? " none" : "")+'">'+(on ? (o.id ? esc(o.label)+badge : "비어 있음") : "쓰지 않음")+'</span>'+(on && o.desc ? '<span class="desc">'+esc(o.desc)+'</span>' : "")+(on && o.count ? '<span class="ev">'+esc(evid(o))+'</span>' : "")+'</button>'
         + '<span class="tools">'
         + (s.optional ? '<button class="ic" title="이 칸 쓰기/끄기" data-act="toggle" data-slot="'+s.id+'" aria-pressed="'+on+'">'+(on?IC.on:IC.off)+'</button>' : "")
         + '<button class="ic" title="직접 입력" data-act="edit" data-slot="'+s.id+'">'+IC.pen+'</button>'
@@ -987,10 +1017,15 @@ function startProg(el, kind, label){
   } };
 }
 function saveAI(){ try{ localStorage.setItem(KEY + "-ai", JSON.stringify(AI)); }catch(e){} touch(); }
-function saveFile(folder, name, text){
+function saveFile(folder, name, text, retried){
   return fetch("/api/file", { method: "POST", headers: { "Content-Type": "application/json", "X-Viewer-Token": TOKEN }, body: JSON.stringify({ folder: folder, name: name, text: text }) })
-  .then(function(r){ return r.json().then(function(j){ if(!r.ok) throw new Error(j.error || "저장하지 못했습니다"); return j.path; }); });
+  .then(function(r){ return r.json().then(function(j){
+    // 연결 프로그램을 다시 켜면 확인 값이 바뀐다. 한 번만 새로 받아서 다시 보낸다.
+    if(r.status === 403 && j.code === "token" && !retried) return refreshToken().then(function(){ return saveFile(folder, name, text, true); });
+    if(!r.ok) throw new Error(j.error || "저장하지 못했습니다"); return j.path;
+  }); });
 }
+function fileStamp(){ var d = new Date(), z = function(n){ return ("0" + n).slice(-2); }; return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + " " + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()); }
 function fileName(){ var d = new Date(), z = function(n){ return ("0" + n).slice(-2); }; return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + " " + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()) + " " + fmt(S.format).label + " " + short(L("era")) + " " + L("top_role") + "와 " + L("bot_role"); }
 function needKey(){ if(isClaude() || getKey()) return false; $("keyBox").hidden = false; $("keyInput").focus(); state("먼저 Gemini 키를 한 번 입력해 주세요", true); return true; }
 $("btnAI").onclick = function(){
@@ -1260,11 +1295,12 @@ $("btnRoll").onclick = function(){ roll(); };
 $("btnPrev").onclick = function(){ if(HI > 0){ CHANGED = {}; HI--; S.pick = JSON.parse(HIST[HI]); persist(); render(); } };
 $("btnNext").onclick = function(){ if(HI < HIST.length-1){ CHANGED = {}; HI++; S.pick = JSON.parse(HIST[HI]); persist(); render(); } };
 $("btnFresh").onclick = function(){
-  // 잠금과 출발점을 지우고 모든 칸을 새로 뽑는다. 저장한 조합, 직접 입력한 선택지, 설정은 건드리지 않는다.
-  S.lock = {}; S.origin = ""; CH = ""; EP = 0;
-  applyPick(drawPick(), true); CHANGED = {}; render();
+  // 조합을 모두 비운다(잠금과 출발점도 지운다). 저장한 조합, 직접 입력한 선택지, 설정은 건드리지 않는다.
+  if(!anyPick()){ toast("이미 비어 있습니다"); return; }
+  S.lock = {}; S.origin = ""; S.pick = {}; CH = ""; EP = 0; CHANGED = {};
+  pushHist(); render();
   window.scrollTo({ top: 0, behavior: "smooth" });
-  toast("새 조합으로 시작했습니다. 이전 조합은 ← 버튼으로 돌아갈 수 있습니다");
+  toast("모두 비웠습니다. 이전 조합은 ← 버튼으로 돌아갈 수 있습니다");
 };
 $("btnUnlock").onclick = function(){ S.lock = {}; S.origin = ""; persist(); render(); };
 $("btnHandoff").onclick = function(e){ e.stopPropagation(); var on = $("hand").classList.toggle("open"); this.setAttribute("aria-expanded", on); };
@@ -1284,7 +1320,7 @@ function downloadMD(text){
 $("btnMDdown").onclick = function(){ downloadMD(exportMD()); };
 $("btnSave").onclick = function(){ S.saved.unshift({ at:new Date().toISOString(), pick:JSON.parse(JSON.stringify(S.pick)), on:JSON.parse(JSON.stringify(S.on)), format:S.format, memo:"", ai:(AI[sig()] || null), extra:aiExtra() }); persist(); renderSaved();
   if(STORE) saveFile("저장한 조합", fileName(), exportMD()).then(function(p){ toast("저장했습니다. 파일로도 남겼습니다: " + p); }, function(){ toast("저장했습니다(파일로는 남기지 못했습니다)"); });
-  else toast("저장했습니다"); };
+  else toast(STORE_LOST ? "이 브라우저에만 저장했습니다. 이 창은 폴더 저장이 꺼져 있으니 새로 고친 뒤에 다시 저장해 주세요" : "저장했습니다"); };
 $("btnPrompt").onclick = function(){ copy(aiPrompt(), fmt(S.format).label + " 프롬프트를 복사했습니다. Claude에 붙여 넣으세요"); };
 $("segWild").onclick = function(e){ var b = e.target.closest("button"); if(b && +b.dataset.v !== +S.wild) confirmSetting("wild", +b.dataset.v, "뻔하지 않은 설정 섞기", b.textContent); };
 $("segFormat").onclick = function(e){ var b = e.target.closest("button"); if(!b) return;
@@ -1358,7 +1394,7 @@ document.addEventListener("keydown", function(e){
 
 $("ver").textContent = "선택지 " + D.slots.reduce(function(n,s){ return n + s.options.filter(function(o){ return !o.preset && !o.custom; }).length; }, 0) + "개";
 var ok = D.slots.every(function(s){ return S.pick[s.id] && s.byId[S.pick[s.id]]; });
-if(ok){ pushHist(); render(); } else { S.pick = {}; roll(); }
+if(ok || S.blank){ pushHist(); render(); } else { S.pick = {}; roll(); }
 initAI();
 })();
 </script>

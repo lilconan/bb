@@ -30,9 +30,9 @@ ROOT = Path(__file__).resolve().parent.parent
 VIEWER = ROOT / "viewer"
 LOGS = ROOT / "data" / "logs"
 USAGE = LOGS / "claude_usage.jsonl"
-WORK = ROOT / u"작업"
+WORK = Path(os.environ["BL_WORK_DIR"]).resolve() if os.environ.get("BL_WORK_DIR") else ROOT / u"작업"  # 시험할 때는 다른 폴더를 지정하여 실제 작업 내용을 건드리지 않는다
 STATE = WORK / u"상태.json"
-FOLDERS = {u"저장한 조합", u"내보내기"}
+FOLDERS = {u"저장한 조합": ".md", u"내보내기": ".md", u"백업": ".json"}  # 뷰어가 파일을 쓸 수 있는 폴더와 확장자
 MAX_STATE = 30 * 1024 * 1024
 PORT = int(os.environ.get("BL_VIEWER_PORT", "8791"))
 MODELS = [
@@ -166,9 +166,9 @@ def write_file(folder, name, text):
     name = re.sub(r"\s+", " ", name).strip(" .")[:80] or u"이름 없음"
     d = WORK / folder
     d.mkdir(parents=True, exist_ok=True)
-    path = d / (name + ".md")
-    path.write_text(text, encoding="utf-8")
-    return u"작업/%s/%s.md" % (folder, name)
+    ext = FOLDERS[folder]
+    (d / (name + ext)).write_text(text, encoding="utf-8")
+    return u"작업/%s/%s%s" % (folder, name, ext)
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -208,7 +208,10 @@ class Handler(SimpleHTTPRequestHandler):
             if self.path.startswith("/api/usage"):
                 return self.send_json(200, usage_summary())
             if self.path.startswith("/api/store"):
-                data = read_state()
+                try:
+                    data = read_state()
+                except OSError as e:
+                    return self.send_json(500, {"error": "'작업/상태.json'을 열 수 없습니다(%s). 브라우저에만 저장됩니다." % e.__class__.__name__})
                 moved, CORRUPT["moved"] = CORRUPT["moved"], False
                 return self.send_json(200, {"data": data, "corrupt": moved})
             return self.send_json(404, {"error": "없는 주소입니다"})

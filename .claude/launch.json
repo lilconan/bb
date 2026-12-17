@@ -1,1 +1,24 @@
-{"version":"0.0.1","configurations":[{"name":"viewer","runtimeExecutable":"python3","runtimeArgs":["scripts/30_viewer_server.py"],"port":8791}]}
+{
+ "version": "0.0.1",
+ "configurations": [
+  {
+   "name": "viewer",
+   "runtimeExecutable": "python3",
+   "runtimeArgs": [
+    "scripts/30_viewer_server.py"
+   ],
+   "port": 8791
+  },
+  {
+   "name": "viewer-test",
+   "runtimeExecutable": "env",
+   "runtimeArgs": [
+    "BL_VIEWER_PORT=8792",
+    "BL_WORK_DIR=작업-시험",
+    "python3",
+    "scripts/30_viewer_server.py"
+   ],
+   "port": 8792
+  }
+ ]
+}
