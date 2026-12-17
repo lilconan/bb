@@ -740,8 +740,25 @@ D.slots.forEach(function(s){ if(s.optional) S.on[s.id] = !!s.on; });
 try{ var raw = JSON.parse(localStorage.getItem(KEY) || "null"); if(raw){ ["lock","on","strict","wild","saved","format","custom","origin","blank","work","hist","hi"].forEach(function(k){ if(raw[k] !== undefined) S[k] = raw[k]; }); if(raw.pick) S.pick = raw.pick; } }catch(e){}
 // 새로 생긴 켜고 끄는 칸은 기본값을 따른다(주변 인물은 시리즈 형식일 때 켠다)
 D.slots.forEach(function(s){ if(s.optional && S.on[s.id] === undefined) S.on[s.id] = s.group === "side" ? !!fmt(S.format).episodes : !!s.on; });
+sanitizeState(S);
 // 칸 구성이 바뀌었을 때 남아 있는 예전 칸의 값은 버린다
 ["pick","lock","on","custom"].forEach(function(k){ for(var id in S[k]){ if(!SLOT[id]) delete S[k][id]; } });
+// 저장된 상태(브라우저·'작업' 폴더)가 손상됐거나 예전 형식이어도 시작이 멈추지 않게, 형식이 맞지 않는 값은 버린다.
+function isObj(x){ return !!x && typeof x === "object" && !Array.isArray(x); }
+function sanitizeState(st){
+  var okId = function(k){ return !!SLOT[k]; }, strs = function(o){ var r = {}; if(isObj(o)) for(var k in o) if(okId(k) && typeof o[k] === "string") r[k] = o[k]; return r; }, bools = function(o){ var r = {}; if(isObj(o)) for(var k in o) if(okId(k)) r[k] = !!o[k]; return r; };
+  st.pick = strs(st.pick); st.lock = bools(st.lock); st.on = bools(st.on);
+  st.wild = [0, 1, 9].indexOf(+st.wild) >= 0 ? +st.wild : 1; st.strict = +st.strict === 0 ? 0 : 1;
+  st.format = FORMATS.some(function(f){ return f.id === st.format; }) ? st.format : FORMATS[0].id;
+  st.origin = typeof st.origin === "string" ? st.origin : ""; st.blank = !!st.blank;
+  st.saved = (Array.isArray(st.saved) ? st.saved : []).filter(function(it){ return isObj(it) && isObj(it.pick); });
+  st.hist = (Array.isArray(st.hist) ? st.hist : []).filter(function(e){ return typeof e === "string"; });
+  st.hi = typeof st.hi === "number" && isFinite(st.hi) ? st.hi : null;
+  st.work = isObj(st.work) && typeof st.work.id === "string" && st.work.id ? st.work : null;
+  var cu = {}; if(isObj(st.custom)) for(var sid in st.custom) if(okId(sid) && Array.isArray(st.custom[sid])){ var l = st.custom[sid].filter(function(c){ return isObj(c) && typeof c.id === "string" && typeof c.label === "string" && c.label.trim(); }); if(l.length) cu[sid] = l; }
+  st.custom = cu; return st;
+}
+function sanitizeAI(a){ var r = {}; if(isObj(a)) for(var k in a) if(isObj(a[k]) && typeof a[k].text === "string") r[k] = a[k]; return r; }
 // 직접 넣은 선택지를 칸의 목록에 합친다. 원본 data.js 는 건드리지 않고 사용자 상태에만 저장한다.
 function eraGuess(label){
   var rules = [[/^동양풍|사극|조선|궁중|무협|선협|신선/, "동양풍"], [/^서양풍|왕국|중세/, "서양풍"], [/^현대/, "현대 도시"]];
@@ -832,8 +849,9 @@ function initStore(){
       try{ var l0 = JSON.parse(LOCAL0), key = function(x){ return JSON.stringify([x.pick || {}, x.saved || [], x.custom || {}, x.lock || {}]); }; differs = key(l0) !== key(d.state); }catch(e){}
       if(HAD_LOCAL && differs) saveFile("백업", "브라우저 사본 " + fileStamp(), '{"state":' + LOCAL0 + ',"ai":' + (LOCAL_AI0 || "{}") + '}').catch(function(){});
       ["pick","lock","on","strict","wild","saved","format","custom","origin","blank","work","hist","hi"].forEach(function(k){ if(d.state[k] !== undefined) S[k] = d.state[k]; });
+      sanitizeState(S);
       LASTPICK = null;
-      AI = d.ai || {}; mergeCustom(); CHANGED = {};
+      AI = sanitizeAI(d.ai); mergeCustom(); CHANGED = {};
       if(lsSet(KEY, JSON.stringify(S)) && lsSet(KEY + "-ai", JSON.stringify(AI))){ try{ localStorage.setItem(UK, d.updated || ""); localStorage.removeItem(PK); }catch(e){} }
       if(S.hist && S.hist.length){ HIST = S.hist.slice(-60); HI = HIST.length - 1; } else { HIST = [histEntry()]; HI = 0; } render();
       if(!HAD_LOCAL || CONFLICT) toast("'작업' 폴더에 저장해 둔 내용을 불러왔습니다");
@@ -1276,7 +1294,7 @@ function exportMD(){
   return out.join("\n");
 }
 function handoff(kind){ return kind === "B" ? handB() : kind === "C" ? handC() : handA(); }
-var AI = {}; try{ AI = JSON.parse(localStorage.getItem(KEY + "-ai") || "{}"); }catch(e){}
+var AI = {}; try{ AI = sanitizeAI(JSON.parse(localStorage.getItem(KEY + "-ai") || "{}")); }catch(e){}
 function md(t){
   var out = [], lines = esc(t).split("\n"), i = 0, list = null;
   function inl(s){ return s.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|[^*])\*([^*\s][^*]*?)\*/g, "$1<i>$2</i>"); }
