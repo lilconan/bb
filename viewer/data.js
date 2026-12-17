@@ -14,7 +14,7 @@ window.DATA = {
     { id: "rel", name: "관계" },
     { id: "plot", name: "줄거리" },
     { id: "side", name: "주변 인물" },
-    { id: "extra", name: "켜고 끄는 칸" }
+    { id: "extra", name: "덧붙이는 설정" }
   ],
   slots: [
     { id: "era", group: "world", name: "시대·장르 틀", source: "리디 장르 키워드 14개, 경쟁 영상의 세계관", options: [

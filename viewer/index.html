@@ -88,6 +88,7 @@ kbd{font:500 11px/1 Pretendard,sans-serif;background:rgba(255,255,255,.22);paddi
 .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px;margin-top:28px}
 .card{background:var(--gray-bg-2);border-radius:24px;padding:18px 10px 10px}
 .card h2{font-size:14px;margin:0 12px 6px;color:var(--text-2);font-weight:600;display:flex;align-items:center;gap:8px}
+.card h2 .gsub{font-size:12.5px;font-weight:400;color:var(--text-3)}
 .card h2 i{font-style:normal;width:8px;height:8px;border-radius:50%;background:var(--text-4)}
 .card.g-top h2 i{background:var(--green)} .card.g-bottom h2 i{background:var(--green-2)}
 .card.g-world{grid-column:span 12}
@@ -970,9 +971,9 @@ function render(){
       var badge = (o.rare && on ? ' <span class="flag rare">드묾</span>' : "") + (on && o.id && reason(s,o,S.pick) ? ' <span class="flag clash">안 어울림</span>' : "") + (on && (o.custom || o.mine) ? ' <span class="flag mine">내 것</span>' : "") + (on && CHANGED[s.id] ? ' <span class="flag new">바뀜</span>' : "");
       return '<div class="row'+(lk?" locked":"")+(on?"":" off")+(CHANGED[s.id]&&on?" changed":"")+'">'
         + '<button class="main" data-act="pick" data-slot="'+s.id+'"><span class="name">'+esc(s.name)+'</span>'
-        + '<span class="val'+(on && !o.id ? " none" : "")+'">'+(on ? (o.id ? esc(o.label)+badge : "비어 있음") : "쓰지 않음")+'</span>'+(on && o.desc ? '<span class="desc">'+esc(o.desc)+'</span>' : "")+(on && o.count ? '<span class="ev">'+esc(evid(o))+'</span>' : "")+'</button>'
+        + '<span class="val'+(on && !o.id ? " none" : "")+'">'+(on ? (o.id ? esc(o.label)+badge : "비어 있음") : "조합에서 뺌")+'</span>'+(on && o.desc ? '<span class="desc">'+esc(o.desc)+'</span>' : "")+(on && o.count ? '<span class="ev">'+esc(evid(o))+'</span>' : "")+'</button>'
         + '<span class="tools">'
-        + (s.optional ? '<button class="ic" title="이 칸 쓰기/끄기" data-act="toggle" data-slot="'+s.id+'" aria-pressed="'+on+'">'+(on?IC.on:IC.off)+'</button>' : "")
+        + (s.optional ? '<button class="ic" title="'+(on ? "체크를 끄면 이 칸을 조합에서 뺍니다" : "체크하면 이 칸을 조합에 다시 넣습니다")+'" data-act="toggle" data-slot="'+s.id+'" aria-pressed="'+on+'">'+(on?IC.on:IC.off)+'</button>' : "")
         + '<button class="ic" title="직접 입력" data-act="edit" data-slot="'+s.id+'">'+IC.pen+'</button>'
         + '<button class="ic" title="이 칸만 다시 뽑기" data-act="one" data-slot="'+s.id+'">'+IC.dice+'</button>'
         + '<button class="ic" title="잠금" data-act="lock" data-slot="'+s.id+'" aria-pressed="'+lk+'">'+(lk?IC.lock:IC.open)+'</button>'
@@ -980,7 +981,8 @@ function render(){
     }).join("");
     var act = D.slots.filter(function(s){ return s.group === g.id && active(s); }), nl = act.filter(function(s){ return S.lock[s.id]; }).length, allL = act.length && nl === act.length;
     var gl = act.length ? '<button class="glock'+(allL?" all":nl?" some":"")+'" data-act="glock" data-group="'+g.id+'" aria-pressed="'+!!allL+'" title="'+(allL?"이 묶음의 잠금을 모두 풉니다":"이 묶음의 칸을 모두 잠급니다")+'">'+(allL?IC.lock:IC.open)+(allL?"모두 잠김":nl?nl+"칸 잠김":"묶음 잠금")+'</button>' : "";
-    return '<section class="card g-'+g.id+'"><h2><i></i>'+esc(g.name)+gl+'</h2><div class="rows">'+rows+'</div></section>';
+    var sub = D.slots.some(function(s){ return s.group === g.id && s.optional; }) ? '<small class="gsub">없어도 되는 칸입니다. 체크를 끄면 조합에서 뺍니다</small>' : "";
+    return '<section class="card g-'+g.id+'"><h2><i></i>'+esc(g.name)+sub+gl+'</h2><div class="rows">'+rows+'</div></section>';
   }).join("");
   var ls = lockStat();
   $("btnRoll").disabled = !ls.free;
@@ -1267,7 +1269,7 @@ function staleOf(kind, id){
     var d = D.slots.filter(function(s){ return (x.basis.pk || {})[s.id] !== S.pick[s.id]; }).map(function(s){
       var a = s.byId[(x.basis.pk || {})[s.id]], b = s.byId[S.pick[s.id]]; return s.name + ": " + (a ? a.label : "없음") + " → " + (b ? b.label : "없음");
     });
-    why.push({ t: "설정", d: d.length ? d : ["켜고 끄는 칸이 바뀌었습니다"] });
+    why.push({ t: "설정", d: d.length ? d : ["조합에 넣거나 뺀 칸이 바뀌었습니다"] });
   }
   if(kind !== "cast"){
     var oc = x.basis.c || {}, nc = cur.c, names = castList().filter(function(c){ return oc[c.id] !== nc[c.id]; }).map(function(c){ return c.name + (oc[c.id] ? (nc[c.id] ? " 시트가 고쳐짐" : " 시트가 없어짐") : " 시트가 새로 생김"); });
