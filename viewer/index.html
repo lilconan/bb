@@ -210,6 +210,22 @@ body.open .drawer{transform:none}
 .handmenu button:hover,.handmenu button:focus-visible{background:#F3F5F7;outline:none}
 .handmenu b{display:block;font-size:14.5px;font-weight:600}
 .handmenu small{display:block;margin-top:2px;font-size:12.5px;color:var(--text-2);line-height:1.45}
+.rollinfo{margin-top:12px;font-size:13px;color:var(--text-3);line-height:1.5}
+.rollinfo b{font-weight:600;color:var(--text-2)}
+.rollinfo.none{color:var(--text-2)}
+.btn.primary:disabled{opacity:1;cursor:default;background:var(--line-2);color:var(--text-3);box-shadow:none}
+.btn.primary:disabled kbd{opacity:.5}
+.card h2 .glock{margin-left:auto;display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 9px 0 7px;border:0;border-radius:10px;background:none;font:inherit;font-size:12.5px;font-weight:500;color:var(--text-4);cursor:pointer}
+.card h2 .glock:hover{background:#fff;color:var(--ink)}
+.card h2 .glock svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.card h2 .glock.some{color:var(--text-2)}
+.card h2 .glock.all{color:var(--green)}
+.card h2 .glock.all svg rect{fill:var(--green);stroke:var(--green)}
+@keyframes changed{0%{background:var(--green-bg)}70%{background:var(--green-bg)}100%{background:transparent}}
+.row.changed{animation:changed 1.8s ease-out}
+.toast.act{pointer-events:auto;cursor:pointer}
+.toast.act u{text-underline-offset:3px;margin-left:8px;font-weight:600}
+@media (prefers-reduced-motion:reduce){.row.changed{animation:none;box-shadow:inset 0 0 0 2px var(--green-bg)}}
 </style>
 </head>
 <body>
@@ -263,6 +279,7 @@ body.open .drawer{transform:none}
           </div>
           <button class="btn" id="btnGoMake">이 조합으로 만들기 ↓</button>
         </div>
+        <div class="rollinfo" id="rollInfo" aria-live="polite"></div>
       </section>
       <main class="grid" id="grid"></main>
 
@@ -397,7 +414,25 @@ function roll(only){
   var pick = {};
   D.slots.forEach(function(s){ if(only ? s.id !== only : S.lock[s.id]) pick[s.id] = S.pick[s.id]; });
   D.slots.forEach(function(s){ if(pick[s.id] === undefined || pick[s.id] === null) pick[s.id] = draw(s, pick); });
-  S.pick = pick; pushHist(); render();
+  var before = S.pick, changed = D.slots.filter(function(s){ return active(s) && before[s.id] !== pick[s.id]; });
+  S.pick = pick; pushHist();
+  CHANGED = {}; changed.forEach(function(s){ CHANGED[s.id] = 1; });
+  render(); CHANGED = {};
+  if(!only) rollToast(changed);
+}
+var CHANGED = {};
+function lockStat(){ var a = D.slots.filter(active), l = a.filter(function(s){ return S.lock[s.id]; }).length; return { all: a.length, locked: l, free: a.length - l }; }
+function rollToast(changed){
+  if(!changed.length){ toast(lockStat().free ? "바뀐 칸이 없습니다" : "모든 칸이 잠겨 있어 바뀐 것이 없습니다"); return; }
+  var names = D.groups.filter(function(g){ return changed.some(function(s){ return s.group === g.id; }); }).map(function(g){ return g.name; });
+  var rows = [].slice.call(document.querySelectorAll("#grid .row.changed")), vh = window.innerHeight;
+  var hidden = rows.filter(function(r){ var b = r.getBoundingClientRect(); return b.top > vh - 40 || b.bottom < 60; });
+  var msg = esc(changed.length + "칸이 바뀌었습니다: " + names.join(", "));
+  if(hidden.length === rows.length || (hidden.length && changed.length <= 6)){
+    var t = $("toast"); t.innerHTML = msg + "<u>보러 가기</u>"; t.classList.add("show", "act"); clearTimeout(toastT);
+    t.onclick = function(){ hidden[0].scrollIntoView({ behavior:"smooth", block:"center" }); hidden.forEach(function(r){ r.classList.remove("changed"); void r.offsetWidth; r.classList.add("changed"); }); t.classList.remove("show", "act"); t.onclick = null; };
+    toastT = setTimeout(function(){ t.classList.remove("show", "act"); t.onclick = null; }, 4500);
+  } else toast(changed.length + "칸이 바뀌었습니다: " + names.join(", "));
 }
 function pushHist(){ HIST = HIST.slice(0, HI+1); HIST.push(JSON.stringify(S.pick)); if(HIST.length > 60) HIST.shift(); HI = HIST.length-1; persist(); }
 
@@ -456,7 +491,7 @@ function render(){
     var rows = D.slots.filter(function(s){ return s.group === g.id; }).map(function(s){
       var o = s.byId[S.pick[s.id]] || {label:"—"}, on = active(s), lk = !!S.lock[s.id];
       var badge = (o.rare && on ? ' <span class="flag rare">드묾</span>' : "") + (on && o.id && reason(s,o,S.pick) ? ' <span class="flag clash">안 어울림</span>' : "");
-      return '<div class="row'+(lk?" locked":"")+(on?"":" off")+'">'
+      return '<div class="row'+(lk?" locked":"")+(on?"":" off")+(CHANGED[s.id]?" changed":"")+'">'
         + '<button class="main" data-act="pick" data-slot="'+s.id+'"><span class="name">'+esc(s.name)+'</span>'
         + '<span class="val">'+(on ? esc(o.label)+badge : "쓰지 않음")+'</span>'+(on && o.desc ? '<span class="desc">'+esc(o.desc)+'</span>' : "")+(on && o.count ? '<span class="ev">'+esc(evid(o))+'</span>' : "")+'</button>'
         + '<span class="tools">'
@@ -466,8 +501,16 @@ function render(){
         + '<button class="ic" title="잠금" data-act="lock" data-slot="'+s.id+'" aria-pressed="'+lk+'">'+(lk?IC.lock:IC.open)+'</button>'
         + '</span></div>';
     }).join("");
-    return '<section class="card g-'+g.id+'"><h2><i></i>'+esc(g.name)+'</h2><div class="rows">'+rows+'</div></section>';
+    var act = D.slots.filter(function(s){ return s.group === g.id && active(s); }), nl = act.filter(function(s){ return S.lock[s.id]; }).length, allL = act.length && nl === act.length;
+    var gl = act.length ? '<button class="glock'+(allL?" all":nl?" some":"")+'" data-act="glock" data-group="'+g.id+'" aria-pressed="'+!!allL+'" title="'+(allL?"이 묶음의 잠금을 모두 풉니다":"이 묶음의 칸을 모두 잠급니다")+'">'+(allL?IC.lock:IC.open)+(allL?"모두 잠김":nl?nl+"칸 잠김":"묶음 잠금")+'</button>' : "";
+    return '<section class="card g-'+g.id+'"><h2><i></i>'+esc(g.name)+gl+'</h2><div class="rows">'+rows+'</div></section>';
   }).join("");
+  var ls = lockStat();
+  $("btnRoll").disabled = !ls.free;
+  $("btnUnlock").disabled = !ls.locked; $("btnUnlock").textContent = ls.locked ? "잠금 모두 풀기 " + ls.locked : "잠금 모두 풀기";
+  $("rollInfo").className = "rollinfo" + (ls.free ? "" : " none");
+  $("rollInfo").innerHTML = !ls.free ? "모든 칸이 잠겨 있어서 다시 뽑아도 바뀌지 않습니다. 바꿀 칸이나 묶음의 자물쇠를 풀어 주세요."
+    : ls.locked ? "다시 뽑으면 잠그지 않은 <b>" + ls.free + "칸</b>만 바뀝니다. 잠긴 " + ls.locked + "칸은 그대로 둡니다." : "";
   $("btnPrev").disabled = HI <= 0; $("btnNext").disabled = HI >= HIST.length-1;
   seg("segWild", S.wild); seg("segStrict", S.strict);
   $("segFormat").innerHTML = FORMATS.map(function(f){ return '<button data-v="'+f.id+'" aria-pressed="'+(S.format === f.id)+'">'+esc(f.label)+'</button>'; }).join("");
@@ -484,7 +527,7 @@ function renderSaved(){
       + '<button class="ic" title="삭제" data-act="del" data-i="'+i+'">'+IC.x+'</button></span></div>';
   }).join("") : '<div class="empty">마음에 드는 조합을 저장하면 여기에 쌓입니다. 브라우저의 저장 공간은 지워질 수 있으니, 가끔 파일로 내보내 보관해 주세요.</div>';
 }
-var toastT; function toast(m){ var t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(function(){ t.classList.remove("show"); }, 1800); }
+var toastT; function toast(m){ var t = $("toast"); t.textContent = m; t.onclick = null; t.classList.remove("act"); t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(function(){ t.classList.remove("show"); }, 1800); }
 function copy(text, msg){
   function fb(){ var ta = document.createElement("textarea"); ta.value = text; ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); toast(msg); }catch(e){ toast("복사하지 못했습니다"); } document.body.removeChild(ta); }
   if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function(){ toast(msg); }, fb); else fb();
@@ -867,6 +910,7 @@ $("dClose").onclick = closeDrawer; $("scrim").onclick = closeDrawer;
 /* ---------- 조작 ---------- */
 $("grid").addEventListener("click", function(e){
   var b = e.target.closest("[data-act]"); if(!b) return; var id = b.dataset.slot, act = b.dataset.act;
+  if(act === "glock"){ var gs = D.slots.filter(function(s){ return s.group === b.dataset.group && active(s); }), to = !gs.every(function(s){ return S.lock[s.id]; }); gs.forEach(function(s){ S.lock[s.id] = to; }); persist(); render(); return; }
   if(act === "pick"){ if(!active(SLOT[id])){ S.on[id] = true; persist(); render(); } else openDrawer(id); }
   else if(act === "edit"){ startEdit(id); }
   else if(act === "lock"){ S.lock[id] = !S.lock[id]; persist(); render(); }
