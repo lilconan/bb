@@ -661,12 +661,15 @@ D.slots.forEach(function(s){ if(s.optional && S.on[s.id] === undefined) S.on[s.i
 function mergeCustom(){
   D.slots.forEach(function(s){
     s.options = s.options.filter(function(o){ return !o.custom && !o.preset; });
-    (D.presets || []).forEach(function(p){ var v = p.values[s.id]; if(v && !s.options.some(function(o){ return o.id === v || o.label === v; })) s.options.push({ id:"p_" + s.id + "_" + p.id, label:v, preset:p.title }); });
+    (D.presets || []).forEach(function(p){ var v = p.values[s.id]; if(v && !s.options.some(function(o){ return o.id === v || o.label === v; })){
+      var po = { id:"p_" + s.id + "_" + p.id, label:v, preset:p.title }, pe = p.values.era, eo = pe && (SLOT.era.byId[pe] || SLOT.era.options.filter(function(o){ return o.label === pe; })[0]), tg = eo && eraTag(s.id, eo.id);
+      if(tg) po.era = tg;   // 인기작의 무대·직업은 그 인기작의 시대 틀에 어울리는 것으로 본다
+      s.options.push(po); } });
     var alias = {};
     (S.custom[s.id] || []).forEach(function(c){
       var same = s.options.filter(function(o){ return !o.preset && o.label === c.label; })[0];
       if(same){ same.mine = true; alias[c.id] = same; return; }   // 이미 같은 이름이 있으면 새로 더하지 않고 그 선택지를 가리킨다
-      s.options.push({ id:c.id, label:c.label, custom:true });
+      var co = { id:c.id, label:c.label, custom:true }; if(c.era) co.era = c.era; s.options.push(co);
     });
     s.byId = {}; s.options.forEach(function(o){ s.byId[o.id] = o; });
     for(var ak in alias) s.byId[ak] = alias[ak];
@@ -740,7 +743,14 @@ var FORBID = {}, BOOST = {};
 (D.boost||[]).forEach(function(p){ BOOST[pairKey(p[0],p[1])] = 1; });
 function active(slot){ return !slot.optional || S.on[slot.id]; }
 function tokens(pick, except){ var t = []; for(var k in pick){ if(SLOT[k] && k !== except && pick[k] && active(SLOT[k])) t.push(k+":"+pick[k]); } return t; }
-function eraBase(id){ var o = SLOT.era.byId[id]; return (o && o.like) || id; }
+// 시대 틀의 기본 7가지(data.js). 따를 틀(like)이 없는 직접 입력 시대는 궁합을 판단하지 않는다.
+var BASE_ERAS = null;
+function eraBase(id){
+  if(!BASE_ERAS){ BASE_ERAS = {}; (window.DATA.slots.filter(function(s){ return s.id === "era"; })[0].options || []).forEach(function(o){ if(!o.custom && !o.preset && !o.like && !o.mine && !o.count) BASE_ERAS[o.id] = 1; }); }
+  var o = SLOT.era.byId[id]; if(!o) return id; if(o.like) return o.like; return BASE_ERAS[id] ? id : null;
+}
+// 시대와 어울리는지 따지는 칸(신분·직업, 무대, 특수 설정, 붙여 놓는 장치)에 넣는 값은 넣을 때의 시대 틀에 어울리는 것으로 표시한다.
+function eraTag(slotId, eraId){ var e = eraId && eraBase(eraId); return ["top_role", "bot_role", "stage", "special", "adhesion"].indexOf(slotId) >= 0 && e ? [e] : null; }
 function reason(slot, opt, pick){
   var era = eraBase(pick.era);
   if(slot.id !== "era" && opt.era && era && opt.era.indexOf(era) < 0) return "지금의 시대·장르 틀과 맞지 않음";
@@ -1314,7 +1324,7 @@ $("spApply").onclick = function(){
   var P = PROPS; if(!P) return;
   P.list.forEach(function(p){
     var s = SLOT[p.id], label = String(p["값"]).trim(), same = s.options.filter(function(o){ return o.label === label; })[0], oid;
-    if(same) oid = same.id; else { oid = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); (S.custom[p.id] = S.custom[p.id] || []).push({ id: oid, label: label }); mergeCustom(); }
+    if(same) oid = same.id; else { oid = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); var ce = { id: oid, label: label }, tg = eraTag(p.id, S.pick.era); if(tg) ce.era = tg; (S.custom[p.id] = S.custom[p.id] || []).push(ce); mergeCustom(); }
     S.pick[p.id] = oid; S.lock[p.id] = true; if(s.optional) S.on[p.id] = true;
   });
   LASTPICK = JSON.stringify(S.pick);   // 작품 안에서 바꾼 것이므로 다시 묻지 않는다
@@ -1421,14 +1431,15 @@ function applyImport(){
   var r = IM.res || {}, scope = imScope();
   if(S.work) stashWork();
   S.work = null; S.origin = ""; S.lock = {};
-  var pick = {};
+  var pick = {}, NEWC = [];
   [].forEach.call($("imS2").querySelectorAll(".imrow"), function(row){
     var id = row.dataset.slot, s = SLOT[id], label = row.querySelector("input").value.replace(/\s+/g, " ").trim();
     if(!label){ if(s.optional) S.on[id] = false; return; }
     var same = s.options.filter(function(o){ return !o.preset && o.label === label; })[0], oid;
-    if(same) oid = same.id; else { oid = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); (S.custom[id] = S.custom[id] || []).push({ id: oid, label: label }); }
+    if(same) oid = same.id; else { oid = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); var ce = { id: oid, label: label }; (S.custom[id] = S.custom[id] || []).push(ce); NEWC.push([id, ce]); if(id === "era") mergeCustom(); }
     pick[id] = oid; S.lock[id] = true; if(s.optional) S.on[id] = true;
   });
+  NEWC.forEach(function(x){ var tg = eraTag(x[0], pick.era); if(tg) x[1].era = tg; });
   mergeCustom();
   D.slots.forEach(function(s){ if(!pick[s.id] && active(s)) pick[s.id] = draw(s, pick); });
   S.pick = pick; CHANGED = {}; LASTPICK = JSON.stringify(S.pick); LASTWORK = null;
@@ -1964,7 +1975,7 @@ function addCustom(slotId, text){
   var label = String(text).replace(/\s+/g, " ").trim(); if(!label) return false;
   var s = SLOT[slotId], same = s.options.filter(function(o){ return o.label === label; })[0], id;
   if(same){ id = same.id; }
-  else { id = "c" + Date.now().toString(36); (S.custom[slotId] = S.custom[slotId] || []).push({ id:id, label:label }); mergeCustom(); }
+  else { id = "c" + Date.now().toString(36); var ce = { id:id, label:label }, tg = eraTag(slotId, S.pick.era); if(tg) ce.era = tg; (S.custom[slotId] = S.custom[slotId] || []).push(ce); mergeCustom(); }
   if(s.optional) S.on[slotId] = true;
   choose(slotId, id); toast("넣었습니다. 이 칸의 목록에도 남습니다"); return true;
 }
