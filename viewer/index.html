@@ -330,6 +330,15 @@ html.noscroll{overflow:hidden}
 .rdfoot .btn[hidden],.rdseg[hidden],.rdfoot[hidden]{display:none}
 .rdhead:has(.rdseg[hidden]){padding-bottom:18px}
 @media (max-width:640px){.modal.reader{width:100vw;height:100vh;border-radius:0}.rdbody.aiout{padding:18px}.rdtop .btn{padding:0 10px;font-size:13px}.rdfoot .rdhint{display:none}}
+.castsec .cast{margin:0;border:0;padding:0}
+.castsec .makehead{margin-bottom:6px}
+.tabs button i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green-2);margin-right:6px;vertical-align:1px}
+.tabs button[aria-pressed=true] i{background:#fff}
+.tabs button em{font-style:normal;font-size:11.5px;font-weight:600;margin-left:6px;opacity:.7}
+.rdedit{display:block;width:100%;height:calc(100% - 40px);min-height:360px;resize:none;border:0;border-radius:14px;box-shadow:inset 0 0 0 1px var(--line);padding:16px 18px;font:14.5px/1.7 ui-monospace,SFMono-Regular,Menlo,"Apple SD Gothic Neo",monospace;color:var(--ink);background:var(--gray-bg-2);outline:none}
+.rdedit:focus{box-shadow:inset 0 0 0 2px var(--green);background:#fff}
+.rdseg.locked{opacity:.45;pointer-events:none}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -404,11 +413,14 @@ html.noscroll{overflow:hidden}
         <div class="rcards" id="aiOut" hidden></div>
         <div class="eps" id="eps" hidden>
           <h3>화별로 펼치기</h3>
-          <p class="h">화를 누르면 그 화의 5분 분량(장면 7개, 대사, 마지막 컷)을 AI가 씁니다. 다 쓴 화는 눌러서 크게 봅니다. 위의 시리즈 기획을 바탕으로 쓰므로, 먼저 'AI로 채우기'로 시리즈 기획을 받아 두세요.</p>
+          <p class="h">한 화씩 쓰고 확인하면서 넘어가는 것을 권합니다. 1화를 먼저 써 보고 방향이 맞으면 나머지를 한꺼번에 써도 됩니다. 다 쓴 화는 눌러서 크게 보고 고칠 수 있습니다. 위의 시리즈 기획을 바탕으로 쓰므로, 먼저 'AI로 채우기'로 시리즈 기획을 받아 두세요.</p>
           <div class="castbtns" id="epBtns"></div>
+          <div class="castrow"><button class="btn" id="epNext"></button><button class="btn" id="epAll"></button><button class="btn stop" id="epStop" hidden>중단</button><span class="aistate" id="epState"></span></div>
         </div>
+      </section>
+      <section class="make castsec" id="castSec">
+        <div class="makehead"><h2>인물</h2></div>
         <div class="cast" id="cast">
-          <h3>인물</h3>
           <p class="h">아직 쓰지 않은 인물을 누르면 배경 이야기, 원하는 것, 비밀, 말투까지 담은 인물 시트를 AI가 씁니다. 다 쓴 인물은 눌러서 크게 보고, 창 안에서 다른 인물로 옮겨 갈 수 있습니다. 공과 수를 먼저 쓰는 편이 좋습니다.</p>
           <div class="castbtns" id="castBtns"></div>
           <div class="castrow"><button class="btn" id="castAll">모든 인물 쓰기</button><button class="btn" id="castCopyAll" hidden>인물 시트 모두 복사</button><button class="btn stop" id="castStop" hidden>중단</button><span class="aistate" id="castState"></span></div>
@@ -438,7 +450,7 @@ html.noscroll{overflow:hidden}
 <div class="modal reader" id="rd" role="dialog" aria-modal="true" aria-labelledby="rdTitle" hidden>
   <header class="rdhead">
     <div class="rdtop"><div><span class="rdk" id="rdKicker"></span><h3 id="rdTitle"></h3></div><div class="spacer"></div>
-      <button class="btn" id="rdRewrite">다시 쓰기</button><button class="btn" id="rdCopy"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2.5"/><path d="M5 15V7a2 2 0 0 1 2-2h8"/></svg>글로 복사</button>
+      <button class="btn" id="rdEdit"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>직접 고치기</button><button class="btn primary" id="rdSave" hidden>저장</button><button class="btn" id="rdCancel" hidden>취소</button><button class="btn" id="rdRewrite">AI로 다시 쓰기</button><button class="btn" id="rdCopy"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2.5"/><path d="M5 15V7a2 2 0 0 1 2-2h8"/></svg>글로 복사</button>
       <button class="ic" id="rdClose" title="닫기 (Esc)" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="rdseg" id="rdSeg" role="tablist"></div>
   </header>
@@ -726,7 +738,7 @@ function render(){
   $("logline").innerHTML = any ? logline() : '<span class="blank">아직 아무것도 고르지 않았습니다.</span>';
   $("sub2").textContent = any ? subline() : "아래의 칸을 눌러 하나씩 고르거나, '다시 뽑기'로 한꺼번에 채울 수 있습니다.";
   // 칸이 다 차기 전에는 구성과 내보내기를 쓰지 않는다.
-  $("make").hidden = !full; $("makeWait").hidden = full; $("btnGoMake").hidden = !full;
+  $("make").hidden = !full; $("castSec").hidden = !full; $("makeWait").hidden = full; $("btnGoMake").hidden = !full;
   ["btnSave","btnMD","btnMDdown","btnHandoff"].forEach(function(id){ $(id).disabled = !full; });
   var rares = [], clashes = [];
   D.slots.forEach(function(s){ if(!active(s)) return; var o = s.byId[S.pick[s.id]]; if(!o) return; if(o.rare) rares.push(s.name); if(reason(s,o,S.pick)) clashes.push(s.name); });
@@ -759,9 +771,18 @@ function render(){
     : ls.locked ? "다시 뽑으면 잠그지 않은 <b>" + ls.free + "칸</b>만 바뀝니다. 잠긴 " + ls.locked + "칸은 그대로 둡니다." : "";
   $("btnPrev").disabled = HI <= 0; $("btnNext").disabled = HI >= HIST.length-1;
   seg("segWild", S.wild); seg("segStrict", S.strict);
-  $("segFormat").innerHTML = FORMATS.map(function(f){ return '<button data-v="'+f.id+'" aria-pressed="'+(S.format === f.id)+'">'+esc(f.label)+'</button>'; }).join("");
+  renderFormats();
   renderMake();
   renderSaved();
+}
+function renderFormats(){
+  // 지금 조합으로 AI가 기획을 써 둔 형식에는 점을 찍고, 시리즈는 다 쓴 화의 수를 함께 적는다.
+  var tail = "|" + JSON.stringify(S.pick) + "|" + JSON.stringify(S.on);
+  $("segFormat").innerHTML = FORMATS.map(function(f){
+    var has = !!AI[f.id + tail], n = 0; for(var k = 1; k <= (f.episodes || 0); k++) if(AI[f.id + tail + "|ep" + k]) n++;
+    var tip = has ? "AI로 기획을 써 두었습니다" + (f.episodes ? " · " + n + "/" + f.episodes + "화" : "") : "아직 AI로 쓰지 않았습니다";
+    return '<button data-v="'+f.id+'" aria-pressed="'+(S.format === f.id)+'" class="'+(has ? "done" : "")+'" title="'+esc(tip)+'">'+(has ? '<i></i>' : "")+esc(f.label)+(f.episodes && n ? '<em>'+n+'/'+f.episodes+'</em>' : "")+'</button>';
+  }).join("");
 }
 function seg(id, v){ [].forEach.call($(id).children, function(b){ b.setAttribute("aria-pressed", String(+b.dataset.v === +v)); }); }
 function renderSaved(){
@@ -1001,7 +1022,7 @@ var busy = false, GK = KEY + "-gemini";
 function getKey(){ try{ return localStorage.getItem(GK) || ""; }catch(e){ return ""; } }
 function state(msg, err){ $("aiState").textContent = msg; $("aiState").className = "aistate" + (err ? " err" : ""); }
 $("aiModel").onchange = function(){ try{ localStorage.setItem(MK, this.value); }catch(e){} syncAI(); if(isClaude()) loadUsage(); else if(CLAUDE_MODELS.length) $("aiUsage").innerHTML = ""; };
-$("btnStop").onclick = stopAI; $("castStop").onclick = stopAI;
+$("btnStop").onclick = stopAI; $("castStop").onclick = stopAI; $("epStop").onclick = stopAI;
 $("btnKey").onclick = function(){ var b = $("keyBox"); b.hidden = !b.hidden; if(!b.hidden){ $("keyInput").value = ""; $("keyInput").placeholder = getKey() ? "저장된 키가 있습니다. 바꾸려면 새 키를 붙여 넣으세요" : "Gemini API 키 붙여 넣기"; $("keyInput").focus(); } };
 $("keyBox").addEventListener("submit", function(e){ e.preventDefault(); var v = $("keyInput").value.trim(); if(!v) return; try{ localStorage.setItem(GK, v); }catch(err){} $("keyInput").value = ""; $("keyBox").hidden = true; toast("키를 이 브라우저에 저장했습니다"); });
 $("keyDel").onclick = function(){ try{ localStorage.removeItem(GK); }catch(e){} $("keyBox").hidden = true; toast("저장된 키를 지웠습니다"); };
@@ -1100,7 +1121,7 @@ function startProg(el, kind, label){
     PROG = { kind: kind, pct: pct };
     [].forEach.call(document.querySelectorAll(".castbtns button.writing .w i"), function(w){ w.style.width = pct + "%"; });
   }
-  var stopBtn = $(el.id === "castState" ? "castStop" : "btnStop"); stopBtn.hidden = false;
+  var stopBtn = $({ castState: "castStop", epState: "epStop" }[el.id] || "btnStop"); stopBtn.hidden = false;
   PROG_NOTE = ""; tick(); var iv = setInterval(tick, 500);
   return { done: function(ok){
     clearInterval(iv); PROG = null; PROG_NOTE = ""; stopBtn.hidden = true; RUN = null;
@@ -1123,7 +1144,7 @@ $("btnAI").onclick = function(){
   if(busy || needKey()) return;
   var mySig = sig(), t0 = Date.now();
   busy = true; $("btnAI").disabled = true; var pg = startProg($("aiState"), "plan", "쓰는 중입니다");
-  callAI(aiPrompt()).then(function(v){ pg.done(true); keepAI(mySig, v); busy = false; $("btnAI").disabled = false; renderMake(); state(Math.round((Date.now() - t0) / 1000) + "초 걸렸습니다" + (v.usage ? " · " + usageText(v.usage) : "")); })
+  callAI(aiPrompt()).then(function(v){ pg.done(true); keepAI(mySig, v); busy = false; $("btnAI").disabled = false; renderMake(); renderFormats(); state(Math.round((Date.now() - t0) / 1000) + "초 걸렸습니다" + (v.usage ? " · " + usageText(v.usage) : "")); })
   .catch(function(err){ pg.done(false); busy = false; $("btnAI").disabled = false; state(String(err.message || err), true); });
 };
 var EP = 0;
@@ -1136,18 +1157,37 @@ function renderEps(){
     html += '<button data-ep="' + i + '" class="' + (h ? "has" : "") + (w ? " writing" : "") + '"><b>' + i + '화' + stChip(h, w) + '</b>' + (h ? '<span class="pv">' + esc(preview(h.text)) + '</span>' : '<span class="pv">' + (w ? "쓰는 중입니다" : "눌러서 쓰기") + '</span>') + (w ? '<span class="w"><i style="width:' + ((PROG && PROG.pct) || 0) + '%"></i></span>' : "") + '</button>';
   }
   $("epBtns").innerHTML = html;
+  var todo = []; for(var k = 1; k <= f.episodes; k++) if(!AI[base + "|ep" + k]) todo.push(k);
+  var noPlan = !AI[base];
+  $("epNext").hidden = !todo.length; $("epNext").textContent = todo.length ? todo[0] + "화만 쓰기" : "";
+  $("epAll").hidden = todo.length < 2; $("epAll").textContent = "남은 " + todo.length + "화 모두 쓰기";
+  $("epNext").disabled = $("epAll").disabled = noPlan || busy;
+  if(noPlan && !busy) epState("먼저 위의 'AI로 채우기'로 시리즈 기획을 받아 주세요");
+  else if(!busy && /기획을 받아/.test($("epState").textContent)) epState("");
+}
+function epState(msg, err){ $("epState").textContent = msg; $("epState").className = "aistate" + (err ? " err" : ""); }
+function writeEpsFrom(list){
+  var base = sig(); CHAIN_STOP = false;
+  (function next(){
+    if(!list.length) return;
+    if(CHAIN_STOP){ epState("중단했습니다", true); return; }
+    if(sig() !== base){ epState("조합이 바뀌어서 남은 화는 쓰지 않고 멈췄습니다", true); return; }
+    writeEp(list.shift()).then(function(ok){ if(ok) next(); });
+  })();
 }
 function stChip(done, writing){ return '<span class="st">' + (writing ? "쓰는 중" : done ? '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>완료' : "아직") + '</span>'; }
 function writeEp(n){
-  if(busy || needKey()) return;
+  if(busy || needKey()) return Promise.resolve(false);
   var f = fmt(S.format), base = sig(), plan = AI[base];
-  if(!plan){ state("먼저 'AI로 채우기'로 시리즈 기획을 받아 주세요", true); $("btnAI").scrollIntoView({ behavior:"smooth", block:"center" }); return; }
+  if(!plan){ epState("먼저 'AI로 채우기'로 시리즈 기획을 받아 주세요", true); $("btnAI").scrollIntoView({ behavior:"smooth", block:"center" }); return Promise.resolve(false); }
   var prev = AI[base + "|ep" + (n - 1)], t0 = Date.now();
   var prompt = D.episodePrompt.replace(/\{E\}/g, n).replace(/\{N\}/g, f.episodes) + "\n\n[조합]\n" + fullText() + castBlock() + "\n\n[시리즈 기획]\n" + plan.text + (prev ? "\n\n[바로 앞 화(" + (n - 1) + "화)의 내용]\n" + prev.text : "") + "\n\n답은 한국어 마크다운으로 쓴다. 제목은 ##, 표는 마크다운 표를 쓴다.";
-  busy = true; EP = n; renderEps(); setTimeout(renderEps, 600); var pg = startProg($("aiState"), "ep", n + "화를 쓰는 중입니다");
-  callAI(prompt).then(function(v){ pg.done(true); keepAI(base + "|ep" + n, v); busy = false; renderEps(); state(n + "화를 " + Math.round((Date.now() - t0) / 1000) + "초 만에 썼습니다" + (v.usage ? " · " + usageText(v.usage) : "")); })
-  .catch(function(err){ pg.done(false); busy = false; state(String(err.message || err), true); });
+  busy = true; EP = n; renderEps(); var pg = startProg($("epState"), "ep", n + "화를 쓰는 중입니다"); renderEps();
+  return callAI(prompt).then(function(v){ pg.done(true); keepAI(base + "|ep" + n, v); busy = false; renderEps(); renderFormats(); epState(n + "화를 " + Math.round((Date.now() - t0) / 1000) + "초 만에 썼습니다" + (v.usage ? " · " + usageText(v.usage) : "")); return true; })
+  .catch(function(err){ pg.done(false); busy = false; renderEps(); epState(String(err.message || err), true); return false; });
 }
+$("epNext").onclick = function(){ var f = fmt(S.format); for(var k = 1; k <= f.episodes; k++) if(!AI[sig() + "|ep" + k]){ writeEp(k); return; } };
+$("epAll").onclick = function(){ var f = fmt(S.format), list = []; for(var k = 1; k <= f.episodes; k++) if(!AI[sig() + "|ep" + k]) list.push(k); writeEpsFrom(list); };
 /* ---------- 인물: 인물마다 인물 시트를 AI로 쓴다 ----------
    참고 자료는 characters.js (수집 자료에서 뽑은 인물 유형). 이름과 고유 설정은 들어 있지 않다. */
 var CH = "", WRITING = "", CR = window.CHARREF || { yt: [], pat: [] };
@@ -1271,14 +1311,15 @@ function rdItems(kind){
 }
 function rcard(kind, id, kicker, title, hit){
   return '<button class="rcard" data-open="' + kind + '" data-id="' + esc(id) + '"><span class="rk">' + esc(kicker) + '</span><b>' + esc(title) + '</b>'
-    + '<span class="rp">' + esc(preview(hit.text)) + '</span><span class="rm">' + esc(hit.model) + " · " + num(hit.text.length) + '자</span><span class="go">크게 보기<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></button>';
+    + '<span class="rp">' + esc(preview(hit.text)) + '</span><span class="rm">' + esc(hit.model) + (hit.edited ? " · 직접 고침" : "") + " · " + num(hit.text.length) + '자</span><span class="go">크게 보기<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></button>';
 }
 function openReader(kind, id){
   RD = { kind: kind, id: String(id), focus: document.activeElement };
   renderReader(); $("rd").hidden = false; $("rdScrim").hidden = false; lockScroll(true); $("rdClose").focus();
 }
 function closeReader(){
-  if(!RD) return; var f = RD.focus; RD = null;
+  if(!RD) return;
+  if(RD.editing && !rdCancelEdit()) return; var f = RD.focus; RD = null;
   $("rd").hidden = true; $("rdScrim").hidden = true; lockScroll(false);
   if(f && f.focus && document.body.contains(f)) f.focus();
 }
@@ -1294,32 +1335,56 @@ function renderReader(){
     return '<button role="tab" data-go="' + esc(x.id) + '" aria-selected="' + (x.id === cur.id) + '" class="' + (x.hit ? "done" : "") + '">' + (x.hit ? '<i></i>' : "") + esc(x.label) + '</button>';
   }).join("");
   var body = $("rdBody");
-  if(cur.hit){ body.innerHTML = '<p class="rmeta">' + esc(cur.hit.model) + " · " + num(cur.hit.text.length) + "자" + (cur.hit.at ? " · " + esc(cur.hit.at.slice(0, 16).replace("T", " ")) : "") + '</p>' + md(cur.hit.text); }
+  if(cur.hit){ body.innerHTML = '<p class="rmeta">' + esc(cur.hit.model) + (cur.hit.edited ? " · 직접 고침" : "") + " · " + num(cur.hit.text.length) + "자" + (cur.hit.at ? " · " + esc(cur.hit.at.slice(0, 16).replace("T", " ")) : "") + '</p>' + md(cur.hit.text); }
   else body.innerHTML = '<div class="rempty"><b>아직 쓰지 않았습니다.</b><span>' + esc(RD.kind === "cast" ? "이 인물의 시트를 쓰면 여기에 나타납니다." : "이 화를 쓰면 여기에 나타납니다.") + '</span><button class="btn primary" data-rwrite="1">' + esc(cur.label + (RD.kind === "cast" ? " 시트 쓰기" : " 쓰기")) + '</button></div>';
   body.scrollTop = 0;
-  $("rdCopy").hidden = $("rdRewrite").hidden = !cur.hit;
+  $("rdCopy").hidden = $("rdRewrite").hidden = $("rdEdit").hidden = !cur.hit; $("rdSave").hidden = $("rdCancel").hidden = true; RD.editing = false; $("rdSeg").classList.remove("locked");
   $("rdPrev").disabled = i === 0; $("rdNext").disabled = i === items.length - 1;
   $("rdPrev").hidden = $("rdNext").hidden = items.length < 2; document.querySelector(".rdfoot").hidden = items.length < 2;
   var sel = $("rdSeg").querySelector('[aria-selected="true"]'); if(sel && sel.scrollIntoView) sel.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
-function rdMove(d){ var items = rdItems(RD.kind), i = items.map(function(x){ return x.id; }).indexOf(RD.id) + d; if(items[i]){ RD.id = items[i].id; renderReader(); } }
+function rdKey(kind, id){ return kind === "plan" ? sig() : kind === "ep" ? sig() + "|ep" + id : castKey(id); }
+function rdEditing(on){
+  ["rdEdit","rdCopy","rdRewrite"].forEach(function(x){ $(x).hidden = on; }); $("rdSave").hidden = $("rdCancel").hidden = !on;
+  $("rdSeg").classList.toggle("locked", on); $("rdPrev").disabled = $("rdNext").disabled = on || $("rdPrev").disabled && $("rdNext").disabled;
+  RD.editing = on;
+}
+function rdStartEdit(){
+  var hit = AI[rdKey(RD.kind, RD.id)]; if(!hit) return;
+  $("rdBody").innerHTML = '<p class="rmeta">마크다운으로 고칩니다. ## 는 제목, | 로 나눈 줄은 표, - 는 목록입니다. 저장하면 이 글이 이후의 화별 작성과 다른 AI에게 넘기기에 그대로 쓰입니다.</p><textarea class="rdedit" id="rdText" spellcheck="false"></textarea>';
+  $("rdText").value = hit.text; rdEditing(true); $("rdText").focus();
+}
+function rdSave(){
+  var k = rdKey(RD.kind, RD.id), hit = AI[k]; if(!hit) return;
+  var v = $("rdText").value.replace(/\s+$/, "");
+  if(v !== hit.text){ var n = {}; for(var x in hit) n[x] = hit[x]; n.text = v; n.edited = new Date().toISOString(); n.at = n.edited; AI[k] = n; saveAI(); toast("고친 내용을 저장했습니다"); }
+  rdEditing(false); renderReader(); renderMake(); renderFormats();
+}
+function rdCancelEdit(){
+  if($("rdText") && $("rdText").value.replace(/\s+$/, "") !== (AI[rdKey(RD.kind, RD.id)] || {}).text && !confirm("고친 내용을 버릴까요?")) return false;
+  rdEditing(false); renderReader(); return true;
+}
+$("rdEdit").onclick = rdStartEdit; $("rdSave").onclick = rdSave; $("rdCancel").onclick = rdCancelEdit;
+function rdMove(d){ if(RD.editing) return; var items = rdItems(RD.kind), i = items.map(function(x){ return x.id; }).indexOf(RD.id) + d; if(items[i]){ RD.id = items[i].id; renderReader(); } }
 function rdWrite(){
   var k = RD.kind, id = RD.id; closeReader();
   if(k === "plan") $("btnAI").onclick(); else if(k === "ep") writeEp(+id); else writeCast(id);
 }
-$("rdSeg").addEventListener("click", function(e){ var b = e.target.closest("[data-go]"); if(b){ RD.id = b.dataset.go; renderReader(); } });
+$("rdSeg").addEventListener("click", function(e){ var b = e.target.closest("[data-go]"); if(b && !RD.editing){ RD.id = b.dataset.go; renderReader(); } });
 $("rdBody").addEventListener("click", function(e){ if(e.target.closest("[data-rwrite]")) rdWrite(); });
 $("rdPrev").onclick = function(){ rdMove(-1); }; $("rdNext").onclick = function(){ rdMove(1); };
 $("rdClose").onclick = closeReader; $("rdScrim").onclick = closeReader; $("rdRewrite").onclick = rdWrite;
-$("rdCopy").onclick = function(){
+$("rdCopy").onclick = function(){ if(RD.editing) return;
   var cur = rdItems(RD.kind).filter(function(x){ return x.id === RD.id; })[0]; if(!cur || !cur.hit) return;
   copy(RD.kind === "plan" ? logline(null, true) + "\n\n" + cur.hit.text : RD.kind === "ep" ? cur.label + "\n\n" + cur.hit.text : cur.hit.text, "글로 복사했습니다");
 };
 $("rd").addEventListener("keydown", function(e){
   if(e.key === "Escape"){ e.stopPropagation(); closeReader(); return; }
+  if((e.metaKey || e.ctrlKey) && e.key === "s" && RD.editing){ e.preventDefault(); rdSave(); return; }
   if((e.key === "ArrowLeft" || e.key === "ArrowRight") && !e.target.matches("input,textarea,select")){ e.preventDefault(); rdMove(e.key === "ArrowLeft" ? -1 : 1); return; }
   if(e.key === "Tab"){ var f = [].filter.call($("rd").querySelectorAll("button"), function(x){ return !x.hidden && !x.disabled && x.offsetParent !== null; }), j = f.indexOf(document.activeElement); e.preventDefault(); f[(j + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
 });
+$("castSec").addEventListener("click", function(e){ var c = e.target.closest("[data-open]"); if(c) openReader(c.dataset.open, c.dataset.id); });
 $("make").addEventListener("click", function(e){ var c = e.target.closest("[data-open]"); if(c) openReader(c.dataset.open, c.dataset.id); });
 $("eps").addEventListener("click", function(e){
   var b = e.target.closest("[data-ep]"), rw = e.target.closest("[data-eprewrite]"), cp = e.target.closest("[data-epcopy]");
