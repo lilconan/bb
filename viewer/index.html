@@ -755,12 +755,20 @@ function mergeCustom(){
   });
 }
 mergeCustom();
+// 브라우저 저장 공간(약 5MB)이 차서 쓰기에 실패하면, 수정 시각을 남기지 않고 '덜 저장됨' 표시를 둔다.
+// 그대로 두면 다음에 열 때 브라우저의 오래된 내용이 '작업' 폴더의 최신 내용을 덮어쓴다.
+var LOCAL_FULL = false, PK = KEY + "-partial";
+function lsSet(k, v){ try{ localStorage.setItem(k, v); return true; }catch(e){ markLocalFull(); return false; } }
+function markLocalFull(){
+  try{ localStorage.removeItem(UK); localStorage.setItem(PK, "1"); }catch(e){}
+  if(!LOCAL_FULL){ LOCAL_FULL = true; toast("브라우저 저장 공간이 가득 찼습니다. 작업 내용은 '작업' 폴더에 저장되고, 다음에 열 때 폴더의 내용을 불러옵니다"); }
+}
 function persist(){
   // 빈 칸이 하나라도 있으면 표시해 둔다. 다음에 열 때 빈 칸을 멋대로 다시 뽑지 않기 위해서다.
   S.blank = !D.slots.every(function(s){ return s.byId && s.byId[S.pick[s.id]]; });
-  try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} touch();
+  lsSet(KEY, JSON.stringify(S)); touch();
 }
-function touch(){ try{ localStorage.setItem(UK, new Date().toISOString()); }catch(e){} if(STORE){ clearTimeout(storeT); storeT = setTimeout(pushStore, 700); } }
+function touch(){ if(!LOCAL_FULL){ try{ localStorage.setItem(UK, new Date().toISOString()); }catch(e){} } if(STORE){ clearTimeout(storeT); storeT = setTimeout(pushStore, 700); } }
 function pushStore(){
   if(!STORE) return;
   // 저장 요청은 한 번에 하나만 보낸다. 보내는 중에 생긴 변경은 응답을 받은 뒤에 이어서 보낸다(겹치면 자기 자신을 충돌로 오해한다).
@@ -768,6 +776,7 @@ function pushStore(){
   pushing = true;
   var upd = ""; try{ upd = localStorage.getItem(UK) || ""; }catch(e){}
   upd = upd || new Date().toISOString();
+  if(LOCAL_FULL) upd = new Date().toISOString();   // 브라우저에 시각을 못 남기는 동안에도 폴더 쪽 시각은 늘 새로 쓴다
   fetch("/api/store", { method: "POST", headers: { "Content-Type": "application/json", "X-Viewer-Token": TOKEN }, body: JSON.stringify({ base: BASE, data: { v: 1, updated: upd, state: S, ai: AI } }) })
   .then(function(r){
     pushing = false;
@@ -778,8 +787,8 @@ function pushStore(){
       $("conflictBar").hidden = false;
       storeMsg(false, "다른 창에서 작업 내용이 바뀌었습니다. 이 창의 내용은 폴더에 저장하지 않습니다. 새로 고치면 폴더의 최신 내용을 불러옵니다(이 창의 내용은 '작업/백업'에 사본으로 남깁니다)."); return;
     }
-    if(r.ok){ BASE = upd; storeRetry = 0; }
-    storeMsg(r.ok);
+    if(r.ok){ BASE = upd; storeRetry = 0; storeMsg(true); }
+    else r.json().then(function(j){ storeMsg(false, "'작업' 폴더에 저장하지 못했습니다. " + ((j && j.error) || ("오류 " + r.status))); }, function(){ storeMsg(false); });   // 연결은 됐지만 쓰기가 실패한 경우(디스크, 크기 초과)를 '꺼져 있음'과 구분한다
     if(pushAgain){ pushAgain = false; pushStore(); }
   }, function(){ pushing = false; pushAgain = false; storeMsg(false); });
 }
@@ -802,7 +811,8 @@ function initStore(){
     BASE = (d && d.updated) || "";
     // 폴더의 내용을 쓰는 경우: 브라우저가 비어 있을 때, 또는 폴더 쪽이 더 새로울 때.
     // 이 기능이 생기기 전부터 쓰던 브라우저(수정 시각 기록이 없음)는 브라우저의 내용을 지키고 폴더로 올린다.
-    var useFile = d && d.state && (!HAD_LOCAL || CONFLICT || (UPD0 && String(d.updated || "") > UPD0));
+    var partial = false; try{ partial = !!localStorage.getItem(PK); }catch(e){}
+    var useFile = d && d.state && (!HAD_LOCAL || CONFLICT || partial || (UPD0 && String(d.updated || "") > UPD0));
     try{ localStorage.removeItem(CK); }catch(e){}
     if(useFile){
       // 브라우저에 있던 내용이 폴더의 내용과 다르면, 바꾸기 전에 사본을 남긴다.
@@ -812,7 +822,7 @@ function initStore(){
       ["pick","lock","on","strict","wild","saved","format","custom","origin","blank","work","hist","hi"].forEach(function(k){ if(d.state[k] !== undefined) S[k] = d.state[k]; });
       LASTPICK = null;
       AI = d.ai || {}; mergeCustom(); CHANGED = {};
-      try{ localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(KEY + "-ai", JSON.stringify(AI)); localStorage.setItem(UK, d.updated || ""); }catch(e){}
+      if(lsSet(KEY, JSON.stringify(S)) && lsSet(KEY + "-ai", JSON.stringify(AI))){ try{ localStorage.setItem(UK, d.updated || ""); localStorage.removeItem(PK); }catch(e){} }
       if(S.hist && S.hist.length){ HIST = S.hist.slice(-60); HI = HIST.length - 1; } else { HIST = [histEntry()]; HI = 0; } render();
       if(!HAD_LOCAL || CONFLICT) toast("'작업' 폴더에 저장해 둔 내용을 불러왔습니다");
       STORE = true; storeMsg(true);
@@ -1395,6 +1405,7 @@ function reviseCore(kind, id, instruction, stateEl, quiet){
   if(busyGuard() || needKey()) return Promise.resolve(false);
   ensureWork();
   var key = docKey(kind, id), hit = AI[key]; if(!hit) return Promise.resolve(false);
+  var bk = id === "plan" ? "plan" : kind, bs0 = basisFor(bk, bk === "ep" ? +id : id), wid0 = S.work && S.work.id, fmt0 = S.format;   // 시작할 때의 기준과 작품
   var label = (rdItems(kind).filter(function(x){ return x.id === String(id); })[0] || {}).label || "";
   var ctx = [];
   if(kind !== "cast" && id !== "plan" && AI[sig()]) ctx.push("[참고: 기획]\n" + AI[sig()].text.slice(0, 6000));
@@ -1423,11 +1434,13 @@ function reviseCore(kind, id, instruction, stateEl, quiet){
     var n = {}; for(var x in hit) if(x !== "prev") n[x] = hit[x];
     n.prev = { text: hit.text, model: hit.model, at: hit.at, edited: hit.edited, revised: hit.revised, basis: hit.basis };
     n.text = text; n.model = v.model; n.at = v.at; n.revised = instruction.split("\n")[0].slice(0, 120); delete n.edited;
-    AI[key] = n; setBasis(kind, id); saveAI();
+    if(workGone(key)) return false;
+    n.basis = bs0; AI[key] = n; saveAI();
+    var moved = (S.work && S.work.id) !== wid0 || S.format !== fmt0;   // 기다리는 동안 다른 작품이나 형식으로 옮겼다
     if(RD){ $("rdAskIn").value = ""; renderReader(); $("rdState").textContent = Math.round((Date.now() - t0) / 1000) + "초 만에 고쳐 썼습니다" + (v.usage ? " · " + usageText(v.usage) : ""); }
     else stateEl.textContent = eul(kind === "cast" ? label + " 시트" : label) + " 맞추었습니다";
     renderMake(); renderFormats();
-    if(props.length && !quiet) proposeSlots(props, kind, id);
+    if(props.length && !quiet && !moved) proposeSlots(props, kind, id);
     return true;
   }).catch(function(err){ pg.done(false); busy = false; renderSync(); if(RD) renderReader(); stateEl.textContent = String(err.message || err); stateEl.className = "aistate err"; return false; });
 }
@@ -1822,11 +1835,14 @@ function callAI(prompt){
   }
   return attempt(0);
 }
+// 'w:작품id'가 붙은 글인데 그 작품이 지금 화면에도 목록에도 없으면(쓰는 중에 지움) 버린다
+function workGone(k){ var m = String(k).match(/\|w:([a-z0-9]+)/i); return !!m && !(S.work && S.work.id === m[1]) && !S.saved.some(function(x){ return x.work && x.work.id === m[1]; }); }
 function keepAI(k, v){
+  if(workGone(k)) return;
   AI[k] = v; var keys = Object.keys(AI);
   keys = keys.filter(function(x){ return x.indexOf("|w:") < 0; });   // 작품에 묶인 글은 자동으로 정리하지 않는다
   if(keys.length > 40){ keys.sort(function(a, b){ return AI[a].at < AI[b].at ? -1 : 1; }).slice(0, keys.length - 40).forEach(function(x){ delete AI[x]; }); }
-  try{ localStorage.setItem(KEY + "-ai", JSON.stringify(AI)); }catch(e){}
+  lsSet(KEY + "-ai", JSON.stringify(AI));
   touch();
 }
 /* 진행 표시: 응답이 한꺼번에 오기 때문에 실제 진행률은 알 수 없다. 같은 종류의 요청이 지난번에 걸린 시간을 기억해 두고, 그 시간에 비추어 예상 진행률을 보여 준다. */
@@ -1856,7 +1872,7 @@ function startProg(el, kind, label){
     if(ok){ var t = (Date.now() - t0) / 1000, d = durGet(); d[k] = Math.round(d[k] ? d[k] * 0.5 + t * 0.5 : t); try{ localStorage.setItem(DK, JSON.stringify(d)); }catch(e){} }
   } };
 }
-function saveAI(){ try{ localStorage.setItem(KEY + "-ai", JSON.stringify(AI)); }catch(e){} touch(); }
+function saveAI(){ lsSet(KEY + "-ai", JSON.stringify(AI)); touch(); }
 function saveFile(folder, name, text, retried){
   return fetch("/api/file", { method: "POST", headers: { "Content-Type": "application/json", "X-Viewer-Token": TOKEN }, body: JSON.stringify({ folder: folder, name: name, text: text }) })
   .then(function(r){ return r.json().then(function(j){
@@ -1926,15 +1942,17 @@ function renderEps(){
   $("epAll").hidden = todo.length < 2; $("epAll").textContent = "남은 " + todo.length + "화 모두 쓰기";
   $("epNext").disabled = $("epAll").disabled = noPlan || busy;
   if(noPlan && !busy) epState("먼저 위의 '전체 구성 쓰기'로 시리즈 전체 구성을 받아 주세요");
-  else if(!busy && /기획을 받아/.test($("epState").textContent)) epState("");
+  else if(!busy && /전체 구성을 받아/.test($("epState").textContent)) epState("");
 }
 function epState(msg, err){ $("epState").textContent = msg; $("epState").className = "aistate" + (err ? " err" : ""); }
+// 여러 개를 이어 쓰는 동안 조합이 바뀌었는지 본다. 처음 글을 쓰면서 작품이 새로 생기는 것은 바뀐 것으로 치지 않는다(글 저장 위치만 바뀐다).
+function chainMark(){ var p = JSON.stringify(S.pick), f = S.format, w = S.work && S.work.id; return function(){ return JSON.stringify(S.pick) !== p || S.format !== f || (w ? !S.work || S.work.id !== w : false); }; }
 function writeEpsFrom(list){
-  var base = sig(), total = list.length, done = 0; CHAIN_STOP = false;
+  var changed = chainMark(), total = list.length, done = 0; CHAIN_STOP = false;
   (function next(){
     if(!list.length){ if(total > 1) epState(total + "화를 모두 썼습니다"); return; }
     if(CHAIN_STOP){ epState("중단했습니다 · " + total + "화 가운데 " + done + "화를 썼습니다", true); return; }
-    if(sig() !== base){ epState("조합이 바뀌어서 남은 화는 쓰지 않고 멈췄습니다", true); return; }
+    if(changed()){ epState("조합이 바뀌어서 남은 화는 쓰지 않고 멈췄습니다", true); return; }
     writeEp(list.shift()).then(function(ok){ if(ok){ done++; next(); } else chainFail($("epState"), total, done, "'남은 " + (total - done) + "화 모두 쓰기'"); });
   })();
 }
@@ -2055,11 +2073,11 @@ $("cast").addEventListener("click", function(e){
 });
 $("castAll").onclick = function(){
   var todo = castList().filter(function(c){ return !AI[castKey(c.id)]; }).map(function(c){ return c.id; }), total = todo.length, done = 0;
-  var base = castKey(""); CHAIN_STOP = false;
+  var changed = chainMark(); CHAIN_STOP = false;
   (function next(){
     if(!todo.length){ if(total > 1) castState(total + "명을 모두 썼습니다"); return; }
     if(CHAIN_STOP){ castState("중단했습니다 · " + total + "명 가운데 " + done + "명을 썼습니다", true); return; }
-    if(castKey("") !== base){ castState("조합이 바뀌어서 남은 인물은 쓰지 않고 멈췄습니다", true); return; }
+    if(changed()){ castState("조합이 바뀌어서 남은 인물은 쓰지 않고 멈췄습니다", true); return; }
     writeCast(todo.shift()).then(function(ok){ if(ok){ done++; next(); } else chainFail($("castState"), total, done, "'남은 인물 " + (total - done) + "명 쓰기'"); });
   })();
 };
@@ -2342,7 +2360,9 @@ $("grid").addEventListener("click", function(e){
 $("btnRoll").onclick = function(){ roll(); };
 function histGo(d){
   var j = histStep(d); if(j < 0) return;
-  CHANGED = {}; HI = j; S.hi = HI; S.pick = histPick(HIST[HI]);
+  var hp = histPick(HIST[HI = j]);
+  D.slots.forEach(function(s){ if(hp[s.id] && !s.byId[hp[s.id]]) hp[s.id] = S.pick[s.id]; });   // 그사이 지운 선택지는 되살리지 않는다
+  CHANGED = {}; S.hi = HI; S.pick = hp;
   if(S.work){ LASTPICK = JSON.stringify(S.pick); toast("작품의 설정을 " + (d < 0 ? "이전" : "다음") + " 값으로 바꾸었습니다. 영향을 받는 글에는 '기준이 바뀜'이 표시됩니다"); }   // 기록 이동은 작품 안의 설정 변경으로 보고 다시 묻지 않는다
   persist(); render();
 }
@@ -2387,7 +2407,7 @@ $("segWild").onclick = function(e){ var b = e.target.closest("button"); if(b && 
 $("segFormat").onclick = function(e){ var b = e.target.closest("button"); if(!b) return;
   var was = !!fmt(S.format).episodes; S.format = b.dataset.v; var now = !!fmt(S.format).episodes;
   // 켜는 주변 인물 칸이 비어 있으면 바로 뽑는다. 비워 두면 조합이 덜 찬 것으로 보여 '이 조합으로 만들기'가 통째로 사라진다.
-  if(was !== now){ ["rival","ally","blocker"].forEach(function(id){ var sl = SLOT[id]; if(!sl) return; S.on[id] = now; if(now && !sl.byId[S.pick[id]]){ S.pick[id] = null; S.pick[id] = draw(sl, S.pick); } }); if(now) toast("시리즈에서는 주변 인물 칸을 켜 두었습니다"); }
+  if(was !== now){ ["rival","ally","blocker"].forEach(function(id){ var sl = SLOT[id]; if(!sl) return; S.on[id] = now; if(now && !sl.byId[S.pick[id]]){ S.pick[id] = null; S.pick[id] = draw(sl, S.pick); } }); if(now) toast("시리즈에서는 주변 인물 칸을 켜 두었습니다"); if(S.work) LASTPICK = JSON.stringify(S.pick); }
   persist(); render(); };
 $("segStrict").onclick = function(e){ var b = e.target.closest("button"); if(b && +b.dataset.v !== +S.strict) confirmSetting("strict", +b.dataset.v, "조합 맞추기", b.textContent); };
 /* 설정을 바꾸기 전에, 바꾸면 조합이 어떻게 달라지는지 먼저 보여 주고 확인을 받는다. */

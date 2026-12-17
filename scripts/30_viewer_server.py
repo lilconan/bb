@@ -206,7 +206,9 @@ def write_state(data, base):
             if not bak.exists():
                 bak.parent.mkdir(exist_ok=True)
                 shutil.copyfile(str(STATE), str(bak))
-                for old in sorted(bak.parent.glob(u"상태 *.json"))[:-14]:  # 최근 14일치만 둔다
+                # 최근 14일치만 둔다. '상태 손상 ….json'처럼 날짜 백업이 아닌 파일은 세지도 지우지도 않는다
+                daily = sorted(f for f in bak.parent.glob(u"상태 *.json") if re.match(r"^상태 \d{4}-\d{2}-\d{2}\.json$", f.name))
+                for old in daily[:-14]:
                     old.unlink()
         tmp = WORK / u"상태.json.tmp"
         tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
@@ -285,7 +287,8 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path.startswith("/api/cancel"):
             try:
                 n = int(self.headers.get("Content-Length") or 0)
-                rid = str(json.loads(self.rfile.read(n).decode("utf-8")).get("id") or "") if 0 < n < 2000 else ""
+                body = json.loads(self.rfile.read(n).decode("utf-8")) if 0 < n < 2000 else {}
+                rid = str(body.get("id") or "") if isinstance(body, dict) else ""
             except (ValueError, UnicodeDecodeError):
                 rid = ""
             if rid and rid in RUNNING:
@@ -297,6 +300,8 @@ class Handler(SimpleHTTPRequestHandler):
                 if n <= 0 or n > MAX_STATE:
                     raise ValueError
                 req = json.loads(self.rfile.read(n).decode("utf-8"))
+                if not isinstance(req, dict):   # 객체가 아닌 JSON은 응답 없이 끊기지 않게 400으로 돌려준다
+                    raise ValueError
                 if self.path.startswith("/api/store"):
                     if not isinstance(req.get("data"), dict):
                         raise ValueError
@@ -317,6 +322,8 @@ class Handler(SimpleHTTPRequestHandler):
             if n <= 0 or n > MAX_PROMPT * 4 + 2000:
                 raise ValueError
             req = json.loads(self.rfile.read(n).decode("utf-8"))
+            if not isinstance(req, dict):
+                raise ValueError
             prompt, model, rid = str(req.get("prompt") or "").strip(), str(req.get("model") or "sonnet"), str(req.get("id") or "")[:64]
             if not prompt or len(prompt) > MAX_PROMPT or model not in MODEL_IDS:
                 raise ValueError
@@ -337,6 +344,12 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json(504, {"error": "Claude의 응답이 %d분을 넘겨 멈췄습니다. 다시 시도하거나 더 빠른 모델을 골라 주세요" % (TIMEOUT // 60)})
         except RuntimeError as e:
             return self.send_json(502, {"error": "Claude 요청이 실패했습니다: %s" % e})
+        except OSError as e:
+            # claude 실행 파일이 없어졌거나 권한이 없을 때. 응답 없이 끊기면 화면에는 '연결 프로그램이 꺼져 있음'으로 잘못 보인다
+            try:
+                return self.send_json(502, {"error": "Claude Code를 실행하지 못했습니다(%s). 터미널에서 claude 명령이 실행되는지 확인해 주세요" % e.__class__.__name__})
+            except OSError:
+                return None
         finally:
             SLOTS.release()
         log_usage(res["model"], res["usage"])
