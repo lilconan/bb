@@ -421,6 +421,11 @@ svg.ck{width:13px;height:13px;flex:none;stroke:var(--green);fill:none;stroke-wid
 .impop .iml b{font-weight:600} .impop .iml .flag{margin-left:6px}
 .impop .iml small{display:block;font-size:12.5px;color:var(--text-3);margin-top:2px}
 .impop .imnone{margin:10px;font-size:13px;color:var(--text-3)}
+.imrow .ist{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.imrow .imclash{margin:0}
+.imreset{border:0;background:none;padding:0;font:inherit;font-size:12px;font-weight:600;color:var(--text-2);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.imreset:hover{color:var(--ink)}
+.imrow{grid-template-columns:150px 1fr 110px}
 [hidden]{display:none!important}
 .rdtop2{display:flex;gap:6px;margin:14px 0 0;overflow-x:auto;scrollbar-width:none}
 .rdtop2::-webkit-scrollbar{display:none}
@@ -1490,11 +1495,12 @@ function renderReview(){
       return '<div class="imrow ' + st + '" data-slot="' + s.id + '"><div class="n">' + esc(s.name) + '</div>'
         + '<div class="f"><div class="imin"><input value="' + esc(val) + '" placeholder="' + (s.optional ? "비워 두면 이 칸을 쓰지 않습니다" : "비워 두면 뷰어가 뽑습니다") + '"><button type="button" class="impick" data-pick="' + s.id + '" title="기존 항목에서 고르기" aria-label="기존 항목에서 고르기"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>'
         + (x.evidence && st === "src" ? '<small>“' + esc(String(x.evidence).slice(0, 80)) + '”</small>' : "") + '</div>'
-        + '<span class="ist">' + (st === "src" ? "원문에 있음" : st === "guess" ? "AI가 추측함" : st === "mine" ? "고친 값 유지" : "비어 있음") + '</span></div>';
+        + '<span class="ist">' + (st === "src" ? "원문에 있음" : st === "guess" ? "AI가 추측함" : st === "mine" ? "고친 값 유지" : "비어 있음") + '<span class="flag clash imclash" hidden>안 어울림</span><button type="button" class="imreset" data-reset="' + s.id + '"' + (ed ? "" : " hidden") + '>AI 값으로</button></span></div>';
     }).join("");
     html += '<h4 class="imh">' + esc(g.name) + '</h4>' + rows;
   });
   $("imS2").innerHTML = html;
+  setTimeout(refreshClash, 0);
   var n = { src: 0, guess: 0 }; [].forEach.call($("imS2").querySelectorAll(".imrow"), function(r){ if(r.classList.contains("src")) n.src++; if(r.classList.contains("guess")) n.guess++; });
   var ne = IM.edits ? Object.keys(IM.edits).length : 0;
   $("imSum").textContent = "원문에 있음 " + n.src + "칸 · AI가 추측함 " + n.guess + "칸" + (ne ? " · 직접 고친 " + ne + "칸은 그대로 둠" : "") + ". 값을 고치거나 비울 수 있습니다. 주황색 칸은 원문에 없던 내용입니다.";
@@ -1526,10 +1532,39 @@ $("imS2").addEventListener("click", function(e){ var b = e.target.closest("[data
 $("imS2").addEventListener("input", function(e){
   if(e.target.classList.contains("imq2")) return;
   var row = e.target.closest(".imrow"); if(!row) return;
-  row.classList.remove("src", "guess", "none"); row.classList.add(e.target.value.trim() ? "mine" : "none");
-  var v = e.target.value.trim(), inList = v && SLOT[row.dataset.slot].options.some(function(o){ return !o.preset && o.label === v; });
-  (IM.edits = IM.edits || {})[row.dataset.slot] = v;
-  row.querySelector(".ist").textContent = !v ? "비어 있음" : inList ? "목록에서 고름" : "직접 적음(새 항목)";
+  var sid = row.dataset.slot, v = e.target.value.trim(), inList = v && SLOT[sid].options.some(function(o){ return !o.preset && o.label === v; });
+  IM.edits = IM.edits || {};
+  if(v === aiVal(sid)){ delete IM.edits[sid]; setRowState(row, aiState(sid)); }   // AI가 낸 값으로 돌아오면 고친 칸에서 뺀다
+  else { IM.edits[sid] = v; setRowState(row, v ? "mine" : "none", !v ? "비어 있음" : inList ? "목록에서 고름" : "직접 적음(새 항목)"); }
+  if(sid === "era") closeImPick();   // 시대가 바뀌면 열려 있던 목록의 궁합 표시가 맞지 않으므로 닫는다
+  refreshClash(); updateImSum();
+});
+function aiVal(sid){ var x = ((IM.res || {}).slots || {})[sid] || {}; return String(x.value || "").trim(); }
+function aiState(sid){ var x = ((IM.res || {}).slots || {})[sid] || {}; return aiVal(sid) ? (x.status === "원문" ? "src" : "guess") : "none"; }
+function setRowState(row, st, label){
+  row.classList.remove("src", "guess", "none", "mine"); row.classList.add(st);
+  var ist = row.querySelector(".ist"); ist.firstChild.nodeValue = label || (st === "src" ? "원문에 있음" : st === "guess" ? "AI가 추측함" : "비어 있음");
+  row.querySelector(".imreset").hidden = !(IM.edits && IM.edits[row.dataset.slot] !== undefined);
+}
+// 확인 화면의 칸마다, 지금 값이 시대·장르 틀과 맞지 않으면 '안 어울림'을 보여 준다.
+function refreshClash(){
+  if(!IM || !$("imS2")) return;
+  var eraLabel = (($("imS2").querySelector('.imrow[data-slot="era"] input') || {}).value || "").trim(), eo = SLOT.era.options.filter(function(o){ return o.label === eraLabel; })[0], ctx = eo ? { era: eo.id } : {};
+  [].forEach.call($("imS2").querySelectorAll(".imrow"), function(row){
+    var sid = row.dataset.slot, v = row.querySelector(".imin input").value.trim(), o = v && SLOT[sid].options.filter(function(x){ return !x.preset && x.label === v; })[0];
+    row.querySelector(".imclash").hidden = !(sid !== "era" && o && reason(SLOT[sid], o, ctx));
+  });
+}
+function updateImSum(){
+  var n = { src: 0, guess: 0 }; [].forEach.call($("imS2").querySelectorAll(".imrow"), function(r){ if(r.classList.contains("src")) n.src++; if(r.classList.contains("guess")) n.guess++; });
+  var ne = IM.edits ? Object.keys(IM.edits).length : 0;
+  $("imSum").textContent = "원문에 있음 " + n.src + "칸 · AI가 추측함 " + n.guess + "칸" + (ne ? " · 직접 고친 " + ne + "칸은 다시 나눠도 그대로 둠" : "") + ". 값을 고치거나 비울 수 있습니다. 주황색 칸은 원문에 없던 내용입니다.";
+}
+$("imS2").addEventListener("click", function(e){
+  var b = e.target.closest("[data-reset]"); if(!b) return;
+  var sid = b.dataset.reset, row = b.closest(".imrow");
+  delete IM.edits[sid]; row.querySelector(".imin input").value = aiVal(sid); setRowState(row, aiState(sid));
+  if(sid === "era") closeImPick(); refreshClash(); updateImSum();
 });
 function applyImport(){
   var r = IM.res || {}, scope = imScope();
