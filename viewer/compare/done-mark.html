@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>비교: 쓴 것과 안 쓴 것의 표시</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{--green:#10AB7D;--green-2:#7DDCB3;--green-bg:#EDFAF6;--ink:#191F28;--text-2:#6B7684;--text-3:#8B95A1;--text-4:#B0B8C1;--line:#D1D6DB;--line-2:#E5E8EB;--gray-bg:#F5F6F8;--gray-bg-2:#F9FAFB}
+*{box-sizing:border-box}
+body{margin:0;background:#EEF0F3;color:var(--ink);font:15px/1.5 Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+.page{max-width:1500px;margin:0 auto;padding:40px 32px 80px}
+.page h1{font-size:26px;margin:0 0 6px;letter-spacing:-.02em}
+.page>p{margin:0 0 32px;color:var(--text-2)}
+.opt{margin-bottom:56px}
+.opt h2{font-size:20px;margin:0 0 4px} .opt h2 b{color:var(--green);margin-right:8px}
+.opt .why{margin:0 0 14px;color:var(--text-2);font-size:14.5px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.frame{position:relative;aspect-ratio:16/10;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 6px 24px rgba(17,24,39,.12)}
+.vp{position:absolute;left:0;top:0;width:960px;height:600px;transform-origin:0 0}
+@media (max-width:1100px){.pair{grid-template-columns:1fr}}
+.cap{font-size:12.5px;color:var(--text-3);margin:8px 2px 0}
+/* 화면 1: 이 조합으로 만들기 */
+.scr{position:absolute;inset:0;display:grid;grid-template-columns:22% 1fr;font-size:11px}
+.scr .side{border-right:1px solid var(--line-2);padding:14px 12px;display:flex;flex-direction:column;gap:12px}
+.scr .side .logo{font-weight:700;font-size:12px} .scr .side .b{height:8px;border-radius:4px;background:var(--gray-bg)} .scr .side .b.s{width:60%}
+.scr .main{background:var(--gray-bg-2);padding:16px 18px;overflow:hidden}
+.card{background:#fff;border-radius:16px;box-shadow:0 2px 10px rgba(107,118,132,.15);padding:14px 16px;margin-bottom:10px}
+.card h3{margin:0 0 8px;font-size:14px}
+.tabs{display:flex;gap:5px;margin-bottom:8px}
+.tabs span{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 11px;border-radius:13px;font-size:11.5px;font-weight:500;color:var(--text-2);box-shadow:inset 0 0 0 1px var(--line-2);background:#fff;white-space:nowrap}
+.tabs span.on{background:var(--ink);color:#fff;box-shadow:none;font-weight:600}
+.note{height:7px;border-radius:4px;background:var(--gray-bg);margin:4px 0}.note.s{width:70%}
+.rc{border-radius:12px;box-shadow:inset 0 0 0 1px var(--line-2);padding:9px 11px;margin:8px 0}
+.rc .k{font-size:9.5px;color:var(--green);font-weight:600} .rc b{display:block;font-size:12.5px} .rc .p{height:6px;border-radius:3px;background:var(--gray-bg);margin-top:5px;width:85%}
+.eph{font-size:12px;font-weight:700;margin:10px 0 6px}
+.eps{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.ep{border-radius:10px;padding:8px 9px;box-shadow:inset 0 0 0 1px var(--line-2);min-height:48px;position:relative;background:#fff}
+.ep b{display:block;font-size:11.5px;color:var(--text-3);font-weight:600}
+.ep i{display:block;height:5px;border-radius:3px;background:var(--gray-bg);margin-top:6px;font-style:normal}
+.ep .t{font-size:9.5px;color:var(--text-4);margin-top:5px;display:block}
+/* 화면 2: 읽기 창 */
+.dim{position:absolute;inset:0;background:rgba(25,31,40,.36)}
+.rd{position:absolute;left:6%;right:6%;top:5%;bottom:5%;background:#fff;border-radius:18px;display:flex;flex-direction:column;overflow:hidden}
+.rd .hd{padding:14px 18px 0;border-bottom:1px solid var(--line-2)}
+.rd .k{font-size:9.5px;color:var(--text-3);font-weight:600} .rd h4{margin:1px 0 10px;font-size:15px}
+.rd .tools{position:absolute;right:7%;top:calc(5% + 14px);display:flex;gap:5px}
+.rd .tools span{height:24px;padding:0 9px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);font-size:10px;display:inline-flex;align-items:center}
+.seg{display:flex;gap:4px;padding-bottom:10px}
+.seg span{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 11px;border-radius:13px;font-size:11px;font-weight:500;color:var(--text-3);box-shadow:inset 0 0 0 1px var(--line-2);white-space:nowrap;position:relative}
+.seg span.on{background:var(--ink);color:#fff;box-shadow:none}
+.rd .bd{flex:1;padding:14px 22px}
+.rd .bd .h{font-size:12.5px;font-weight:700;margin:6px 0} .rd .bd .l{height:6px;border-radius:3px;background:var(--gray-bg);margin:6px 0}
+.rd .ft{border-top:1px solid var(--line-2);padding:8px 12px;display:flex;justify-content:space-between}
+.rd .ft span{height:24px;padding:0 10px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);font-size:10px;display:inline-flex;align-items:center}
+svg.ck{width:10px;height:10px;stroke:currentColor;fill:none;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- 안별 표시 방식 ---------- */
+/* A: 체크 표시 */
+.A .done{color:var(--ink)} .A .done svg.ck{color:var(--green)} .A .on svg.ck{color:#fff}
+.A .todo{color:var(--text-4)}
+/* B: 안 쓴 것은 점선 테두리와 흐린 글자 */
+.B .done{color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.B .todo{color:var(--text-4);box-shadow:inset 0 0 0 1px var(--line-2);background-image:none;outline:1px dashed var(--line);outline-offset:-1px;box-shadow:none}
+/* C: 쓴 것은 연한 초록 바탕 */
+.C .done{background:var(--green-bg);color:#0B7A5A;box-shadow:inset 0 0 0 1px #CDEFE3}
+.C .done.on{background:var(--ink);color:#fff;box-shadow:none}
+.C .todo{color:var(--text-3)}
+/* D: 쓴 것은 아래쪽 초록 막대 */
+.D .done{color:var(--ink);position:relative}
+.D .done::after{content:"";position:absolute;left:10px;right:10px;bottom:3px;height:2px;border-radius:1px;background:var(--green)}
+.D .done.on::after{background:var(--green-2)}
+.D .todo{color:var(--text-3)}
+/* E: 숫자 칸 비율 표시(시리즈 진행) + 안 쓴 칩은 '+' */
+.E .done{color:var(--ink)}
+.E .todo{color:var(--text-4)}
+.E .todo::before{content:"+";font-weight:600;margin-right:1px}
+/* F: 오른쪽 위 작은 체크 배지 */
+.F .done{color:var(--ink);position:relative}
+.tabs span{position:relative}
+.F .done .bdg{position:absolute;top:-4px;right:-4px;width:13px;height:13px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;box-shadow:0 0 0 2px #fff}
+.F .done .bdg svg{width:8px;height:8px;stroke:#fff;fill:none;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.F .todo{color:var(--text-3)}
+/* 화별 카드도 같은 규칙을 따른다 */
+.A .ep.done b,.D .ep.done b,.E .ep.done b,.F .ep.done b{color:var(--ink)}
+.B .ep.todo{outline:1px dashed var(--line);outline-offset:-1px;box-shadow:none;background:var(--gray-bg-2)}
+.C .ep.done{background:var(--green-bg)} .C .ep.done b{color:#0B7A5A}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>쓴 것과 안 쓴 것의 표시: 6개 안</h1>
+  <p>지금은 칩 앞에 초록 점을 찍어 구분합니다. 같은 상황(시리즈 5화, 기획과 1화·3화를 씀, 3화를 보는 중)을 안마다 두 화면으로 보여 줍니다. 왼쪽은 '이 조합으로 만들기', 오른쪽은 카드를 눌러 연 큰 창입니다.</p>
+  <div id="opts"></div>
+</div>
+<script>
+var OPTS = [
+  ["A", "체크 표시", "쓴 칩 앞에 작은 체크(✓)를 붙이고, 안 쓴 칩은 글자를 흐리게 합니다. 점보다 '완료'라는 뜻이 바로 읽힙니다."],
+  ["B", "안 쓴 칩을 점선으로", "쓴 칩은 그대로 두고, 안 쓴 칩만 점선 테두리와 흐린 글자로 '빈자리'처럼 보이게 합니다. 아이콘을 하나도 쓰지 않습니다."],
+  ["C", "쓴 칩을 연한 초록 바탕으로", "쓴 칩은 연한 초록으로 채우고, 안 쓴 칩은 흰 바탕으로 둡니다. 한눈에 진행 정도가 보입니다."],
+  ["D", "쓴 칩 아래 초록 막대", "쓴 칩의 아래쪽에 짧은 초록 막대를 그어 표시합니다. 칩 모양은 바뀌지 않고 표시만 조용히 남습니다."],
+  ["E", "안 쓴 칩에 '+'", "쓴 칩은 진하게, 안 쓴 칩은 흐리게 하고 앞에 '+'를 붙여 '눌러서 쓰기'라는 뜻을 줍니다."],
+  ["F", "오른쪽 위 체크 배지", "쓴 칩의 오른쪽 위 모서리에 작은 초록 체크 배지를 얹습니다. 앱 아이콘의 알림 배지처럼 보입니다."]
+];
+var CK = '<svg class="ck" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>';
+function chip(label, done, on, k){
+  var cls = (done ? "done" : "todo") + (on ? " on" : "");
+  var pre = k === "A" && done ? CK : "", bdg = k === "F" && done ? '<span class="bdg"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>' : "";
+  return '<span class="' + cls + '">' + pre + label + bdg + '</span>';
+}
+var ITEMS = [["시리즈 5화 기획", 1], ["1화", 1], ["2화", 0], ["3화", 1], ["4화", 0], ["5화", 0]];
+var FORMATS = [["트레일러", 1, ""], ["단편", 0, ""], ["시리즈 5화", 1, " 2/5"], ["시리즈 10화", 0, ""]];
+document.getElementById("opts").innerHTML = OPTS.map(function(o){
+  var k = o[0];
+  var tabs = FORMATS.map(function(f, i){ return chip(f[0] + (f[2] ? '<em style="font-style:normal;opacity:.7;margin-left:3px">' + f[2] + '</em>' : ""), f[1], i === 2, k); }).join("");
+  var eps = ITEMS.slice(1).map(function(e){ return '<div class="ep ' + (e[1] ? "done" : "todo") + '"><b>' + (k === "A" && e[1] ? CK + " " : k === "E" && !e[1] ? "+ " : "") + e[0] + '</b>' + (e[1] ? '<i></i><i style="width:70%"></i>' : '<span class="t">눌러서 쓰기</span>') + (k === "F" && e[1] ? '<span class="bdg" style="position:absolute;top:6px;right:6px;width:13px;height:13px;border-radius:50%;background:var(--green);display:grid;place-items:center"><svg viewBox="0 0 24 24" style="width:8px;height:8px;stroke:#fff;fill:none;stroke-width:3.2"><path d="M5 12l5 5 9-10"/></svg></span>' : "") + '</div>'; }).join("");
+  var scr1 = '<div class="scr"><div class="side"><div class="logo">BL 스토리 조합</div><div class="b"></div><div class="b s"></div><div class="b"></div><div class="b s"></div></div><div class="main"><div class="card"><h3>이 조합으로 만들기</h3><div class="tabs">' + tabs + '</div><div class="note"></div><div class="note s"></div><div class="rc"><span class="k">AI가 채운 내용</span><b>시리즈 5화 기획</b><div class="p"></div></div><div class="eph">화별로 펼치기</div><div class="eps">' + eps + '</div></div><div class="card"><h3>인물</h3><div class="note"></div><div class="note s"></div></div></div></div>';
+  var seg = ITEMS.map(function(e, i){ return chip(e[0], e[1], i === 3, k); }).join("");
+  var scr2 = scr1 + '<div class="dim"></div><div class="rd"><div class="hd"><span class="k">기획과 화별 내용 · 4 / 6</span><h4>3화</h4><div class="tools"><span>직접 고치기</span><span>AI로 다시 쓰기</span><span>글로 복사</span><span>✕</span></div><div class="seg">' + seg + '</div></div><div class="bd"><div class="h">장면 1 · 젖은 수영장 가장자리</div><div class="l"></div><div class="l" style="width:80%"></div><div class="l" style="width:92%"></div><div class="h">장면 2</div><div class="l"></div><div class="l" style="width:70%"></div></div><div class="ft"><span>이전</span><span>다음</span></div></div>';
+  return '<section class="opt ' + k + '"><h2><b>' + k + '안</b>' + o[1] + '</h2><p class="why">' + o[2] + '</p><div class="pair"><div><div class="frame"><div class="vp">' + scr1 + '</div></div><p class="cap">이 조합으로 만들기: 형식 탭과 화별 카드</p></div><div><div class="frame"><div class="vp">' + scr2 + '</div></div><p class="cap">큰 창: 위쪽 칩</p></div></div></section>';
+}).join("");
+// 화면은 960×600 으로 그리고, 칸 너비에 맞춰 줄인다.
+function fit(){ [].forEach.call(document.querySelectorAll(".frame"), function(f){ f.firstChild.style.transform = "scale(" + (f.clientWidth / 960) + ")"; }); }
+fit(); addEventListener("resize", fit);
+</script>
+</body>
+</html>
