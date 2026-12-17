@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>비교: 왼쪽 바 디자인</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{--green:#10AB7D;--green-2:#7DDCB3;--green-bg:#EDFAF6;--ink:#191F28;--text-2:#6B7684;--text-3:#8B95A1;--text-4:#B0B8C1;--line:#D1D6DB;--line-2:#E5E8EB;--gray-bg:#F5F6F8;--gray-bg-2:#F9FAFB;--shadow:0 4px 20px rgba(107,118,132,.2)}
+*{box-sizing:border-box}
+body{margin:0;background:#EEF0F3;color:var(--ink);font:15px/1.5 Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+.page{max-width:1500px;margin:0 auto;padding:40px 32px 80px}
+.page h1{font-size:26px;margin:0 0 6px;letter-spacing:-.02em}
+.page>p{margin:0 0 32px;color:var(--text-2)}
+.opt-s{margin-bottom:56px}
+.opt-s h2{font-size:20px;margin:0 0 4px} .opt-s h2 b{color:var(--green);margin-right:8px}
+.opt-s .why{margin:0 0 14px;color:var(--text-2);font-size:14.5px}
+.frame{position:relative;aspect-ratio:16/10;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 6px 24px rgba(17,24,39,.12)}
+.vp{position:absolute;left:0;top:0;width:1440px;height:900px;transform-origin:0 0;display:grid;grid-template-columns:292px 1fr}
+/* 화면 모형: 실제 뷰어의 사이드바와 본문 */
+.side{border-right:1px solid var(--line-2);padding:22px 16px 20px;display:flex;flex-direction:column;gap:22px}
+.brand{display:flex;gap:10px;align-items:center;padding:0 6px}
+.brand i{width:30px;height:30px;border-radius:9px;background:var(--green);display:grid;place-items:center;color:#fff;font-style:normal;font-weight:700}
+.brand b{display:block;font-size:15px} .brand span{display:block;font-size:12px;color:var(--text-3)}
+.opt h4{margin:0 8px 8px;font-size:13px;color:var(--text-3);font-weight:500}
+.seg{display:flex;gap:6px;padding:0 4px}
+.seg span{height:34px;padding:0 13px;border-radius:17px;font-size:14px;font-weight:500;color:var(--text-2);box-shadow:inset 0 0 0 1px var(--line-2);display:inline-flex;align-items:center}
+.seg span.on{background:var(--ink);color:#fff;box-shadow:none;font-weight:600}
+.help{margin:8px 8px 0;font-size:12.5px;color:var(--text-3);line-height:1.5}
+.sitem{padding:10px 12px;border-radius:12px}
+.sitem .t{font-size:14px;line-height:1.45} .sitem .tag{display:inline-block;font-size:11px;font-weight:600;color:var(--green);background:var(--green-bg);padding:1px 7px;border-radius:9px;margin-right:6px}
+.sitem .m{font-size:12.5px;color:var(--text-4);margin-top:4px}
+.main{background:#fff;padding:44px 40px;overflow:hidden}
+.kicker{font-size:13px;color:var(--green);font-weight:600;margin-bottom:12px}
+.hero{border-radius:28px;box-shadow:var(--shadow);padding:30px 32px 22px}
+.hero p{font-size:24px;line-height:1.55;margin:0;font-weight:700;letter-spacing:-.02em}
+.hero p em{font-style:normal;color:var(--green)}
+.hero .sub{margin-top:14px;color:var(--text-2);font-size:15px}
+.hero .acts{display:flex;gap:8px;margin-top:22px}
+.hero .acts span{height:44px;padding:0 18px;border-radius:22px;box-shadow:inset 0 0 0 1px var(--line);display:inline-flex;align-items:center;font-size:15px;font-weight:600}
+.hero .acts span.p{background:var(--green);color:#fff;box-shadow:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:28px}
+.card{background:var(--gray-bg-2);border-radius:24px;padding:18px 22px;height:190px}
+.card h5{margin:0 0 12px;font-size:14px;color:var(--text-2)}
+.card .r{margin-bottom:14px} .card .r i{display:block;font-style:normal;font-size:13px;color:var(--text-3)} .card .r b{font-size:17px}
+svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+
+/* ---------- 왼쪽 바 공통 ---------- */
+.side{overflow:hidden;gap:0;padding:22px 16px 16px}
+.side>*+*{margin-top:20px}
+.starts{display:flex;gap:8px}
+.tile{flex:1;display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line-2);font-size:14px;font-weight:600;line-height:1.35}
+.tile svg{color:var(--green);width:20px;height:20px}
+.grp .gh{display:none}
+.opt+.opt{margin-top:18px}
+.opt h4 .q{display:none}
+.sel{height:40px;margin:0 4px;border-radius:20px;box-shadow:inset 0 0 0 1px var(--line);display:flex;align-items:center;padding:0 14px 0 16px;font-size:13.5px;font-weight:500}
+.sel svg{margin-left:auto;width:16px;height:16px;color:var(--text-3)}
+.grp.saved{flex:1;min-height:170px;display:flex;flex-direction:column}
+.grp.saved .list{flex:1;min-height:0;overflow:hidden}
+.grp.saved .gh{display:flex;align-items:center;gap:6px;margin:0 8px 6px;font-size:13px;color:var(--text-3);font-weight:500}
+.grp.saved .gh em{font-style:normal;color:var(--green);font-weight:600}
+.sitem{padding:9px 12px;border-radius:12px}
+.sitem .t{font-size:13.5px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sitem .t b{font-weight:700}
+.sitem .m{font-size:12px;color:var(--text-3);margin-top:2px}
+.foot .store{margin:0 6px;font-size:12px;color:var(--text-3);line-height:1.5}
+.foot .store::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);margin-right:6px;vertical-align:1px}
+.foot .links{display:flex;align-items:center;gap:2px;margin-top:8px}
+.seg span{white-space:nowrap}
+.foot .links span{white-space:nowrap;height:30px;padding:0 8px;border-radius:8px;font-size:12.5px;color:var(--text-2);display:inline-flex;align-items:center;gap:5px}
+.foot .links .v{margin-left:auto;color:var(--text-3)}
+.foot .links svg{width:14px;height:14px}
+
+/* ---------- A: 구역 이름과 구분선 ---------- */
+.A .grp .gh{display:block;margin:0 8px 12px;font-size:12px;font-weight:700;color:var(--ink);letter-spacing:.02em}
+.A .grp.saved .gh{display:flex;font-size:12px;font-weight:700;color:var(--ink);margin-bottom:6px}
+.A .grp{padding-top:18px;border-top:1px solid var(--line-2)}
+.A .foot{padding-top:12px;border-top:1px solid var(--line-2)}
+
+/* ---------- B: 설정을 회색 상자에 ---------- */
+.B .grp.set,.B .grp.ai{background:var(--gray-bg);border-radius:18px;padding:14px 10px 14px}
+.B .grp.ai{margin-top:8px}
+.B .grp.set .gh,.B .grp.ai .gh{display:block;margin:0 8px 10px;font-size:13px;font-weight:700;color:var(--ink)}
+.B .seg span{background:#fff}
+.B .seg span.on{background:var(--ink)}
+.B .sel{background:#fff;box-shadow:none}
+.B .opt h4{color:var(--text-2)}
+.B .grp.saved .gh{font-size:14px;font-weight:700;color:var(--ink)}
+.B .foot{background:var(--gray-bg-2);margin:16px -16px -16px;padding:12px 16px 12px}
+
+/* ---------- C: 한 줄 설정 ---------- */
+.C .opt{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding:0 4px 0 8px}
+.C .opt+.opt{margin-top:12px}
+.C .opt h4{margin:0;white-space:nowrap;font-size:13.5px;color:var(--ink);display:flex;align-items:center;gap:4px}
+.C .opt h4 .q{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--line);font-size:10.5px;font-style:normal;color:var(--text-3);font-weight:600}
+.C .help{display:none}
+.C .seg{padding:0;gap:0;background:var(--gray-bg);border-radius:15px;padding:2px}
+.C .seg span{height:26px;padding:0 8px;font-size:12.5px;box-shadow:none;border-radius:13px}
+.C .seg span.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.C .grp.ai{margin-top:12px}
+.C .grp.ai .opt{grid-template-columns:auto 1fr}
+.C .sel{height:30px;font-size:12.5px;margin:0;padding:0 10px 0 12px}
+.C .grp.set{padding:14px 0;border-top:1px solid var(--line-2)}
+.C .grp.ai{padding-bottom:14px;border-bottom:1px solid var(--line-2);margin-top:0}
+.C .grp.saved{margin-top:16px}
+.C .grp.saved .gh{font-size:13.5px;font-weight:700;color:var(--ink)}
+
+/* ---------- D: 목록을 카드로 ---------- */
+.D .opt h4{color:var(--ink);font-weight:600}
+.D .grp.ai{margin-top:18px}
+.D .grp.saved .gh{font-size:13px;color:var(--ink);font-weight:600}
+.D .sitem{box-shadow:inset 0 0 0 1px var(--line-2);border-radius:14px;padding:10px 12px}
+.D .sitem+.sitem{margin-top:6px}
+.D .foot{display:flex;align-items:center;gap:6px}
+.D .foot .store{flex:1;margin:0;background:var(--green-bg);color:#0B7A59;border-radius:10px;padding:6px 10px;font-size:11.5px}
+.D .foot .links{margin:0}
+.D .foot .links .t{display:none}
+.D .foot .links span{width:30px;padding:0;justify-content:center;box-shadow:inset 0 0 0 1px var(--line-2)}
+.D .foot .links .v{display:none}
+
+/* ---------- E: 아래쪽 목록 패널 ---------- */
+.E .grp.ai{margin-top:18px}
+.E .grp.saved{background:var(--gray-bg);margin:20px -16px -16px;padding:16px 12px 0;border-top:1px solid var(--line-2)}
+.E .grp.saved .gh{font-size:14px;font-weight:700;color:var(--ink)}
+.E .sitem{background:#fff;border-radius:12px}
+.E .sitem+.sitem{margin-top:6px}
+.E .side>.foot{display:none}
+.E .pfoot .foot .links{margin-top:4px}
+.E .pfoot{display:block}
+.pfoot{display:none;margin:8px -12px 0;padding:10px 12px 12px;border-top:1px solid var(--line-2)}
+
+/* ---------- F: 번호 단계 ---------- */
+.F .grp .gh{display:flex;align-items:center;gap:8px;margin:0 6px 10px;font-size:14px;font-weight:700;color:var(--ink)}
+.F .grp .gh .n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--green);color:#fff;font-size:11.5px;font-weight:700}
+.F .grp.saved .gh{font-size:14px;font-weight:700;color:var(--ink);margin:0 6px 6px}
+.F .grp+.grp{margin-top:22px}
+.F .opt{padding-left:28px}
+.F .opt h4{margin-left:4px}
+.F .help{margin-left:4px}
+.F .grp.saved .list{padding-left:20px}
+.F .foot{padding-top:10px;border-top:1px solid var(--line-2)}
+.n{display:none}
+.F .n{display:inline-grid}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>왼쪽 바: 6개 안</h1>
+  <p>지금은 설정 세 가지와 저장한 조합, 맨 아래 저장 안내와 백업 버튼이 같은 회색 글씨와 같은 간격으로 이어져 있어서 어디까지가 한 묶음인지 알기 어렵습니다. 설정은 모두 펼친 상태로 두고, 묶음이 구분되도록 바꾼 안입니다. 안마다 뷰어의 첫 화면 전체를 보여 줍니다.</p>
+  <div id="opts"></div>
+</div>
+<script>
+var I = {
+  star: '<svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>',
+  pen: '<svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>',
+  down: '<svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
+  dl: '<svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+  ul: '<svg class="i" viewBox="0 0 24 24"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></svg>'
+};
+var OPTS = [
+  ["A", "구역 이름과 구분선", "'뽑기 설정', '글을 쓸 AI', '저장한 조합'이라는 굵은 구역 이름을 달고, 구역 사이에 얇은 선을 긋습니다. 지금 모양을 가장 적게 바꾸는 안입니다."],
+  ["B", "설정을 회색 상자에", "설정 두 묶음을 연한 회색 상자에 넣어, 흰 바탕의 저장한 조합 목록과 한눈에 나뉘게 합니다. 맨 아래 백업 버튼은 바닥 띠로 따로 둡니다."],
+  ["C", "한 줄 설정", "설정마다 이름은 왼쪽, 버튼은 오른쪽에 한 줄로 둡니다. 설명은 ? 표시에 올리면 보입니다. 설정이 차지하는 높이가 가장 작아서 저장한 조합이 가장 넓게 보입니다."],
+  ["D", "목록을 카드로", "설정은 그대로 두고 설정 이름을 진하게 합니다. 저장한 조합은 하나하나 테두리 카드로 만들고, 맨 아래 저장 안내는 초록 띠, 백업은 아이콘 버튼으로 줄입니다."],
+  ["E", "아래쪽 목록 패널", "저장한 조합을 회색 패널로 바닥까지 깔아, 위쪽 설정과 아래쪽 목록을 위아래 두 영역으로 나눕니다. 백업 버튼은 패널 맨 아래에 둡니다."],
+  ["F", "번호 단계", "① 뽑기 설정 ② 글을 쓸 AI ③ 저장한 조합처럼 번호를 단 구역 이름으로, 위에서 아래로 쓰는 순서를 보여 줍니다."]
+];
+var SAVED = [
+  ["작품", "기사단 이야기", "다크 판타지의 기사단 숙소. 과묵한 기사단장과 궁정 마법사", "트레일러용으로 좋음"],
+  ["작품", "", "현대 대학 캠퍼스의 한집과 대학원생. 무뚝뚝한 조교와", ""],
+  ["단편", "", "현대 도시의 스포츠 브랜드 본사. 차원이동. 평범하고 수수한 신입과", "다른 조합으로 열기 전에 저장"],
+  ["작품", "", "밴드물의 대기업 본사. 타임슬립. 냉정한 프로듀서와 보컬", ""],
+  ["", "", "조선 궁중의 호위무사와 왕세자. 계약 관계에서 시작하는 이야기", ""]
+];
+function sideHTML(k){
+  var help1 = '레이싱, 타임루프처럼 흔하지 않은 설정을 조합에 넣을지 정합니다. 누르면 바로 다시 뽑습니다.';
+  var help2 = '켜면 "사극인데 재벌"처럼 안 맞는 조합이 나오지 않습니다. 끄면 엉뚱한 조합도 나옵니다.';
+  var items = SAVED.map(function(s){ return '<div class="sitem"><div class="t">' + (s[0] ? '<span class="tag">' + s[0] + '</span>' : "") + (s[1] ? '<b>' + s[1] + '</b> ' : "") + s[2] + '</div>' + (s[3] ? '<div class="m">' + s[3] + '</div>' : "") + '</div>'; }).join("");
+  var links = '<div class="links"><span>' + I.dl + '<b class="t" style="font-weight:500">목록 백업 받기</b></span><span>' + I.ul + '<b class="t" style="font-weight:500">백업 불러오기</b></span><span class="v">버전 1</span></div>';
+  return '<aside class="side"><div class="brand"><i>#</i><div><b>디자인 레퍼런스 분석</b><span>선택지 474개</span></div></div>'
+    + '<div class="starts"><div class="tile">' + I.star + '인기작에서<br>시작하기</div><div class="tile">' + I.pen + '내 이야기로<br>시작하기</div></div>'
+    + '<div class="grp set"><div class="gh"><span class="n">1</span>뽑기 설정</div>'
+    + '<div class="opt"><h4>' + (k === "C" ? "흔치 않은 설정" : "뻔하지 않은 설정 섞기") + '<i class="q">?</i></h4><div class="seg"><span>안 섞기</span><span class="on">하나만</span><span>마음껏</span></div><p class="help">' + help1 + '</p></div>'
+    + '<div class="opt"><h4>어울리는 것끼리만<i class="q">?</i></h4><div class="seg"><span class="on">켜기</span><span>끄기</span></div><p class="help">' + help2 + '</p></div></div>'
+    + '<div class="grp ai"><div class="gh"><span class="n">2</span>글을 쓸 AI</div><div class="opt"><h4>' + (k === "C" ? "AI 모델" : "모델") + '<i class="q">?</i></h4><div class="sel">Claude Opus 5.5' + I.down + '</div><p class="help">기본 · 공들인 글. AI로 채우기, 인물 시트, 내 이야기 나누기에 모두 씁니다.</p></div></div>'
+    + '<div class="grp saved"><div class="gh"><span class="n">3</span>저장한 조합 <em>5</em></div><div class="list">' + items + '</div>'
+    + '<div class="pfoot"><p class="store" style="margin:0 2px;font-size:12px;color:var(--text-3)">● 작업 내용은 \'작업\' 폴더에 자동 저장됩니다</p><div class="foot">' + links + '</div></div></div>'
+    + '<div class="foot"><p class="store">작업 내용은 프로젝트의 \'작업\' 폴더에 자동으로 저장됩니다.</p>' + links + '</div>'
+    + '</aside>';
+}
+function screen(k){
+  return '<div class="vp">' + sideHTML(k)
+    + '<main class="main"><div class="kicker">이번 조합</div><section class="hero"><p>다크 판타지의 기사단 숙소, 회귀. <em>과묵하고 엄격한 기사단장과</em> 자유분방한 궁정 마법사. 오랜 라이벌 사이인 두 사람이 계약 결혼으로 묶이지만, 신분의 벽이 둘을 가로막는다.</p><div class="sub">공의 태도: 지켜만 본다 · 수의 태도: 도발한다 · 분위기: 애틋하고 서늘하게</div><div class="acts"><span class="p">다시 뽑기</span><span>새로 시작</span><span>이 조합으로 만들기 ↓</span></div></section>'
+    + '<div class="grid"><div class="card"><h5>● 세계관</h5><div class="r"><i>시대·장르 틀</i><b>다크 판타지</b></div><div class="r"><i>주 무대</i><b>기사단 숙소</b></div></div><div class="card"><h5>● 공</h5><div class="r"><i>성격</i><b>과묵하고 엄격한</b></div><div class="r"><i>신분·직업</i><b>기사단장</b></div></div></div></main></div>';
+}
+document.getElementById("opts").innerHTML = OPTS.map(function(o){
+  return '<section class="opt-s ' + o[0] + '"><h2><b>' + o[0] + '안</b>' + o[1] + '</h2><p class="why">' + o[2] + '</p><div class="frame">' + screen(o[0]) + '</div></section>';
+}).join("");
+function fit(){ [].forEach.call(document.querySelectorAll(".frame"), function(f){ f.firstChild.style.transform = "scale(" + (f.clientWidth / 1440) + ")"; }); }
+fit(); addEventListener("resize", fit);
+</script>
+</body>
+</html>
