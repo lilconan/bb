@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""뷰어 연결 프로그램: 뷰어 화면을 띄우고, 'AI로 채우기' 요청을 이 컴퓨터의 Claude Code 로 전달한다.
+
+- 뷰어(viewer/)를 http://127.0.0.1:8791 에서 보여 준다.
+- POST /api/ai  {prompt, model}  → `claude -p` 를 실행하여 답과 토큰 사용량을 돌려준다.
+- GET  /api/status              → 쓸 수 있는 모델 목록
+- GET  /api/usage               → 오늘과 전체의 사용량 합계(data/logs/claude_usage.jsonl 기준)
+API 키는 쓰지 않는다. Claude Code 에 로그인된 계정을 그대로 쓴다.
+이 컴퓨터 안에서만 접속할 수 있고(127.0.0.1), 다른 웹사이트가 보낸 요청은 받지 않는다.
+
+실행: python3 scripts/30_viewer_server.py  (또는 '뷰어 열기.command' 더블 클릭)
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+from datetime import datetime
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+VIEWER = ROOT / "viewer"
+LOGS = ROOT / "data" / "logs"
+USAGE = LOGS / "claude_usage.jsonl"
+PORT = int(os.environ.get("BL_VIEWER_PORT", "8791"))
+MODELS = [
+    {"id": "sonnet", "label": "Claude Sonnet", "note": "빠르고 고른 품질"},
+    {"id": "opus", "label": "Claude Opus", "note": "더 공들인 글"},
+    {"id": "fable", "label": "Claude Fable", "note": "가장 뛰어나지만 사용량이 큼"},
+    {"id": "haiku", "label": "Claude Haiku", "note": "가장 빠르고 가벼움"},
+]
+MODEL_IDS = {m["id"] for m in MODELS}
+SYSTEM = ("너는 한국어로 쓰는 숏드라마 작가다. 사용자가 준 조합과 조건에 맞춰 요청받은 글만 쓴다. "
+          "등장인물은 모두 성인이고 성적인 묘사는 넣지 않는다. 도구를 쓰지 않고, 작업 과정에 대한 설명 없이 결과만 마크다운으로 내놓는다.")
+MAX_PROMPT = 60000
+TIMEOUT = 420
+WORKDIR = Path(tempfile.gettempdir()) / "bl-viewer-claude"
+LOCK = threading.Lock()
+
+
+def find_claude():
+    p = shutil.which("claude")
+    if p:
+        return p
+    for c in (Path.home() / ".local/bin/claude", Path("/opt/homebrew/bin/claude"), Path("/usr/local/bin/claude")):
+        if c.exists():
+            return str(c)
+    return None
+
+
+CLAUDE = find_claude()
+
+
+def ask_claude(prompt, model):
+    WORKDIR.mkdir(exist_ok=True)
+    env = dict(os.environ)
+    env.pop("ANTHROPIC_API_KEY", None)  # 구독 로그인을 쓴다. 키가 있으면 키 요금으로 나가므로 뺀다.
+    cmd = [CLAUDE, "-p", "--model", model, "--output-format", "json", "--tools", "", "--no-session-persistence",
+           "--strict-mcp-config", "--setting-sources", "", "--disable-slash-commands", "--system-prompt", SYSTEM]
+    r = subprocess.run(cmd, input=prompt.encode("utf-8"), stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=str(WORKDIR), env=env, timeout=TIMEOUT)
+    out = r.stdout.decode("utf-8", "replace").strip()
+    try:
+        d = json.loads(out)
+    except ValueError:
+        raise RuntimeError((r.stderr.decode("utf-8", "replace").strip() or out or "Claude가 응답하지 않았습니다")[:400])
+    if d.get("is_error") or not d.get("result"):
+        raise RuntimeError(str(d.get("result") or d.get("subtype") or "Claude가 내용을 돌려주지 않았습니다")[:400])
+    u = d.get("usage") or {}
+    used = sorted((d.get("modelUsage") or {}).items(), key=lambda kv: -(kv[1].get("outputTokens") or 0))
+    usage = {
+        "input": (u.get("input_tokens") or 0) + (u.get("cache_creation_input_tokens") or 0) + (u.get("cache_read_input_tokens") or 0),
+        "output": u.get("output_tokens") or 0,
+        "cost_usd": round(d.get("total_cost_usd") or 0, 4),
+    }
+    return {"text": d["result"], "model": used[0][0] if used else model, "usage": usage, "seconds": round((d.get("duration_ms") or 0) / 1000)}
+
+
+def log_usage(model, usage):
+    LOGS.mkdir(parents=True, exist_ok=True)
+    with LOCK, open(USAGE, "a", encoding="utf-8") as f:
+        f.write(json.dumps({"at": datetime.now().isoformat(timespec="seconds"), "model": model, **usage}, ensure_ascii=False) + "\n")
+
+
+def usage_summary():
+    today = datetime.now().strftime("%Y-%m-%d")
+    zero = lambda: {"calls": 0, "input": 0, "output": 0, "cost_usd": 0.0}  # noqa: E731
+    s = {"today": zero(), "all": zero(), "date": today}
+    if USAGE.exists():
+        for line in open(USAGE, encoding="utf-8"):
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            for k in (["today", "all"] if r.get("at", "").startswith(today) else ["all"]):
+                s[k]["calls"] += 1
+                s[k]["input"] += r.get("input", 0)
+                s[k]["output"] += r.get("output", 0)
+                s[k]["cost_usd"] = round(s[k]["cost_usd"] + r.get("cost_usd", 0), 4)
+    return s
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def __init__(self, *a, **kw):
+        super().__init__(*a, directory=str(VIEWER), **kw)
+
+    def log_message(self, fmt, *args):
+        if self.path.startswith("/api/"):
+            sys.stderr.write("[%s] %s\n" % (datetime.now().strftime("%H:%M:%S"), fmt % args))
+
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
+    def local_only(self):
+        """이 컴퓨터의 뷰어 화면에서 보낸 요청만 받는다(다른 웹사이트가 몰래 보내는 요청을 막는다)."""
+        ok = ("127.0.0.1:%d" % PORT, "localhost:%d" % PORT)
+        if self.headers.get("Host") not in ok:
+            return False
+        origin = self.headers.get("Origin")
+        return origin is None or origin in tuple("http://" + h for h in ok)
+
+    def send_json(self, code, obj):
+        body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        if self.path.startswith("/api/"):
+            if not self.local_only():
+                return self.send_json(403, {"error": "이 컴퓨터의 뷰어에서만 쓸 수 있습니다"})
+            if self.path.startswith("/api/status"):
+                return self.send_json(200, {"ok": bool(CLAUDE), "models": MODELS if CLAUDE else [], "error": None if CLAUDE else "Claude Code를 찾지 못했습니다"})
+            if self.path.startswith("/api/usage"):
+                return self.send_json(200, usage_summary())
+            return self.send_json(404, {"error": "없는 주소입니다"})
+        return super().do_GET()
+
+    def do_POST(self):
+        if not self.path.startswith("/api/ai"):
+            return self.send_json(404, {"error": "없는 주소입니다"})
+        if not self.local_only() or "application/json" not in (self.headers.get("Content-Type") or ""):
+            return self.send_json(403, {"error": "이 컴퓨터의 뷰어에서만 쓸 수 있습니다"})
+        if not CLAUDE:
+            return self.send_json(503, {"error": "Claude Code를 찾지 못했습니다. 터미널에서 claude 명령이 실행되는지 확인해 주세요"})
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+            if n <= 0 or n > MAX_PROMPT * 4 + 2000:
+                raise ValueError
+            req = json.loads(self.rfile.read(n).decode("utf-8"))
+            prompt, model = str(req.get("prompt") or "").strip(), str(req.get("model") or "sonnet")
+            if not prompt or len(prompt) > MAX_PROMPT or model not in MODEL_IDS:
+                raise ValueError
+        except (ValueError, UnicodeDecodeError):
+            return self.send_json(400, {"error": "요청 형식이 올바르지 않습니다"})
+        try:
+            res = ask_claude(prompt, model)
+        except subprocess.TimeoutExpired:
+            return self.send_json(504, {"error": "Claude의 응답이 %d분을 넘겨 멈췄습니다. 다시 시도하거나 더 빠른 모델을 골라 주세요" % (TIMEOUT // 60)})
+        except RuntimeError as e:
+            return self.send_json(502, {"error": "Claude 요청이 실패했습니다: %s" % e})
+        log_usage(res["model"], res["usage"])
+        res["total"] = usage_summary()
+        return self.send_json(200, res)
+
+
+def main():
+    try:
+        srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    except OSError:
+        sys.exit("포트 %d 를 이미 다른 프로그램이 쓰고 있습니다. 뷰어가 이미 열려 있다면 브라우저에서 http://127.0.0.1:%d 로 들어가면 됩니다." % (PORT, PORT))
+    print("뷰어: http://127.0.0.1:%d" % PORT)
+    print("Claude Code: %s" % (CLAUDE or "찾지 못함(AI로 채우기는 Gemini 키로만 쓸 수 있습니다)"))
+    print("끝내려면 이 창에서 Control+C 를 누르거나 창을 닫습니다.")
+    sys.stdout.flush()
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()
