@@ -35,6 +35,9 @@ VIEWER = ROOT / "viewer"
 LOGS = ROOT / "data" / "logs"
 USAGE = LOGS / "claude_usage.jsonl"
 WORK = Path(os.environ["BL_WORK_DIR"]).resolve() if os.environ.get("BL_WORK_DIR") else ROOT / u"작업"  # 시험할 때는 다른 폴더를 지정하여 실제 작업 내용을 건드리지 않는다
+if os.environ.get("BL_WORK_DIR"):
+    # 시험용 작업 폴더를 쓰는 서버는 사용량 기록도 그 폴더에 따로 둔다. 같이 쓰면 시험 요청이 실제 사용량 숫자에 섞인다.
+    USAGE = WORK / "claude_usage.jsonl"
 STATE = WORK / u"상태.json"
 FOLDERS = {u"저장한 조합": ".md", u"내보내기": ".md", u"백업": ".json"}  # 뷰어가 파일을 쓸 수 있는 폴더와 확장자
 MAX_STATE = 30 * 1024 * 1024
@@ -135,13 +138,13 @@ def ask_claude(prompt, model, rid="", conn=None):
 
 def log_cancel(model):
     """중단한 요청은 사용량을 알 수 없다. 횟수만 남긴다."""
-    LOGS.mkdir(parents=True, exist_ok=True)
+    USAGE.parent.mkdir(parents=True, exist_ok=True)
     with LOCK, open(USAGE, "a", encoding="utf-8") as f:
         f.write(json.dumps({"at": datetime.now().isoformat(timespec="seconds"), "model": model, "cancelled": True}, ensure_ascii=False) + "\n")
 
 
 def log_usage(model, usage):
-    LOGS.mkdir(parents=True, exist_ok=True)
+    USAGE.parent.mkdir(parents=True, exist_ok=True)
     with LOCK, open(USAGE, "a", encoding="utf-8") as f:
         f.write(json.dumps({"at": datetime.now().isoformat(timespec="seconds"), "model": model, **usage}, ensure_ascii=False) + "\n")
 
