@@ -460,6 +460,12 @@ svg.ck{width:13px;height:13px;flex:none;stroke:var(--green);fill:none;stroke-wid
 .rdfoot #rdState:empty{display:none}
 .rdbody .rmeta b{font-weight:600;color:var(--text-3)}
 @media (max-width:720px){.rdtop{flex-wrap:wrap}.rdtop>div:first-child{flex:1 1 100%}.rdtop .spacer{display:none}.rdtop .btn{height:36px}.rdhead{padding:16px 16px 0}.rdfoot{flex-wrap:wrap}.rdask{order:-1;flex:1 1 100%}}
+
+/* 띄어쓰기 없는 아주 긴 값·메모·이름이 칸과 화면 밖으로 나가지 않게 한다 */
+.row .val,.row .desc,.row .name,.sitem .txt,.smemo,.logline,.hero p,.skel td,.skel th,.aiout td,.rcard,.imrow .imin,.cfrow .v,.wt{overflow-wrap:anywhere}
+.skel,.aiout,.rbody,.rdbody{min-width:0}
+.skel table{table-layout:auto}
+.skel,.aiout{overflow-x:auto}
 </style>
 </head>
 <body>
