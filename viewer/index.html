@@ -954,7 +954,7 @@ function rollToast(changed){
   var rows = [].slice.call(document.querySelectorAll("#grid .row.changed")), vh = window.innerHeight;
   var hidden = rows.filter(function(r){ var b = r.getBoundingClientRect(); return b.top > vh - 40 || b.bottom < 60; });
   var msg = esc(changed.length + "칸이 바뀌었습니다: " + names.join(", "));
-  if(hidden.length === rows.length || (hidden.length && changed.length <= 6)){
+  if(!undoLive && (hidden.length === rows.length || (hidden.length && changed.length <= 6))){   // 되돌리기 알림이 떠 있으면 덮지 않는다
     var t = $("toast"); t.innerHTML = msg + "<u>보러 가기</u>"; t.classList.add("show", "act"); clearTimeout(toastT);
     var ids = hidden.map(function(r){ var m = r.querySelector("[data-slot]"); return m ? m.dataset.slot : ""; });
     t.onclick = function(){
@@ -1100,12 +1100,22 @@ function purgeWork(id){
   var re = new RegExp("(^|\\|)w:" + id.replace(/[^a-z0-9]/gi, "") + "(\\||$)"), n = 0;   // 'w:id' 뒤에 '|'가 오거나 끝날 때만(다른 작품 id의 앞부분과 겹치지 않게)
   Object.keys(AI).forEach(function(k){ if(re.test(k)){ delete AI[k]; n++; } }); if(n) saveAI();
 }
-function toastUndo(m, label, fn){
-  var t = $("toast"); t.innerHTML = esc(m) + "<u>" + esc(label) + "</u>"; t.classList.add("show", "act"); clearTimeout(toastT);
-  t.onclick = function(){ t.classList.remove("show", "act"); t.onclick = null; fn(); };
-  toastT = setTimeout(function(){ t.classList.remove("show", "act"); t.onclick = null; }, 6000);
+// '되돌리기' 알림이 떠 있는 동안 다른 알림이 오면 덮어쓰지 않고 줄을 세운다(덮으면 방금 지운 것을 되돌릴 방법이 사라진다).
+var toastT, toastQ = [], undoLive = false;
+function toastNext(){
+  var t = $("toast"); undoLive = false; t.classList.remove("show", "act"); t.onclick = null;
+  var m = toastQ.shift(); if(m !== undefined) setTimeout(function(){ toast(m); }, 220);
 }
-var toastT; function toast(m){ var t = $("toast"); t.textContent = m; t.onclick = null; t.classList.remove("act"); t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(function(){ t.classList.remove("show"); }, 1800); }
+function toastUndo(m, label, fn){
+  var t = $("toast"); clearTimeout(toastT); toastQ = []; undoLive = true;
+  t.innerHTML = esc(m) + "<u>" + esc(label) + "</u>"; t.classList.add("show", "act");
+  t.onclick = function(){ clearTimeout(toastT); undoLive = false; t.classList.remove("show", "act"); t.onclick = null; toastQ = []; fn(); };
+  toastT = setTimeout(toastNext, 6000);
+}
+function toast(m){
+  if(undoLive){ if(toastQ.length < 3) toastQ.push(m); return; }
+  var t = $("toast"); t.textContent = m; t.onclick = null; t.classList.remove("act"); t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(function(){ t.classList.remove("show"); }, 1800);
+}
 function copy(text, msg){
   function fb(){ var ta = document.createElement("textarea"); ta.value = text; ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); toast(msg); }catch(e){ toast("복사하지 못했습니다"); } document.body.removeChild(ta); }
   if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function(){ toast(msg); }, fb); else fb();
