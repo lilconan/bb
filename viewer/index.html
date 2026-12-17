@@ -474,7 +474,7 @@ svg.ck{width:13px;height:13px;flex:none;stroke:var(--green);fill:none;stroke-wid
         <div class="seg" id="segWild"><button data-v="0">안 섞기</button><button data-v="1">하나만</button><button data-v="9">마음껏</button></div></div>
       <div class="orow"><h4>어울리는 것끼리만<button type="button" class="q" aria-label="켜면 사극인데 재벌처럼 안 맞는 조합이 나오지 않습니다. 끄면 엉뚱한 조합도 나옵니다." data-tip="켜면 &quot;사극인데 재벌&quot;처럼 안 맞는 조합이 나오지 않습니다. 끄면 엉뚱한 조합도 나옵니다.">?</button></h4>
         <div class="seg" id="segStrict"><button data-v="1">켜기</button><button data-v="0">끄기</button></div></div>
-      <div class="orow model"><h4>AI 모델<button type="button" class="q" id="modelHelp" data-tip="AI로 채우기, 인물 시트, 내 이야기 나누기에 모두 이 모델을 씁니다.">?</button></h4>
+      <div class="orow model"><h4>AI 모델<button type="button" class="q" id="modelHelp" data-tip="기획 쓰기, 인물 시트, 내 이야기 나누기에 모두 이 모델을 씁니다.">?</button></h4>
         <select class="aisel" id="aiModel" aria-label="글을 쓸 AI 모델"></select></div>
     </div>
     <div class="sec saved">
@@ -522,7 +522,7 @@ svg.ck{width:13px;height:13px;flex:none;stroke:var(--green);fill:none;stroke-wid
         <p class="makenote" id="makeNote"></p>
         <div class="skel" id="skeleton"></div>
         <div class="airow">
-          <button class="btn primary" id="btnAI">AI로 채우기</button>
+          <button class="btn primary" id="btnAI">기획 쓰기</button>
           <button class="btn stop" id="btnStop" hidden>중단</button>
           <button class="btn" id="btnPrompt"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2.5"/><path d="M5 15V7a2 2 0 0 1 2-2h8"/></svg>프롬프트 복사</button>
           <span class="aistate" id="aiState"></span>
@@ -537,7 +537,7 @@ svg.ck{width:13px;height:13px;flex:none;stroke:var(--green);fill:none;stroke-wid
         <div class="rcards" id="aiOut" hidden></div>
         <div class="eps" id="eps" hidden>
           <h3>화별로 펼치기</h3>
-          <p class="h">한 화씩 쓰고 확인하면서 넘어가는 것을 권합니다. 1화를 먼저 써 보고 방향이 맞으면 나머지를 한꺼번에 써도 됩니다. 다 쓴 화는 눌러서 크게 보고 고칠 수 있습니다. 위의 시리즈 기획을 바탕으로 쓰므로, 먼저 'AI로 채우기'로 시리즈 기획을 받아 두세요.</p>
+          <p class="h">한 화씩 쓰고 확인하면서 넘어가는 것을 권합니다. 1화를 먼저 써 보고 방향이 맞으면 나머지를 한꺼번에 써도 됩니다. 다 쓴 화는 눌러서 크게 보고 고칠 수 있습니다. 위의 시리즈 기획을 바탕으로 쓰므로, 먼저 '시리즈 기획 쓰기'로 시리즈 기획을 받아 두세요.</p>
           <div class="castbtns" id="epBtns"></div>
           <div class="castrow"><button class="btn" id="epNext"></button><button class="btn" id="epAll"></button><button class="btn stop" id="epStop" hidden>중단</button><span class="aistate" id="epState"></span></div>
         </div>
@@ -1206,7 +1206,7 @@ function exportMD(){
     "- 용도: 유튜브에 올릴 가로형(16:9) BL 숏드라마, AI 영상으로 제작"];
   if(pr) out.push("- 출발점으로 삼은 유형: " + pr.title);
   out = out.concat(["", "## 한 줄 요약", logline(S.pick, true), ""], handTable(), handTurns(), handRules(true));
-  out.push("## 이야기 기획", plan ? "(AI가 쓴 내용 · " + plan.model + ")\n\n" + down(plan.text) : "(아직 쓰지 않았습니다. 뷰어의 'AI로 채우기'로 받을 수 있습니다.)", "");
+  out.push("## 이야기 기획", plan ? "(AI가 쓴 내용 · " + plan.model + ")\n\n" + down(plan.text) : "(아직 쓰지 않았습니다. 뷰어의 '기획 쓰기'로 받을 수 있습니다.)", "");
   if(f.episodes){
     out.push("## 화별 내용");
     for(var i = 1, n = 0; i <= f.episodes; i++){ var e = AI[sig() + "|ep" + i]; if(e){ out.push("### " + i + "화", "", down(e.text), ""); n++; } }
@@ -1671,14 +1671,15 @@ $("imDrop").addEventListener("dragleave", function(){ this.classList.remove("ove
 $("imDrop").addEventListener("drop", function(e){ e.preventDefault(); this.classList.remove("over"); imReadFile(e.dataTransfer.files[0]); });
 function renderMake(){
   var f = fmt(S.format), sk = skeleton();
-  $("makeNote").textContent = f.label + (f.note ? " · " + f.note : "") + ". " + sk.note + " 아래는 조합을 틀에 끼운 뼈대이며, 구체적인 사건과 대사는 'AI로 채우기'로 받습니다.";
+  $("makeNote").textContent = f.label + (f.note ? " · " + f.note : "") + ". " + sk.note + " 아래는 조합을 틀에 끼운 뼈대이며, 구체적인 사건과 대사는 '" + f.label + " 기획 쓰기'로 받습니다.";
   var fixed = f.episodes ? '<div class="fixed"><div><b>세계</b>' + esc(sk.world) + '</div><div><b>관계의 출발</b>' + esc(L("start")) + ", " + esc(L("adhesion")) + '</div><div><b>공</b>' + esc(sk.who.top) + " · " + esc(L("top_attitude")) + '</div><div><b>수</b>' + esc(sk.who.bot) + " · " + esc(L("bot_attitude")) + "</div></div>" : "";
   $("skeleton").innerHTML = fixed + "<table><thead><tr>" + sk.head.map(function(x){ return "<th>" + x + "</th>"; }).join("") + "</tr></thead><tbody>"
     + sk.rows.map(function(r){ return "<tr>" + r.map(function(c, i){ return '<td class="' + (i === 0 ? "t" : i === 1 ? "k" : "") + '">' + (i === 1 || /<small>/.test(c) ? c : esc(c)) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>";
   var hit = AI[sig()], box = $("aiOut");
   var src = AI[srcKey()], srcCard = src ? rcard("src", "src", "내가 쓴 이야기", "원작 메모", src) : "";
-  if(hit){ box.hidden = false; box.innerHTML = srcCard + rcard("plan", "plan", "AI가 채운 내용", f.label + " 기획", hit); $("btnAI").textContent = "AI로 다시 쓰기"; }
-  else { box.hidden = !src; box.innerHTML = srcCard; $("btnAI").textContent = "AI로 채우기"; }
+  if(hit){ box.hidden = false; box.innerHTML = srcCard + rcard("plan", "plan", "AI가 채운 내용", f.label + " 기획", hit); $("btnAI").textContent = f.label + " 기획 다시 쓰기"; }
+  else { box.hidden = !src; box.innerHTML = srcCard; $("btnAI").textContent = f.label + " 기획 쓰기"; }
+  $("btnAI").title = "이 조합으로 " + f.label + (f.note ? "(" + f.note + ")" : "") + "의 줄거리와 장면 구성을 AI가 씁니다";
   if(!busy){ $("aiState").textContent = ""; $("aiState").className = "aistate"; }
   renderEps(); renderCast(); renderSync();
 }
@@ -1708,7 +1709,7 @@ function renderModels(){
 function modelName(){ var o = $("aiModel").selectedOptions[0]; return o ? o.textContent.split(" · ")[0] : ""; }
 function syncAI(){
   var cur = CLAUDE_MODELS.filter(function(m){ return m.id === aiModel(); })[0];
-  $("modelHelp").dataset.tip = (cur ? cur.note + ". " : isClaude() ? "" : "Gemini API 키가 있어야 씁니다. ") + "AI로 채우기, 인물 시트, 내 이야기 나누기에 모두 이 모델을 씁니다.";
+  $("modelHelp").dataset.tip = (cur ? cur.note + ". " : isClaude() ? "" : "Gemini API 키가 있어야 씁니다. ") + "기획 쓰기, 인물 시트, 내 이야기 나누기에 모두 이 모델을 씁니다.";
   $("modelHelp").setAttribute("aria-label", $("modelHelp").dataset.tip);
   if($("imModel")) $("imModel").textContent = "나누기에 쓸 모델: " + modelName() + " (왼쪽 바의 'AI 모델'에서 바꿀 수 있습니다)";
   $("btnKey").hidden = isClaude(); if(isClaude()) $("keyBox").hidden = true;
@@ -1883,7 +1884,7 @@ function renderEps(){
   $("epNext").hidden = !todo.length; $("epNext").textContent = todo.length ? todo[0] + "화만 쓰기" : "";
   $("epAll").hidden = todo.length < 2; $("epAll").textContent = "남은 " + todo.length + "화 모두 쓰기";
   $("epNext").disabled = $("epAll").disabled = noPlan || busy;
-  if(noPlan && !busy) epState("먼저 위의 'AI로 채우기'로 시리즈 기획을 받아 주세요");
+  if(noPlan && !busy) epState("먼저 위의 '시리즈 기획 쓰기'로 시리즈 기획을 받아 주세요");
   else if(!busy && /기획을 받아/.test($("epState").textContent)) epState("");
 }
 function epState(msg, err){ $("epState").textContent = msg; $("epState").className = "aistate" + (err ? " err" : ""); }
@@ -1907,7 +1908,7 @@ function writeEp(n){
   if(busyGuard() || needKey()) return Promise.resolve(false);
   ensureWork();
   var f = fmt(S.format), base = sig(), plan = AI[base], bs = basisFor("ep", n);
-  if(!plan){ epState("먼저 'AI로 채우기'로 시리즈 기획을 받아 주세요", true); $("btnAI").scrollIntoView({ behavior:"smooth", block:"center" }); return Promise.resolve(false); }
+  if(!plan){ epState("먼저 '시리즈 기획 쓰기'로 시리즈 기획을 받아 주세요", true); $("btnAI").scrollIntoView({ behavior:"smooth", block:"center" }); return Promise.resolve(false); }
   var prev = AI[base + "|ep" + (n - 1)], t0 = Date.now();
   var prompt = D.episodePrompt.replace(/\{E\}/g, n).replace(/\{N\}/g, f.episodes) + "\n\n[조합]\n" + fullText() + srcBlock() + castBlock() + "\n\n[시리즈 기획]\n" + plan.text + (prev ? "\n\n[바로 앞 화(" + (n - 1) + "화)의 내용]\n" + prev.text : "") + "\n\n답은 한국어 마크다운으로 쓴다. 제목은 ##, 표는 마크다운 표를 쓴다.";
   busy = true; EP = n; renderEps(); var pg = startProg($("epState"), "ep", n + "화를 쓰는 중입니다"); renderEps();
@@ -2073,7 +2074,7 @@ function renderReader(){
   var body = $("rdBody");
   var why = cur.hit && staleOf(RD.kind, cur.id);
   if(cur.hit){ body.innerHTML = (why ? '<div class="rstale"><b>이 글을 쓴 뒤에 바뀐 것이 있습니다</b><ul>' + why.map(function(w){ return "<li><em>" + esc(w.t) + "</em> " + esc(w.d.join(", ")) + "</li>"; }).join("") + '</ul><div class="rsbtn"><button class="btn primary" data-sync="1"' + (busy ? " disabled" : "") + '>새 기준에 맞추기</button><button class="btn" data-ack="1">이대로 두기</button></div></div>' : "") + '<p class="rmeta">' + (cur.hit.revised ? "<b>AI가 고쳐 씀: “" + esc(cur.hit.revised.slice(0, 80)) + "”</b> · " : "") + esc(cur.hit.model) + (cur.hit.edited ? " · 직접 고침" : "") + " · " + num(cur.hit.text.length) + "자" + (cur.hit.at ? " · " + esc(cur.hit.at.slice(0, 16).replace("T", " ")) : "") + '</p>' + md(cur.hit.text); }
-  else body.innerHTML = '<div class="rempty"><b>아직 쓰지 않았습니다.</b><span>' + esc(RD.kind === "cast" ? "이 인물의 시트를 쓰면 여기에 나타납니다." : cur.id === "plan" ? "'AI로 채우기'로 기획을 쓰면 여기에 나타납니다." : "이 화를 쓰면 여기에 나타납니다." + (AI[sig()] ? "" : " 먼저 기획을 써 주세요.")) + '</span><button class="btn primary" data-rwrite="1">' + esc(RD.kind === "cast" ? cur.label + " 시트 쓰기" : cur.id === "plan" ? "기획 쓰기" : cur.label + " 쓰기") + '</button></div>';
+  else body.innerHTML = '<div class="rempty"><b>아직 쓰지 않았습니다.</b><span>' + esc(RD.kind === "cast" ? "이 인물의 시트를 쓰면 여기에 나타납니다." : cur.id === "plan" ? "'기획 쓰기'로 기획을 쓰면 여기에 나타납니다." : "이 화를 쓰면 여기에 나타납니다." + (AI[sig()] ? "" : " 먼저 기획을 써 주세요.")) + '</span><button class="btn primary" data-rwrite="1">' + esc(RD.kind === "cast" ? cur.label + " 시트 쓰기" : cur.id === "plan" ? "기획 쓰기" : cur.label + " 쓰기") + '</button></div>';
   body.scrollTop = 0;
   $("rdCopy").hidden = $("rdEdit").hidden = !cur.hit || busy; $("rdUndo").hidden = !cur.hit || !cur.hit.prev || busy;
   $("rdAsk").hidden = !cur.hit || busy; if(!busy){ $("rdState").textContent = ""; $("rdState").className = "aistate"; } $("rdSave").hidden = $("rdCancel").hidden = true; RD.editing = false; $("rdSeg").classList.remove("locked");
