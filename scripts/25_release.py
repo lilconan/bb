@@ -22,10 +22,10 @@ SNAP.mkdir(exist_ok=True)
 
 
 def current():
-    js = ("global.window={};require('%s/data.js');try{require('%s/options.js')}catch(e){};var D=window.DATA,X=window.EXTRA||{};"
-          "D.slots.forEach(function(s){(X[s.id]||[]).forEach(function(e){if(!s.options.some(function(o){return o.label===e.label}))s.options.push(e)})});"
+    js = ("global.window={};require('%s/data.js');try{require('%s/options.js')}catch(e){};try{require('%s/my-options.js')}catch(e){};var D=window.DATA,X=window.EXTRA||{},M=window.MY||{};"
+          "D.slots.forEach(function(s){(X[s.id]||[]).concat(M[s.id]||[]).forEach(function(e){if(e&&e.label&&!s.options.some(function(o){return o.label===e.label}))s.options.push(e)})});"
           "process.stdout.write(JSON.stringify({groups:D.groups,slots:D.slots.map(function(s){return {id:s.id,name:s.name,group:s.group,options:s.options.map(function(o){return o.label})}}),"
-          "presets:(D.presets||[]).map(function(p){return p.title})}))") % (V, V)
+          "presets:(D.presets||[]).map(function(p){return p.title})}))") % (V, V, V)
     return json.loads(subprocess.check_output(["node", "-e", js]).decode("utf-8"))
 
 

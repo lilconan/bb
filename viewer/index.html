@@ -416,6 +416,7 @@ html.noscroll{overflow:hidden}
 
 <script src="data.js"></script>
 <script src="options.js"></script>
+<script src="my-options.js"></script>
 <script src="versions.js"></script>
 <script src="characters.js"></script>
 <script>
@@ -432,6 +433,21 @@ var SLOT = {}; D.slots.forEach(function(s){ SLOT[s.id] = s; s.byId = {}; s.optio
       var same = s.options.filter(function(o){ return o.label === e.label; })[0];
       if(same){ same.count = e.count; same.src = e.src; return; }
       s.options.push(e); s.byId[e.id] = e;
+    });
+  });
+})();
+// 내 선택지(my-options.js): 사용자가 준 자료에서 옮긴 것. 수집 자료와 구분하여 "내 것"으로 표시한다. 이름이 같은 선택지가 이미 있으면 표시만 붙인다.
+(function(){
+  var M = window.MY || {};
+  function hash(s){ var h = 5381; for(var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36); }
+  D.slots.forEach(function(s){
+    (M[s.id] || []).forEach(function(e){
+      var label = String((e && e.label) || "").trim(); if(!label) return;
+      var same = s.options.filter(function(o){ return o.label === label; })[0];
+      if(same){ same.mine = true; if(e.from) same.from = e.from; return; }
+      var o = { id: "m" + hash(s.id + "|" + label), label: label, mine: true };
+      ["desc", "from", "era", "like", "rare", "short"].forEach(function(k){ if(e[k] !== undefined) o[k] = e[k]; });
+      s.options.push(o); s.byId[o.id] = o;
     });
   });
 })();
@@ -578,6 +594,7 @@ function roll(only){
   var fresh = !D.slots.some(function(s){ return S.pick[s.id]; });
   if(!only && !fresh && !lockStat().free){ toast("모든 칸이 잠겨 있어 바뀐 것이 없습니다"); return; }
   applyPick(drawPick(only), !!only || fresh);
+  if(fresh){ CHANGED = {}; render(); }   // 처음 여는 화면에는 '바뀜' 표시를 붙이지 않는다
 }
 var CHANGED = {};
 function lockStat(){ var a = D.slots.filter(active), l = a.filter(function(s){ return S.lock[s.id]; }).length; return { all: a.length, locked: l, free: a.length - l }; }
@@ -660,7 +677,7 @@ function render(){
   $("grid").innerHTML = D.groups.map(function(g){
     var rows = D.slots.filter(function(s){ return s.group === g.id; }).map(function(s){
       var o = s.byId[S.pick[s.id]] || {label:"—"}, on = active(s), lk = !!S.lock[s.id];
-      var badge = (o.rare && on ? ' <span class="flag rare">드묾</span>' : "") + (on && o.id && reason(s,o,S.pick) ? ' <span class="flag clash">안 어울림</span>' : "") + (on && CHANGED[s.id] ? ' <span class="flag new">바뀜</span>' : "");
+      var badge = (o.rare && on ? ' <span class="flag rare">드묾</span>' : "") + (on && o.id && reason(s,o,S.pick) ? ' <span class="flag clash">안 어울림</span>' : "") + (on && (o.custom || o.mine) ? ' <span class="flag mine">내 것</span>' : "") + (on && CHANGED[s.id] ? ' <span class="flag new">바뀜</span>' : "");
       return '<div class="row'+(lk?" locked":"")+(on?"":" off")+(CHANGED[s.id]&&on?" changed":"")+'">'
         + '<button class="main" data-act="pick" data-slot="'+s.id+'"><span class="name">'+esc(s.name)+'</span>'
         + '<span class="val'+(on && !o.id ? " none" : "")+'">'+(on ? (o.id ? esc(o.label)+badge : "비어 있음") : "쓰지 않음")+'</span>'+(on && o.desc ? '<span class="desc">'+esc(o.desc)+'</span>' : "")+(on && o.count ? '<span class="ev">'+esc(evid(o))+'</span>' : "")+'</button>'
@@ -1179,7 +1196,7 @@ function openDrawer(id){
   var sorted = s.options.slice().sort(function(a, b){ return rank(a) - rank(b) || (b.count || 0) - (a.count || 0); });
   $("dList").innerHTML = sorted.map(function(o){
     var why = reason(s, o, S.pick), cur = S.pick[id] === o.id;
-    var btn = '<button class="opt'+(cur?" cur":"")+(why?" dim":"")+'" data-opt="'+o.id+'">'+esc(o.label)+(o.rare?' <span class="flag rare">드묾</span>':"")+(why?' <span class="flag clash">안 어울림</span>':"")+(o.custom?' <span class="flag mine">직접 입력</span>':"")+(o.preset?' <span class="flag mine">'+esc(o.preset)+'</span>':"")+(o.count?'<span class="ev">'+esc(evid(o))+'</span>':"")
+    var btn = '<button class="opt'+(cur?" cur":"")+(why?" dim":"")+'" data-opt="'+o.id+'">'+esc(o.label)+(o.rare?' <span class="flag rare">드묾</span>':"")+(why?' <span class="flag clash">안 어울림</span>':"")+((o.custom || o.mine)?' <span class="flag mine" title="'+esc(o.custom ? "뷰어에서 직접 입력한 선택지" : "내가 준 자료에서 옮긴 선택지" + (o.from ? " · " + o.from : ""))+'">내 것</span>':"")+(o.preset?' <span class="flag mine">'+esc(o.preset)+'</span>':"")+(o.count?'<span class="ev">'+esc(evid(o))+'</span>':"")
       + ((o.desc || why) ? '<small>'+esc(o.desc||"")+(o.desc && why ? " · " : "")+esc(why)+'</small>' : "")+'</button>';
     return o.custom ? '<div class="orow">'+btn+'<button class="ic" title="이 선택지 지우기" data-del="'+o.id+'">'+IC.x+'</button></div>' : btn;
   }).join("");
