@@ -338,6 +338,21 @@ html.noscroll{overflow:hidden}
 .rdedit{display:block;width:100%;height:calc(100% - 40px);min-height:360px;resize:none;border:0;border-radius:14px;box-shadow:inset 0 0 0 1px var(--line);padding:16px 18px;font:14.5px/1.7 ui-monospace,SFMono-Regular,Menlo,"Apple SD Gothic Neo",monospace;color:var(--ink);background:var(--gray-bg-2);outline:none}
 .rdedit:focus{box-shadow:inset 0 0 0 2px var(--green);background:#fff}
 .rdseg.locked{opacity:.45;pointer-events:none}
+.origin.work{background:var(--green-bg);color:var(--green);font-weight:600}
+.tag.work{background:var(--green-bg)!important;color:var(--green)!important}
+.castbtns button .st.warn,.st.warn{background:var(--amber-bg);color:var(--amber)}
+.castbtns button.has:has(.st.warn){box-shadow:inset 0 0 0 1.5px #F3D28B}
+.rcard.stale{box-shadow:inset 0 0 0 1.5px #F3D28B}
+.rcard .rk .st{display:inline-block;margin-left:6px;font-size:11px;padding:1px 7px;border-radius:8px}
+.rdseg button.stale i{background:var(--amber)}
+.rstale{margin:0 0 18px;padding:14px 16px;border-radius:16px;background:var(--amber-bg);font-size:14px;line-height:1.6}
+.rstale b{display:block;color:var(--amber);margin-bottom:4px}
+.rstale ul{margin:0 0 10px;padding-left:18px} .rstale em{font-style:normal;font-weight:600}
+.rsbtn{display:flex;gap:8px}
+.syncbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 0;padding:12px 16px;border-radius:16px;background:var(--amber-bg);font-size:13.5px;color:var(--text-2)}
+.syncbar b{color:var(--amber);font-weight:700}
+.wcfree{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:13.5px;color:var(--text-2)}
+.mscrim.top{z-index:70}.modal.top{z-index:71}
 [hidden]{display:none!important}
 .rdtop2{display:flex;gap:6px;margin:14px 0 0;overflow-x:auto;scrollbar-width:none}
 .rdtop2::-webkit-scrollbar{display:none}
@@ -410,6 +425,7 @@ html.noscroll{overflow:hidden}
           <h2>이 조합으로 만들기</h2>
           <div class="tabs" id="segFormat"></div>
         </div>
+        <div class="syncbar" id="syncBar" hidden><b id="syncCount"></b><span>쓴 뒤에 설정이나 앞의 글이 바뀌었습니다. 카드에 '기준이 바뀜'이 붙은 글을 열어 하나씩 맞추거나, 한꺼번에 맞출 수 있습니다.</span><div class="spacer"></div><button class="btn" id="syncAll">차례로 모두 맞추기</button><button class="btn stop" id="syncStop" hidden>중단</button><span class="aistate" id="syncState"></span></div>
         <p class="makenote" id="makeNote"></p>
         <div class="skel" id="skeleton"></div>
         <div class="airow">
@@ -466,7 +482,7 @@ html.noscroll{overflow:hidden}
 <div class="modal reader" id="rd" role="dialog" aria-modal="true" aria-labelledby="rdTitle" hidden>
   <header class="rdhead">
     <div class="rdtop"><div><span class="rdk" id="rdKicker"></span><h3 id="rdTitle"></h3></div><div class="spacer"></div>
-      <button class="btn" id="rdEdit"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>직접 고치기</button><button class="btn primary" id="rdSave" hidden>저장</button><button class="btn" id="rdCancel" hidden>취소</button><button class="btn" id="rdUndo" hidden title="AI가 고치기 전의 글로 되돌립니다">되돌리기</button><button class="btn" id="rdRewrite">AI로 다시 쓰기</button><button class="btn" id="rdCopy"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2.5"/><path d="M5 15V7a2 2 0 0 1 2-2h8"/></svg>글로 복사</button>
+      <button class="btn" id="rdEdit"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>직접 고치기</button><button class="btn primary" id="rdSave" hidden>저장</button><button class="btn" id="rdCancel" hidden>취소</button><button class="btn" id="rdUndo" hidden title="AI가 고치기 전의 글로 되돌립니다">되돌리기</button><button class="btn" id="rdCopy"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2.5"/><path d="M5 15V7a2 2 0 0 1 2-2h8"/></svg>글로 복사</button>
       <button class="ic" id="rdClose" title="닫기 (Esc)" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="rdtop2" id="rdTop" role="tablist" aria-label="형식과 인물"></div>
     <div class="rdseg" id="rdSeg" role="tablist"></div>
@@ -478,6 +494,21 @@ html.noscroll{overflow:hidden}
     <span class="aistate" id="rdState"></span><button class="btn stop" id="rdStop" hidden>중단</button>
     <button class="btn round" id="rdNext" title="다음 (→)" aria-label="다음"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
   </footer>
+</div>
+<div class="mscrim" id="wcScrim" hidden></div>
+<div class="modal" id="wc" role="dialog" aria-modal="true" aria-labelledby="wcTitle" hidden>
+  <h3 id="wcTitle">이 조합은 작품으로 쓰는 중입니다</h3>
+  <p class="mdesc">이 조합으로 기획, 화별 내용, 인물 시트를 써 두었습니다. 바꾼 칸을 어떻게 할까요?</p>
+  <div class="cflist" id="wcList"></div>
+  <label class="wcfree"><input type="checkbox" id="wcFree"> 이 작품에서는 다시 묻지 않기</label>
+  <div class="cfbtns"><button class="btn" id="wcCancel">취소</button><div class="spacer"></div><button class="btn" id="wcNew" title="지금 작품은 저장한 조합에 넣어 두고, 바꾼 조합으로 새로 시작합니다">새 조합으로 시작하기</button><button class="btn primary" id="wcKeep" title="써 둔 글은 그대로 두고 설정만 바꿉니다. 영향을 받는 글에 '기준이 바뀜'이 표시됩니다">이 작품의 설정을 바꾸기</button></div>
+</div>
+<div class="mscrim top" id="spScrim" hidden></div>
+<div class="modal top" id="sp" role="dialog" aria-modal="true" aria-labelledby="spTitle" hidden>
+  <h3 id="spTitle">설정 칸도 바꿀까요?</h3>
+  <p class="mdesc">요청에 설정을 바꾸는 내용이 있어서, AI가 글과 함께 아래 칸을 바꾸자고 제안했습니다. 설정 칸까지 바꾸면 이 설정을 기준으로 쓴 다른 글(인물 시트, 다른 화 등)에 '기준이 바뀜'이 표시됩니다.</p>
+  <div class="cflist" id="spList"></div>
+  <div class="cfbtns"><div class="spacer"></div><button class="btn" id="spSkip">글만 고치기</button><button class="btn primary" id="spApply">설정 칸도 바꾸기</button></div>
 </div>
 <div class="mscrim" id="cfScrim" hidden></div>
 <div class="modal" id="cf" role="dialog" aria-modal="true" aria-labelledby="cfTitle" hidden>
@@ -543,13 +574,13 @@ var KEY = "bl-viewer-state-v1";
 var UK = KEY + "-updated", CK = KEY + "-conflict", HAD_LOCAL = false, UPD0 = "", STORE = false, storeT = 0, BASE = "", storeRetry = 0;
 var CONFLICT = false, STORE_LOST = false, pushing = false, pushAgain = false, LOCAL0 = "", LOCAL_AI0 = "";
 try{ UPD0 = localStorage.getItem(UK) || ""; LOCAL0 = localStorage.getItem(KEY) || ""; LOCAL_AI0 = localStorage.getItem(KEY + "-ai") || ""; HAD_LOCAL = !!LOCAL0; CONFLICT = !!localStorage.getItem(CK); }catch(e){}
-var S = { pick:{}, lock:{}, on:{}, strict:1, wild:1, saved:[], format:"single", custom:{}, origin:"", blank:false };
+var S = { pick:{}, lock:{}, on:{}, strict:1, wild:1, saved:[], format:"single", custom:{}, origin:"", blank:false, work:null };
 var FORMATS = D.formats || [{ id:"single", label:"단편", prompt:D.prompt }];
 function fmt(id){ for(var i=0;i<FORMATS.length;i++){ if(FORMATS[i].id === id) return FORMATS[i]; } return FORMATS[0]; }
 function promptFor(id){ var f = fmt(id); if(f.prompt) return f.prompt; if(f.episodes && D.seriesPrompt) return D.seriesPrompt.replace(/\{N\}/g, f.episodes); return D.prompt || ""; }
 var HIST = [], HI = -1;
 D.slots.forEach(function(s){ if(s.optional) S.on[s.id] = !!s.on; });
-try{ var raw = JSON.parse(localStorage.getItem(KEY) || "null"); if(raw){ ["lock","on","strict","wild","saved","format","custom","origin","blank"].forEach(function(k){ if(raw[k] !== undefined) S[k] = raw[k]; }); if(raw.pick) S.pick = raw.pick; } }catch(e){}
+try{ var raw = JSON.parse(localStorage.getItem(KEY) || "null"); if(raw){ ["lock","on","strict","wild","saved","format","custom","origin","blank","work"].forEach(function(k){ if(raw[k] !== undefined) S[k] = raw[k]; }); if(raw.pick) S.pick = raw.pick; } }catch(e){}
 // 새로 생긴 켜고 끄는 칸은 기본값을 따른다(주변 인물은 시리즈 형식일 때 켠다)
 D.slots.forEach(function(s){ if(s.optional && S.on[s.id] === undefined) S.on[s.id] = s.group === "side" ? !!fmt(S.format).episodes : !!s.on; });
 // 칸 구성이 바뀌었을 때 남아 있는 예전 칸의 값은 버린다
@@ -619,7 +650,8 @@ function initStore(){
       var differs = true;
       try{ var l0 = JSON.parse(LOCAL0), key = function(x){ return JSON.stringify([x.pick || {}, x.saved || [], x.custom || {}, x.lock || {}]); }; differs = key(l0) !== key(d.state); }catch(e){}
       if(HAD_LOCAL && differs) saveFile("백업", "브라우저 사본 " + fileStamp(), '{"state":' + LOCAL0 + ',"ai":' + (LOCAL_AI0 || "{}") + '}').catch(function(){});
-      ["pick","lock","on","strict","wild","saved","format","custom","origin","blank"].forEach(function(k){ if(d.state[k] !== undefined) S[k] = d.state[k]; });
+      ["pick","lock","on","strict","wild","saved","format","custom","origin","blank","work"].forEach(function(k){ if(d.state[k] !== undefined) S[k] = d.state[k]; });
+      LASTPICK = null;
       AI = d.ai || {}; mergeCustom(); CHANGED = {};
       try{ localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(KEY + "-ai", JSON.stringify(AI)); localStorage.setItem(UK, d.updated || ""); }catch(e){}
       HIST = []; HI = -1; HIST.push(JSON.stringify(S.pick)); HI = 0; render();
@@ -765,7 +797,7 @@ function render(){
   var rares = [], clashes = [];
   D.slots.forEach(function(s){ if(!active(s)) return; var o = s.byId[S.pick[s.id]]; if(!o) return; if(o.rare) rares.push(s.name); if(reason(s,o,S.pick)) clashes.push(s.name); });
   var pr = (D.presets || []).filter(function(p){ return p.id === S.origin; })[0];
-  $("origin").innerHTML = pr ? '<span class="origin">출발점: ' + esc(pr.title) + '</span>' : "";
+  $("origin").innerHTML = (S.work ? '<span class="origin work" title="AI로 쓴 글이 이 작품에 묶여 있습니다. 설정 칸을 바꾸면 어떻게 할지 묻습니다">작품</span> ' : "") + (pr ? '<span class="origin">출발점: ' + esc(pr.title) + '</span>' : "");
   $("flags").innerHTML = (rares.length ? '<span class="flag rare">뻔하지 않은 설정: '+esc(rares.join(", "))+'</span> ' : "") + (clashes.length ? '<span class="flag clash">안 어울림: '+esc(clashes.join(", "))+'</span>' : "");
   $("grid").innerHTML = D.groups.map(function(g){
     var rows = D.slots.filter(function(s){ return s.group === g.id; }).map(function(s){
@@ -796,10 +828,11 @@ function render(){
   renderFormats();
   renderMake();
   renderSaved();
+  checkWorkChange();
 }
 function renderFormats(){
   // 지금 조합으로 AI가 기획을 써 둔 형식에는 점을 찍고, 시리즈는 다 쓴 화의 수를 함께 적는다.
-  var tail = "|" + JSON.stringify(S.pick) + "|" + JSON.stringify(S.on);
+  var tail = "|" + docBase();
   $("segFormat").innerHTML = FORMATS.map(function(f){
     var has = !!AI[f.id + tail], n = 0; for(var k = 1; k <= (f.episodes || 0); k++) if(AI[f.id + tail + "|ep" + k]) n++;
     var tip = has ? "AI로 기획을 써 두었습니다" + (f.episodes ? " · " + n + "/" + f.episodes + "화" : "") : "아직 AI로 쓰지 않았습니다";
@@ -810,7 +843,7 @@ function seg(id, v){ [].forEach.call($(id).children, function(b){ b.setAttribute
 function renderSaved(){
   $("savedCount").textContent = S.saved.length ? S.saved.length : "";
   $("savedList").innerHTML = S.saved.length ? S.saved.map(function(it, i){
-    return '<div class="sitem"><div><div class="txt" data-act="load" data-i="'+i+'">'+(it.format ? '<span class="tag">'+esc(fmt(it.format).label)+'</span>' : "")+esc(logline(it.pick,true))+'</div>'
+    return '<div class="sitem"><div><div class="txt" data-act="load" data-i="'+i+'">'+(it.work ? '<span class="tag work">작품</span>' : "")+(it.format ? '<span class="tag">'+esc(fmt(it.format).label)+'</span>' : "")+esc(logline(it.pick,true))+'</div>'
       + '<input data-i="'+i+'" placeholder="메모" value="'+esc(it.memo||"")+'"></div>'
       + '<span class="tools"><button class="ic" title="글로 복사" data-act="copy" data-i="'+i+'"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15V6a1 1 0 0 1 1-1h9"/></svg></button>'
       + '<button class="ic" title="삭제" data-act="del" data-i="'+i+'">'+IC.x+'</button></span></div>';
@@ -1005,7 +1038,6 @@ function exportMD(){
   return out.join("\n");
 }
 function handoff(kind){ return kind === "B" ? handB() : kind === "C" ? handC() : handA(); }
-function sig(){ return S.format + "|" + JSON.stringify(S.pick) + "|" + JSON.stringify(S.on); }
 var AI = {}; try{ AI = JSON.parse(localStorage.getItem(KEY + "-ai") || "{}"); }catch(e){}
 function md(t){
   var out = [], lines = esc(t).split("\n"), i = 0, list = null;
@@ -1028,6 +1060,192 @@ function md(t){
   }
   close(); return out.join("");
 }
+/* ---------- 작품: AI로 무언가를 쓰기 시작하면 그 조합을 작품으로 고정한다 ----------
+   작품이 있으면 AI가 쓴 글은 작품 id 에 묶인다(설정 칸을 바꿔도 글이 사라지지 않는다).
+   글마다 쓸 때의 기준(basis)을 기록하고, 기준이 바뀌면 '기준이 바뀜'으로 표시한다.
+   기준 순서: 설정 칸 → 인물 시트 → 기획 → 1화 → 2화 … */
+function docBase(){ return S.work ? "w:" + S.work.id : JSON.stringify(S.pick) + "|" + JSON.stringify(S.on); }
+function sig(){ return S.format + "|" + docBase(); }
+function castKey(id){ return "ch|" + docBase() + "|" + id; }
+function hs(s){ var h = 5381; s = String(s); for(var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36); }
+function coreOn(){ var o = {}; for(var k in S.on) if(SLOT[k] && SLOT[k].group !== "side") o[k] = S.on[k]; return o; }
+function castHashes(){ var m = {}; castList().forEach(function(c){ var x = AI[castKey(c.id)]; if(x) m[c.id] = hs(x.text); }); return m; }
+function basisFor(kind, id){
+  var b = { s: hs(JSON.stringify([S.pick, coreOn()])), pk: JSON.parse(JSON.stringify(S.pick)) };
+  if(kind !== "cast") b.c = castHashes();
+  if(kind === "ep"){ var p = AI[sig()], e = AI[sig() + "|ep" + (id - 1)]; b.p = p ? hs(p.text) : ""; b.e = e ? hs(e.text) : ""; }
+  return b;
+}
+function docKey(kind, id){ return kind === "cast" ? castKey(id) : id === "plan" || kind === "plan" ? sig() : sig() + "|ep" + id; }
+function staleOf(kind, id){
+  if(id === "plan") kind = "plan";
+  var x = AI[docKey(kind, id)]; if(!x || !x.basis) return null;
+  var cur = basisFor(kind, kind === "ep" ? +id : id), why = [];
+  if(x.basis.s !== cur.s){
+    var d = D.slots.filter(function(s){ return (x.basis.pk || {})[s.id] !== S.pick[s.id]; }).map(function(s){
+      var a = s.byId[(x.basis.pk || {})[s.id]], b = s.byId[S.pick[s.id]]; return s.name + ": " + (a ? a.label : "없음") + " → " + (b ? b.label : "없음");
+    });
+    why.push({ t: "설정", d: d.length ? d : ["켜고 끄는 칸이 바뀌었습니다"] });
+  }
+  if(kind !== "cast"){
+    var oc = x.basis.c || {}, nc = cur.c, names = castList().filter(function(c){ return oc[c.id] !== nc[c.id]; }).map(function(c){ return c.name + (oc[c.id] ? (nc[c.id] ? " 시트가 고쳐짐" : " 시트가 없어짐") : " 시트가 새로 생김"); });
+    if(names.length) why.push({ t: "인물 시트", d: names });
+  }
+  if(kind === "ep" && id !== "plan"){
+    if(x.basis.p !== cur.p) why.push({ t: "기획", d: ["기획이 고쳐졌습니다"] });
+    if(+id > 1 && x.basis.e !== cur.e) why.push({ t: (id - 1) + "화", d: [(id - 1) + "화가 고쳐졌습니다"] });
+  }
+  return why.length ? why : null;
+}
+function staleText(why){ return why.map(function(w){ return "- " + w.t + ": " + w.d.join(", "); }).join("\n"); }
+function setBasis(kind, id){ if(id === "plan") kind = "plan"; var k = docKey(kind, id); if(AI[k]){ AI[k].basis = basisFor(kind, kind === "ep" ? +id : id); } }
+// 작품을 만든다. 지금 조합에 묶여 있던 글은 작품으로 옮긴다.
+function ensureWork(){
+  if(S.work) return;
+  var old = docBase(), id = Date.now().toString(36);
+  S.work = { id: id, at: new Date().toISOString(), title: logline(S.pick, true) };
+  var nb = docBase();
+  Object.keys(AI).forEach(function(k){
+    var hit = k.indexOf("|" + old) >= 0 && (k.indexOf("ch|" + old) === 0 || FORMATS.some(function(f){ return k.indexOf(f.id + "|" + old) === 0; }));
+    if(hit){ AI[k.split(old).join(nb)] = AI[k]; delete AI[k]; }
+  });
+  // 기준이 없는 예전 글은 지금을 기준으로 삼는다.
+  castList().forEach(function(c){ if(AI[castKey(c.id)] && !AI[castKey(c.id)].basis) setBasis("cast", c.id); });
+  FORMATS.forEach(function(f){
+    var keep = S.format; S.format = f.id;
+    if(AI[sig()] && !AI[sig()].basis) setBasis("plan", "plan");
+    for(var n = 1; n <= (f.episodes || 0); n++) if(AI[sig() + "|ep" + n] && !AI[sig() + "|ep" + n].basis) setBasis("ep", n);
+    S.format = keep;
+  });
+  LASTWORK = id; LASTPICK = JSON.stringify(S.pick);
+  saveAI(); persist(); renderSaved();
+}
+// 작품을 '저장한 조합'에 넣어 둔다(이미 있으면 갱신한다).
+function stashWork(){
+  if(!S.work) return;
+  var it = { at: new Date().toISOString(), pick: JSON.parse(JSON.stringify(S.pick)), on: JSON.parse(JSON.stringify(S.on)), format: S.format, memo: "", work: JSON.parse(JSON.stringify(S.work)) };
+  var i = S.saved.map(function(x){ return x.work && x.work.id; }).indexOf(S.work.id);
+  if(i >= 0){ it.memo = S.saved[i].memo || ""; S.saved[i] = it; } else S.saved.unshift(it);
+  persist(); renderSaved();
+}
+/* 작품이 있는 상태에서 설정 칸이 바뀌면 어떻게 할지 묻는다. */
+var LASTPICK = null, LASTWORK = null, WC = null;
+function checkWorkChange(){
+  var pj = JSON.stringify(S.pick), wid = S.work ? S.work.id : null;
+  if(WC) return;
+  if(S.work && LASTPICK !== null && LASTWORK === wid && pj !== LASTPICK && !S.work.free){ WC = { prev: LASTPICK }; showWorkChange(JSON.parse(LASTPICK)); return; }
+  LASTPICK = pj; LASTWORK = wid;
+}
+function showWorkChange(prev){
+  var ch = D.slots.filter(function(s){ return prev[s.id] !== S.pick[s.id]; });
+  $("wcList").innerHTML = ch.map(function(s){ var a = s.byId[prev[s.id]], b = s.byId[S.pick[s.id]]; return '<div class="cfrow"><div class="n">' + esc(s.name) + '</div><div class="v"><s>' + esc(a ? a.label : "없음") + '</s><i>→</i><b>' + esc(b ? b.label : "비어 있음") + '</b></div></div>'; }).join("");
+  $("wcFree").checked = false;
+  $("wc").hidden = false; $("wcScrim").hidden = false; lockScroll(true); $("wcKeep").focus();
+}
+function closeWorkChange(){ $("wc").hidden = true; $("wcScrim").hidden = true; lockScroll(false); }
+$("wcKeep").onclick = function(){
+  if($("wcFree").checked) S.work.free = true;
+  WC = null; closeWorkChange(); LASTPICK = JSON.stringify(S.pick); persist(); render();
+  toast("작품의 설정을 바꾸었습니다. 영향을 받는 글에 '기준이 바뀜'이 표시됩니다");
+};
+$("wcNew").onclick = function(){
+  var keepPick = S.pick, title = S.work.title; S.pick = JSON.parse(WC.prev); stashWork(); S.pick = keepPick;
+  S.work = null; WC = null; closeWorkChange(); LASTPICK = JSON.stringify(S.pick); LASTWORK = null; persist(); render();
+  toast("새 조합으로 시작합니다. 지금까지의 작품은 왼쪽 '저장한 조합'에 넣어 두었습니다");
+};
+$("wcCancel").onclick = function(){
+  S.pick = JSON.parse(WC.prev); WC = null; closeWorkChange(); pushHist(); CHANGED = {}; render();
+};
+$("wcScrim").onclick = function(){ $("wcCancel").onclick(); };
+$("wc").addEventListener("keydown", function(e){ if(e.key === "Escape"){ e.stopPropagation(); $("wcCancel").onclick(); } });
+/* 기준이 바뀐 글을 새 기준에 맞춘다. 순서는 인물 시트 → 기획 → 1화 → 2화 … */
+function staleList(){
+  var out = [];
+  castList().forEach(function(c){ if(staleOf("cast", c.id)) out.push({ kind: "cast", id: c.id }); });
+  if(staleOf("plan", "plan")) out.push({ kind: "ep", id: "plan" });
+  for(var n = 1; n <= (fmt(S.format).episodes || 0); n++) if(staleOf("ep", n)) out.push({ kind: "ep", id: String(n) });
+  return out;
+}
+function syncInstruction(kind, id){
+  var why = staleOf(kind, id); if(!why) return "";
+  return "이 글을 쓴 뒤에 아래가 바뀌었다. 바뀐 내용에 맞춰 이 글을 고친다. 바뀐 점과 관계없는 부분은 그대로 둔다.\n" + staleText(why);
+}
+function syncAll(){
+  var list = staleList(); if(!list.length) return; CHAIN_STOP = false; var wid = S.work && S.work.id;
+  (function next(){
+    if(CHAIN_STOP){ syncState("중단했습니다", true); renderSync(); return; }
+    if((S.work && S.work.id) !== wid){ syncState("작품이 바뀌어서 멈췄습니다", true); return; }
+    var x = staleList()[0]; if(!x){ syncState("모두 맞추었습니다"); renderSync(); return; }
+    reviseCore(x.kind, x.id, syncInstruction(x.kind, x.id), $("syncState"), true).then(function(ok){ if(ok) next(); else renderSync(); });
+  })();
+}
+function syncState(msg, err){ $("syncState").textContent = msg; $("syncState").className = "aistate" + (err ? " err" : ""); }
+function renderSync(){
+  var n = S.work ? staleList().length : 0;
+  $("syncBar").hidden = !n && !busy; $("syncCount").textContent = n ? "기준이 바뀐 글 " + n + "개" : "";
+  $("syncAll").hidden = !n || busy;
+}
+$("syncAll").onclick = syncAll; $("syncStop").onclick = stopAI;
+/* AI에게 글을 고쳐 쓰게 한다. 요청이 설정 칸을 바꾸는 내용이면, 바꿀 칸을 함께 받아 확인한 뒤에 설정에도 반영한다. */
+function reviseCore(kind, id, instruction, stateEl, quiet){
+  if(busy || needKey()) return Promise.resolve(false);
+  ensureWork();
+  var key = docKey(kind, id), hit = AI[key]; if(!hit) return Promise.resolve(false);
+  var label = (rdItems(kind).filter(function(x){ return x.id === String(id); })[0] || {}).label || "";
+  var ctx = [];
+  if(kind !== "cast" && id !== "plan" && AI[sig()]) ctx.push("[참고: 기획]\n" + AI[sig()].text.slice(0, 6000));
+  if(kind !== "cast" && id !== "plan" && +id > 1 && AI[sig() + "|ep" + (id - 1)]) ctx.push("[참고: 바로 앞 화]\n" + AI[sig() + "|ep" + (id - 1)].text.slice(0, 5000));
+  var cb = castBlock(); if(kind !== "cast" && cb) ctx.push(cb.trim());
+  var slots = D.slots.filter(active).map(function(s){ var o = s.byId[S.pick[s.id]]; return "- " + s.id + " (" + s.name + "): " + (o ? o.label : "없음"); }).join("\n");
+  var prompt = ["아래는 유튜브 BL 숏드라마 작업에서 쓴 글이다. 사용자의 요청에 맞춰 이 글을 고쳐 다시 써 줘.", "",
+    "[사용자의 요청]", instruction, "", "[조합]", fullText()].concat(ctx.length ? ["", ctx.join("\n\n")] : [], ["",
+    "[고칠 글: " + label + "]", hit.text, "",
+    "[설정 칸 목록] 칸 id (칸 이름): 지금 값", slots, "",
+    "규칙", "- 요청과 관계없는 부분은 되도록 그대로 둔다.", "- 원래 글의 구성과 제목 체계를 유지한다.", "- 등장인물은 모두 성인이다. 성적인 묘사는 넣지 않는다.",
+    "- 고친 글 전체만 한국어 마크다운으로 내놓는다. 무엇을 고쳤는지 설명하거나 머리말을 붙이지 않는다.",
+    "- 요청이 설정 칸 목록의 값(인물의 성격·태도·직업, 세계관, 관계, 장애물 등)을 바꾸는 내용이라면, 글 맨 끝에 다음 한 줄을 덧붙인다. 바꿀 칸이 없으면 덧붙이지 않는다.",
+    '  @@설정변경@@ [{"id":"칸 id","값":"새 값(짧은 한 구절)"}]']).join("\n");
+  var t0 = Date.now(); busy = true; if(RD) renderReader(); renderSync();
+  var pg = startProg(stateEl, "revise", label + "을(를) 고쳐 쓰는 중입니다");
+  return callAI(prompt).then(function(v){
+    pg.done(true); busy = false;
+    var text = v.text, props = [], at = text.lastIndexOf("@@설정변경@@");
+    if(at >= 0){
+      try{ props = JSON.parse(text.slice(at + 8).trim().replace(/^```(json)?|```$/g, "").trim()); }catch(e){ props = []; }
+      text = text.slice(0, at).replace(/\s+$/, "");
+      props = (Array.isArray(props) ? props : []).filter(function(p){ var s = p && SLOT[p.id], o = s && s.byId[S.pick[p.id]]; return s && p["값"] && String(p["값"]).trim() && (!o || o.label !== String(p["값"]).trim()); });
+    }
+    var n = {}; for(var x in hit) if(x !== "prev") n[x] = hit[x];
+    n.prev = { text: hit.text, model: hit.model, at: hit.at, edited: hit.edited, revised: hit.revised, basis: hit.basis };
+    n.text = text; n.model = v.model; n.at = v.at; n.revised = instruction.split("\n")[0].slice(0, 120); delete n.edited;
+    AI[key] = n; setBasis(kind, id); saveAI();
+    if(RD){ $("rdAskIn").value = ""; renderReader(); $("rdState").textContent = Math.round((Date.now() - t0) / 1000) + "초 만에 고쳐 썼습니다" + (v.usage ? " · " + usageText(v.usage) : ""); }
+    else stateEl.textContent = label + "을(를) 맞추었습니다";
+    renderMake(); renderFormats();
+    if(props.length && !quiet) proposeSlots(props, kind, id);
+    return true;
+  }).catch(function(err){ pg.done(false); busy = false; renderSync(); if(RD) renderReader(); stateEl.textContent = String(err.message || err); stateEl.className = "aistate err"; return false; });
+}
+function proposeSlots(props, kind, id){
+  PROPS = { list: props, kind: kind, id: id };
+  $("spList").innerHTML = props.map(function(p){ var s = SLOT[p.id], o = s.byId[S.pick[p.id]]; return '<div class="cfrow"><div class="n">' + esc(s.name) + '</div><div class="v"><s>' + esc(o ? o.label : "없음") + '</s><i>→</i><b>' + esc(String(p["값"]).trim()) + '</b></div></div>'; }).join("");
+  $("sp").hidden = false; $("spScrim").hidden = false; lockScroll(true); $("spApply").focus();
+}
+var PROPS = null;
+function closeProps(){ $("sp").hidden = true; $("spScrim").hidden = true; if(!RD) lockScroll(false); PROPS = null; }
+$("spApply").onclick = function(){
+  var P = PROPS; if(!P) return;
+  P.list.forEach(function(p){
+    var s = SLOT[p.id], label = String(p["값"]).trim(), same = s.options.filter(function(o){ return o.label === label; })[0], oid;
+    if(same) oid = same.id; else { oid = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); (S.custom[p.id] = S.custom[p.id] || []).push({ id: oid, label: label }); mergeCustom(); }
+    S.pick[p.id] = oid; S.lock[p.id] = true; if(s.optional) S.on[p.id] = true;
+  });
+  LASTPICK = JSON.stringify(S.pick);   // 작품 안에서 바꾼 것이므로 다시 묻지 않는다
+  setBasis(P.kind, P.id); saveAI(); closeProps(); pushHist(); render(); if(RD) renderReader();
+  toast("설정 칸을 바꾸었습니다. 영향을 받는 다른 글에는 '기준이 바뀜'이 표시됩니다");
+};
+$("spSkip").onclick = function(){ closeProps(); toast("글만 고쳤습니다. 설정 칸은 그대로입니다"); };
+$("spScrim").onclick = function(){ $("spSkip").onclick(); };
 function renderMake(){
   var f = fmt(S.format), sk = skeleton();
   $("makeNote").textContent = f.label + (f.note ? " · " + f.note : "") + ". " + sk.note + " 아래는 조합을 틀에 끼운 뼈대이며, 구체적인 사건과 대사는 'AI로 채우기'로 받습니다.";
@@ -1038,7 +1256,7 @@ function renderMake(){
   if(hit){ box.hidden = false; box.innerHTML = rcard("plan", "plan", "AI가 채운 내용", f.label + " 기획", hit); $("btnAI").textContent = "AI로 다시 쓰기"; }
   else { box.hidden = true; box.innerHTML = ""; $("btnAI").textContent = "AI로 채우기"; }
   if(!busy){ $("aiState").textContent = ""; $("aiState").className = "aistate"; }
-  renderEps(); renderCast();
+  renderEps(); renderCast(); renderSync();
 }
 var busy = false, GK = KEY + "-gemini";
 function getKey(){ try{ return localStorage.getItem(GK) || ""; }catch(e){ return ""; } }
@@ -1127,6 +1345,7 @@ function callAI(prompt){
 }
 function keepAI(k, v){
   AI[k] = v; var keys = Object.keys(AI);
+  keys = keys.filter(function(x){ return x.indexOf("|w:") < 0; });   // 작품에 묶인 글은 자동으로 정리하지 않는다
   if(keys.length > 40){ keys.sort(function(a, b){ return AI[a].at < AI[b].at ? -1 : 1; }).slice(0, keys.length - 40).forEach(function(x){ delete AI[x]; }); }
   try{ localStorage.setItem(KEY + "-ai", JSON.stringify(AI)); }catch(e){}
   touch();
@@ -1143,7 +1362,7 @@ function startProg(el, kind, label){
     PROG = { kind: kind, pct: pct };
     [].forEach.call(document.querySelectorAll(".castbtns button.writing .w i"), function(w){ w.style.width = pct + "%"; });
   }
-  var stopBtn = $({ castState: "castStop", epState: "epStop", rdState: "rdStop" }[el.id] || "btnStop"); stopBtn.hidden = false;
+  var stopBtn = $({ castState: "castStop", epState: "epStop", rdState: "rdStop", syncState: "syncStop" }[el.id] || "btnStop"); stopBtn.hidden = false;
   PROG_NOTE = ""; tick(); var iv = setInterval(tick, 500);
   return { done: function(ok){
     clearInterval(iv); PROG = null; PROG_NOTE = ""; stopBtn.hidden = true; RUN = null;
@@ -1164,9 +1383,10 @@ function fileName(){ var d = new Date(), z = function(n){ return ("0" + n).slice
 function needKey(){ if(isClaude() || getKey()) return false; $("keyBox").hidden = false; $("keyInput").focus(); state("먼저 Gemini 키를 한 번 입력해 주세요", true); return true; }
 $("btnAI").onclick = function(){
   if(busy || needKey()) return;
-  var mySig = sig(), t0 = Date.now();
+  ensureWork();
+  var mySig = sig(), t0 = Date.now(), bs = basisFor("plan", "plan");
   busy = true; $("btnAI").disabled = true; var pg = startProg($("aiState"), "plan", "쓰는 중입니다");
-  callAI(aiPrompt()).then(function(v){ pg.done(true); keepAI(mySig, v); busy = false; $("btnAI").disabled = false; renderMake(); renderFormats(); state(Math.round((Date.now() - t0) / 1000) + "초 걸렸습니다" + (v.usage ? " · " + usageText(v.usage) : "")); })
+  callAI(aiPrompt()).then(function(v){ pg.done(true); v.basis = bs; keepAI(mySig, v); busy = false; $("btnAI").disabled = false; renderMake(); renderFormats(); state(Math.round((Date.now() - t0) / 1000) + "초 걸렸습니다" + (v.usage ? " · " + usageText(v.usage) : "")); })
   .catch(function(err){ pg.done(false); busy = false; $("btnAI").disabled = false; state(String(err.message || err), true); });
 };
 var EP = 0;
@@ -1176,7 +1396,7 @@ function renderEps(){
   box.hidden = false; var base = sig(), html = "";
   for(var i = 1; i <= f.episodes; i++){
     var h = AI[base + "|ep" + i], w = busy && EP === i && PROG && PROG.kind === "ep";
-    html += '<button data-ep="' + i + '" class="' + (h ? "has" : "") + (w ? " writing" : "") + '"><b>' + i + '화' + stChip(h, w) + '</b>' + (h ? '<span class="pv">' + esc(preview(h.text)) + '</span>' : '<span class="pv">' + (w ? "쓰는 중입니다" : "눌러서 쓰기") + '</span>') + (w ? '<span class="w"><i style="width:' + ((PROG && PROG.pct) || 0) + '%"></i></span>' : "") + '</button>';
+    html += '<button data-ep="' + i + '" class="' + (h ? "has" : "") + (w ? " writing" : "") + '"><b>' + i + '화' + stChip(h, w, h && staleOf("ep", i)) + '</b>' + (h ? '<span class="pv">' + esc(preview(h.text)) + '</span>' : '<span class="pv">' + (w ? "쓰는 중입니다" : "눌러서 쓰기") + '</span>') + (w ? '<span class="w"><i style="width:' + ((PROG && PROG.pct) || 0) + '%"></i></span>' : "") + '</button>';
   }
   $("epBtns").innerHTML = html;
   var todo = []; for(var k = 1; k <= f.episodes; k++) if(!AI[base + "|ep" + k]) todo.push(k);
@@ -1197,15 +1417,16 @@ function writeEpsFrom(list){
     writeEp(list.shift()).then(function(ok){ if(ok) next(); });
   })();
 }
-function stChip(done, writing){ return '<span class="st">' + (writing ? "쓰는 중" : done ? '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>완료' : "아직") + '</span>'; }
+function stChip(done, writing, stale){ return '<span class="st' + (stale && !writing ? " warn" : "") + '">' + (writing ? "쓰는 중" : stale ? "기준이 바뀜" : done ? '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>완료' : "아직") + '</span>'; }
 function writeEp(n){
   if(busy || needKey()) return Promise.resolve(false);
-  var f = fmt(S.format), base = sig(), plan = AI[base];
+  ensureWork();
+  var f = fmt(S.format), base = sig(), plan = AI[base], bs = basisFor("ep", n);
   if(!plan){ epState("먼저 'AI로 채우기'로 시리즈 기획을 받아 주세요", true); $("btnAI").scrollIntoView({ behavior:"smooth", block:"center" }); return Promise.resolve(false); }
   var prev = AI[base + "|ep" + (n - 1)], t0 = Date.now();
   var prompt = D.episodePrompt.replace(/\{E\}/g, n).replace(/\{N\}/g, f.episodes) + "\n\n[조합]\n" + fullText() + castBlock() + "\n\n[시리즈 기획]\n" + plan.text + (prev ? "\n\n[바로 앞 화(" + (n - 1) + "화)의 내용]\n" + prev.text : "") + "\n\n답은 한국어 마크다운으로 쓴다. 제목은 ##, 표는 마크다운 표를 쓴다.";
   busy = true; EP = n; renderEps(); var pg = startProg($("epState"), "ep", n + "화를 쓰는 중입니다"); renderEps();
-  return callAI(prompt).then(function(v){ pg.done(true); keepAI(base + "|ep" + n, v); busy = false; renderEps(); renderFormats(); epState(n + "화를 " + Math.round((Date.now() - t0) / 1000) + "초 만에 썼습니다" + (v.usage ? " · " + usageText(v.usage) : "")); return true; })
+  return callAI(prompt).then(function(v){ pg.done(true); v.basis = bs; keepAI(base + "|ep" + n, v); busy = false; renderEps(); renderFormats(); epState(n + "화를 " + Math.round((Date.now() - t0) / 1000) + "초 만에 썼습니다" + (v.usage ? " · " + usageText(v.usage) : "")); return true; })
   .catch(function(err){ pg.done(false); busy = false; renderEps(); epState(String(err.message || err), true); return false; });
 }
 $("epNext").onclick = function(){ var f = fmt(S.format); for(var k = 1; k <= f.episodes; k++) if(!AI[sig() + "|ep" + k]){ writeEp(k); return; } };
@@ -1223,7 +1444,6 @@ function castList(){
   });
   return a;
 }
-function castKey(id){ return "ch|" + JSON.stringify(S.pick) + "|" + JSON.stringify(S.on) + "|" + id; }
 function grams(s){ var g = {}, t = String(s || "").replace(/[^가-힣]/g, ""); for(var i = 0; i < t.length - 1; i++) g[t.substr(i, 2)] = 1; return g; }
 function castRefs(c){
   var q = grams(c.detail + " " + L("start") + " " + L("obstacle"));
@@ -1278,7 +1498,7 @@ function renderCast(){
   var list = castList();
   $("castBtns").innerHTML = list.map(function(c){
     var h = AI[castKey(c.id)], w = WRITING === c.id;
-    return '<button data-cast="' + c.id + '" class="' + (h ? "has" : "") + (w ? " writing" : "") + '"><b>' + esc(c.name) + stChip(h, w) + '</b>' + esc(c.line)
+    return '<button data-cast="' + c.id + '" class="' + (h ? "has" : "") + (w ? " writing" : "") + '"><b>' + esc(c.name) + stChip(h, w, h && staleOf("cast", c.id)) + '</b>' + esc(c.line)
       + '<span class="pv">' + (h ? esc(preview(h.text)) : w ? "쓰는 중입니다" : "눌러서 쓰기") + '</span>'
       + (w ? '<span class="w"><i style="width:' + ((PROG && PROG.pct) || 0) + '%"></i></span>' : "") + '</button>';
   }).join("");
@@ -1289,9 +1509,10 @@ function renderCast(){
 function writeCast(id, chain){
   if(busy || needKey()) return Promise.resolve(false);
   var c = castList().filter(function(x){ return x.id === id; })[0]; if(!c) return Promise.resolve(false);
-  var key = castKey(id), t0 = Date.now();
+  ensureWork();
+  var key = castKey(id), t0 = Date.now(), bs = basisFor("cast", id);
   busy = true; CH = id; WRITING = id; renderCast(); var pg = startProg($("castState"), "cast", c.name + "의 인물 시트를 쓰는 중입니다");
-  return callAI(castPrompt(c)).then(function(v){ pg.done(true); keepAI(key, v); busy = false; WRITING = ""; renderCast(); castState(c.name + "의 인물 시트를 " + Math.round((Date.now() - t0) / 1000) + "초 만에 썼습니다" + (v.usage ? " · " + usageText(v.usage) : "")); return true; })
+  return callAI(castPrompt(c)).then(function(v){ pg.done(true); v.basis = bs; keepAI(key, v); busy = false; WRITING = ""; renderCast(); castState(c.name + "의 인물 시트를 " + Math.round((Date.now() - t0) / 1000) + "초 만에 썼습니다" + (v.usage ? " · " + usageText(v.usage) : "")); return true; })
   .catch(function(err){ pg.done(false); busy = false; WRITING = ""; renderCast(); castState(String(err.message || err), true); return false; });
 }
 function castText(noLook){
@@ -1336,7 +1557,8 @@ function rdItems(kind){
   return castList().map(function(c){ return { id: c.id, label: c.name, sub: c.line, hit: AI[castKey(c.id)] }; });
 }
 function rcard(kind, id, kicker, title, hit){
-  return '<button class="rcard" data-open="' + kind + '" data-id="' + esc(id) + '"><span class="rk">' + esc(kicker) + '</span><b>' + esc(title) + '</b>'
+  var st = staleOf(kind, id);
+  return '<button class="rcard' + (st ? " stale" : "") + '" data-open="' + kind + '" data-id="' + esc(id) + '"><span class="rk">' + esc(kicker) + (st ? ' <span class="st warn">기준이 바뀜</span>' : "") + '</span><b>' + esc(title) + '</b>'
     + '<span class="rp">' + esc(preview(hit.text)) + '</span><span class="rm">' + esc(hit.model) + (hit.edited ? " · 직접 고침" : hit.revised ? " · AI가 고쳐 씀" : "") + " · " + num(hit.text.length) + '자</span><span class="go">크게 보기<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></button>';
 }
 function openReader(kind, id){
@@ -1359,13 +1581,14 @@ function renderReader(){
   $("rdTitle").textContent = cur.label + (cur.sub ? " · " + cur.sub : "");
   $("rdSeg").hidden = items.length < 2;
   $("rdSeg").innerHTML = items.map(function(x){
-    return '<button role="tab" data-go="' + esc(x.id) + '" aria-selected="' + (x.id === cur.id) + '" class="' + (x.hit ? "done" : "") + '">' + (x.hit ? '<i></i>' : "") + esc(x.label) + '</button>';
+    var st = x.hit && staleOf(RD.kind, x.id); return '<button role="tab" data-go="' + esc(x.id) + '" aria-selected="' + (x.id === cur.id) + '" class="' + (x.hit ? "done" : "") + (st ? " stale" : "") + '" title="' + (st ? "기준이 바뀜" : x.hit ? "씀" : "아직 쓰지 않음") + '">' + (x.hit ? '<i></i>' : "") + esc(x.label) + '</button>';
   }).join("");
   var body = $("rdBody");
-  if(cur.hit){ body.innerHTML = '<p class="rmeta">' + (cur.hit.revised ? "<b>AI가 고쳐 씀: “" + esc(cur.hit.revised.slice(0, 80)) + "”</b> · " : "") + esc(cur.hit.model) + (cur.hit.edited ? " · 직접 고침" : "") + " · " + num(cur.hit.text.length) + "자" + (cur.hit.at ? " · " + esc(cur.hit.at.slice(0, 16).replace("T", " ")) : "") + '</p>' + md(cur.hit.text); }
+  var why = cur.hit && staleOf(RD.kind, cur.id);
+  if(cur.hit){ body.innerHTML = (why ? '<div class="rstale"><b>이 글을 쓴 뒤에 바뀐 것이 있습니다</b><ul>' + why.map(function(w){ return "<li><em>" + esc(w.t) + "</em> " + esc(w.d.join(", ")) + "</li>"; }).join("") + '</ul><div class="rsbtn"><button class="btn primary" data-sync="1"' + (busy ? " disabled" : "") + '>새 기준에 맞추기</button><button class="btn" data-ack="1">이대로 두기</button></div></div>' : "") + '<p class="rmeta">' + (cur.hit.revised ? "<b>AI가 고쳐 씀: “" + esc(cur.hit.revised.slice(0, 80)) + "”</b> · " : "") + esc(cur.hit.model) + (cur.hit.edited ? " · 직접 고침" : "") + " · " + num(cur.hit.text.length) + "자" + (cur.hit.at ? " · " + esc(cur.hit.at.slice(0, 16).replace("T", " ")) : "") + '</p>' + md(cur.hit.text); }
   else body.innerHTML = '<div class="rempty"><b>아직 쓰지 않았습니다.</b><span>' + esc(RD.kind === "cast" ? "이 인물의 시트를 쓰면 여기에 나타납니다." : cur.id === "plan" ? "'AI로 채우기'로 기획을 쓰면 여기에 나타납니다." : "이 화를 쓰면 여기에 나타납니다." + (AI[sig()] ? "" : " 먼저 기획을 써 주세요.")) + '</span><button class="btn primary" data-rwrite="1">' + esc(RD.kind === "cast" ? cur.label + " 시트 쓰기" : cur.id === "plan" ? "기획 쓰기" : cur.label + " 쓰기") + '</button></div>';
   body.scrollTop = 0;
-  $("rdCopy").hidden = $("rdRewrite").hidden = $("rdEdit").hidden = !cur.hit || busy; $("rdUndo").hidden = !cur.hit || !cur.hit.prev || busy;
+  $("rdCopy").hidden = $("rdEdit").hidden = !cur.hit || busy; $("rdUndo").hidden = !cur.hit || !cur.hit.prev || busy;
   $("rdAsk").hidden = !cur.hit || busy; if(!busy){ $("rdState").textContent = ""; $("rdState").className = "aistate"; } $("rdSave").hidden = $("rdCancel").hidden = true; RD.editing = false; $("rdSeg").classList.remove("locked");
   $("rdPrev").disabled = i === 0; $("rdNext").disabled = i === items.length - 1;
   $("rdPrev").hidden = $("rdNext").hidden = items.length < 2;
@@ -1374,7 +1597,7 @@ function renderReader(){
 function rdKey(kind, id){ return kind === "cast" ? castKey(id) : id === "plan" ? sig() : sig() + "|ep" + id; }
 function rdEditing(on){
   $("rdAsk").hidden = on; $("rdUndo").hidden = true;
-  ["rdEdit","rdCopy","rdRewrite"].forEach(function(x){ $(x).hidden = on; }); $("rdSave").hidden = $("rdCancel").hidden = !on;
+  ["rdEdit","rdCopy"].forEach(function(x){ $(x).hidden = on; }); $("rdSave").hidden = $("rdCancel").hidden = !on;
   $("rdSeg").classList.toggle("locked", on); $("rdPrev").disabled = $("rdNext").disabled = on || $("rdPrev").disabled && $("rdNext").disabled;
   RD.editing = on;
 }
@@ -1384,6 +1607,7 @@ function rdStartEdit(){
   $("rdText").value = hit.text; rdEditing(true); $("rdText").focus();
 }
 function rdSave(){
+  ensureWork();
   var k = rdKey(RD.kind, RD.id), hit = AI[k]; if(!hit) return;
   var v = $("rdText").value.replace(/\s+$/, "");
   if(v !== hit.text){ var n = {}; for(var x in hit) n[x] = hit[x]; n.text = v; n.edited = new Date().toISOString(); n.at = n.edited; AI[k] = n; saveAI(); toast("고친 내용을 저장했습니다"); }
@@ -1396,7 +1620,7 @@ function rdCancelEdit(){
 $("rdEdit").onclick = rdStartEdit; $("rdSave").onclick = rdSave; $("rdCancel").onclick = rdCancelEdit;
 function renderRdTop(){
   // 큰 창의 맨 위: 형식(트레일러·단편·시리즈)과 인물 사이를 옮겨 다닌다. 형식을 바꾸면 본문의 형식 탭도 함께 바뀐다.
-  var tail = "|" + JSON.stringify(S.pick) + "|" + JSON.stringify(S.on);
+  var tail = "|" + docBase();
   var h = FORMATS.map(function(f){
     var has = !!AI[f.id + tail], n = 0; for(var k = 1; k <= (f.episodes || 0); k++) if(AI[f.id + tail + "|ep" + k]) n++;
     return '<button role="tab" data-top="' + f.id + '" aria-selected="' + (RD.kind !== "cast" && S.format === f.id) + '">' + (has ? "<i></i>" : "") + esc(f.label) + (f.episodes && n ? "<em>" + n + "/" + f.episodes + "</em>" : "") + "</button>";
@@ -1411,31 +1635,7 @@ $("rdTop").addEventListener("click", function(e){
   renderReader();
 });
 /* 큰 창에서 고칠 점을 말하면 AI가 지금 보고 있는 글을 고쳐 쓴다. 고치기 전의 글은 한 단계 보관하여 되돌릴 수 있다. */
-function reviseDoc(instruction){
-  if(busy || needKey() || !RD) return;
-  var kind = RD.kind, id = RD.id, key = rdKey(kind, id), hit = AI[key]; if(!hit) return;
-  var label = (rdItems(kind).filter(function(x){ return x.id === id; })[0] || {}).label || "";
-  var ctx = [];
-  if(kind !== "cast" && id !== "plan" && AI[sig()]) ctx.push("[참고: 시리즈 기획]\n" + AI[sig()].text.slice(0, 6000));
-  var cb = castBlock(); if(kind !== "cast" && cb) ctx.push(cb.trim());
-  var prompt = ["아래는 유튜브 BL 숏드라마 작업에서 쓴 글이다. 사용자의 요청에 맞춰 이 글을 고쳐 다시 써 줘.", "",
-    "[사용자의 요청]", instruction, "", "[조합]", fullText()].concat(ctx.length ? ["", ctx.join("\n\n")] : [], ["",
-    "[고칠 글: " + label + "]", hit.text, "",
-    "규칙", "- 요청과 관계없는 부분은 되도록 그대로 둔다.", "- 원래 글의 구성과 제목 체계를 유지한다.", "- 등장인물은 모두 성인이다. 성적인 묘사는 넣지 않는다.",
-    "- 고친 글 전체만 한국어 마크다운으로 내놓는다. 무엇을 고쳤는지 설명하거나 머리말을 붙이지 않는다."]).join("\n");
-  var t0 = Date.now(); busy = true; $("rdAsk").hidden = true; $("rdUndo").hidden = $("rdRewrite").hidden = $("rdEdit").hidden = true;
-  var pg = startProg($("rdState"), "revise", label + "을(를) 고쳐 쓰는 중입니다");
-  callAI(prompt).then(function(v){
-    pg.done(true); busy = false;
-    var n = {}; for(var x in hit) if(x !== "prev") n[x] = hit[x];
-    n.prev = { text: hit.text, model: hit.model, at: hit.at, edited: hit.edited, revised: hit.revised };
-    n.text = v.text; n.model = v.model; n.at = v.at; n.revised = instruction; delete n.edited;
-    AI[key] = n; saveAI(); $("rdAskIn").value = "";
-    if(RD && RD.kind === kind && RD.id === id) renderReader();
-    if(RD) $("rdState").textContent = Math.round((Date.now() - t0) / 1000) + "초 만에 고쳐 썼습니다" + (v.usage ? " · " + usageText(v.usage) : "");
-    renderMake(); renderFormats();
-  }).catch(function(err){ pg.done(false); busy = false; if(RD){ renderReader(); $("rdState").textContent = String(err.message || err); $("rdState").className = "aistate err"; } });
-}
+function reviseDoc(instruction){ if(RD && !busy) reviseCore(RD.kind, RD.id, instruction, $("rdState")); }
 $("rdAsk").addEventListener("submit", function(e){ e.preventDefault(); var v = $("rdAskIn").value.trim(); if(!v){ $("rdAskIn").focus(); return; } reviseDoc(v); });
 $("rdUndo").onclick = function(){
   var k = rdKey(RD.kind, RD.id), hit = AI[k]; if(!hit || !hit.prev) return;
@@ -1451,9 +1651,13 @@ function rdWrite(){
   if(k === "cast") writeCast(id); else if(id === "plan") $("btnAI").onclick(); else writeEp(+id);
 }
 $("rdSeg").addEventListener("click", function(e){ var b = e.target.closest("[data-go]"); if(b && !RD.editing){ RD.id = b.dataset.go; renderReader(); } });
-$("rdBody").addEventListener("click", function(e){ if(e.target.closest("[data-rwrite]")) rdWrite(); });
+$("rdBody").addEventListener("click", function(e){
+  if(e.target.closest("[data-rwrite]")) rdWrite();
+  else if(e.target.closest("[data-sync]")) reviseCore(RD.kind, RD.id, syncInstruction(RD.kind, RD.id), $("rdState"));
+  else if(e.target.closest("[data-ack]")){ setBasis(RD.kind, RD.id); saveAI(); renderReader(); renderMake(); toast("이대로 두었습니다. 지금 설정을 이 글의 기준으로 삼습니다"); }
+});
 $("rdPrev").onclick = function(){ rdMove(-1); }; $("rdNext").onclick = function(){ rdMove(1); };
-$("rdClose").onclick = closeReader; $("rdScrim").onclick = closeReader; $("rdRewrite").onclick = rdWrite;
+$("rdClose").onclick = closeReader; $("rdScrim").onclick = closeReader;
 $("rdCopy").onclick = function(){ if(RD.editing) return;
   var cur = rdItems(RD.kind).filter(function(x){ return x.id === RD.id; })[0]; if(!cur || !cur.hit) return;
   copy(RD.kind === "cast" ? cur.hit.text : cur.id === "plan" ? logline(null, true) + "\n\n" + cur.hit.text : cur.label + "\n\n" + cur.hit.text, "글로 복사했습니다");
@@ -1624,7 +1828,7 @@ function downloadMD(text){
   setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000); toast("내려받았습니다. 다운로드 폴더를 확인해 주세요");
 }
 $("btnMDdown").onclick = function(){ downloadMD(exportMD()); };
-$("btnSave").onclick = function(){ S.saved.unshift({ at:new Date().toISOString(), pick:JSON.parse(JSON.stringify(S.pick)), on:JSON.parse(JSON.stringify(S.on)), format:S.format, memo:"", ai:(AI[sig()] || null), extra:aiExtra() }); persist(); renderSaved();
+$("btnSave").onclick = function(){ if(S.work){ stashWork(); if(STORE) saveFile("저장한 조합", fileName(), exportMD()).catch(function(){}); toast("작품을 저장했습니다"); return; } S.saved.unshift({ at:new Date().toISOString(), pick:JSON.parse(JSON.stringify(S.pick)), on:JSON.parse(JSON.stringify(S.on)), format:S.format, memo:"", ai:(AI[sig()] || null), extra:aiExtra() }); persist(); renderSaved();
   if(STORE) saveFile("저장한 조합", fileName(), exportMD()).then(function(p){ toast("저장했습니다. 파일로도 남겼습니다: " + p); }, function(){ toast("저장했습니다(파일로는 남기지 못했습니다)"); });
   else toast(STORE_LOST ? "이 브라우저에만 저장했습니다. 이 창은 폴더 저장이 꺼져 있으니 새로 고친 뒤에 다시 저장해 주세요" : "저장했습니다"); };
 $("btnPrompt").onclick = function(){ copy(aiPrompt(), fmt(S.format).label + " 프롬프트를 복사했습니다. Claude에 붙여 넣으세요"); };
@@ -1676,7 +1880,13 @@ $("cf").addEventListener("keydown", function(e){
 $("btnGoMake").onclick = function(){ $("make").scrollIntoView({ behavior:"smooth", block:"start" }); };
 $("savedList").addEventListener("click", function(e){
   var b = e.target.closest("[data-act]"); if(!b) return; var i = +b.dataset.i, it = S.saved[i];
-  if(b.dataset.act === "load"){ CHANGED = {}; S.pick = JSON.parse(JSON.stringify(it.pick)); if(it.on) S.on = JSON.parse(JSON.stringify(it.on)); if(it.format) S.format = it.format; if(it.ai) AI[sig()] = it.ai; if(it.extra){ for(var xk in (it.extra.cast || {})) AI[castKey(xk)] = it.extra.cast[xk]; for(var xe in (it.extra.eps || {})) AI[sig() + "|ep" + xe] = it.extra.eps[xe]; saveAI(); } pushHist(); render(); window.scrollTo({top:0, behavior:"smooth"}); }
+  if(b.dataset.act === "load"){
+    // 지금 작품은 목록에 넣어 두고, 고른 항목으로 옮겨 간다(작품이면 그 작품의 글이 다시 보인다).
+    if(S.work && !(it.work && it.work.id === S.work.id)) stashWork();
+    it = S.saved[S.saved.indexOf(it) >= 0 ? S.saved.indexOf(it) : i];
+    S.work = it.work ? JSON.parse(JSON.stringify(it.work)) : null; LASTWORK = S.work ? S.work.id : null; LASTPICK = JSON.stringify(it.pick);
+    if(S.work){ CHANGED = {}; S.pick = JSON.parse(JSON.stringify(it.pick)); if(it.on) S.on = JSON.parse(JSON.stringify(it.on)); if(it.format) S.format = it.format; pushHist(); render(); window.scrollTo({top:0, behavior:"smooth"}); return; }
+    CHANGED = {}; S.pick = JSON.parse(JSON.stringify(it.pick)); if(it.on) S.on = JSON.parse(JSON.stringify(it.on)); if(it.format) S.format = it.format; if(it.ai) AI[sig()] = it.ai; if(it.extra){ for(var xk in (it.extra.cast || {})) AI[castKey(xk)] = it.extra.cast[xk]; for(var xe in (it.extra.eps || {})) AI[sig() + "|ep" + xe] = it.extra.eps[xe]; saveAI(); } pushHist(); render(); window.scrollTo({top:0, behavior:"smooth"}); }
   else if(b.dataset.act === "del"){ S.saved.splice(i,1); persist(); renderSaved(); }
   else if(b.dataset.act === "copy"){ var keepOn = S.on; if(it.on) S.on = it.on; var t = fullText(it.pick) + (it.memo ? "\n\n메모: "+it.memo : ""); S.on = keepOn; copy(t, "조합을 글로 복사했습니다"); }
 });
@@ -1694,11 +1904,13 @@ $("file").onchange = function(e){
   rd.readAsText(f);
 };
 document.addEventListener("keydown", function(e){
+  if(e.key === "Escape" && !$("sp").hidden){ $("spSkip").onclick(); return; }
+  if(e.key === "Escape" && !$("wc").hidden){ $("wcCancel").onclick(); return; }
   if(e.key === "Escape" && RD){ closeReader(); return; }
   if(e.key === "Escape" && !$("cf").hidden){ cfClose(); return; }
   if(e.target.matches && e.target.matches("input,textarea,select")) return;
   if(e.key === "Escape"){ if(!$("cf").hidden) cfClose(); else closeDrawer(); return; }
-  if(e.code === "Space" && !document.body.classList.contains("open") && $("cf").hidden && !RD){ e.preventDefault(); roll(); }
+  if(e.code === "Space" && !document.body.classList.contains("open") && $("cf").hidden && !RD && $("wc").hidden && $("sp").hidden){ e.preventDefault(); roll(); }
 });
 
 $("ver").textContent = "선택지 " + D.slots.reduce(function(n,s){ return n + s.options.filter(function(o){ return !o.preset && !o.custom; }).length; }, 0) + "개";
