@@ -374,7 +374,8 @@ html.noscroll{overflow:hidden}
 <!-- 저장과 내보내기: 어디에서나 보이도록 화면 아래에 띄워 둔다 -->
 <div class="dock" id="dock" role="toolbar" aria-label="저장과 내보내기">
   <button class="btn" id="btnSave">저장</button>
-  <button class="btn" id="btnMD" title="지금 조합과 AI가 쓴 내용 전체를 마크다운 파일 하나로 내려받습니다">MD 파일로 저장</button>
+  <button class="btn" id="btnMD" title="지금 조합과 AI가 쓴 내용 전체를 마크다운 파일 하나로 프로젝트의 작업 폴더에 저장합니다">MD 파일로 저장</button>
+  <button class="btn round" id="btnMDdown" title="MD 파일을 내 컴퓨터의 다운로드 폴더로 내려받기" aria-label="MD 파일 내려받기"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button>
   <div class="hand" id="hand">
   <button class="btn" id="btnHandoff" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2.5"/><path d="M5 15V7a2 2 0 0 1 2-2h8"/></svg>다른 AI에게 넘기기</button>
   <div class="handmenu" id="handMenu" role="menu">
@@ -430,7 +431,7 @@ function num(n){ return n >= 10000 ? (Math.round(n / 1000) / 10) + "만" : Strin
 function evid(o){ return o.count ? "작품 " + num(o.count) + "건" + (o.src && o.src.length ? " · " + o.src.join(", ") : "") : (o.hand ? "" : ""); }
 var KEY = "bl-viewer-state-v1";
 /* 작업 내용은 브라우저에 두고, 연결 프로그램이 켜져 있으면 프로젝트의 '작업' 폴더에도 자동으로 저장한다(브라우저 자료를 지워도 남는다). */
-var UK = KEY + "-updated", HAD_LOCAL = false, UPD0 = "", STORE = false, storeT = 0;
+var UK = KEY + "-updated", HAD_LOCAL = false, UPD0 = "", STORE = false, storeT = 0, BASE = "", storeRetry = 0;
 try{ UPD0 = localStorage.getItem(UK) || ""; HAD_LOCAL = !!localStorage.getItem(KEY); }catch(e){}
 var S = { pick:{}, lock:{}, on:{}, strict:1, wild:1, saved:[], format:"single", custom:{}, origin:"" };
 var FORMATS = D.formats || [{ id:"single", label:"단편", prompt:D.prompt }];
@@ -458,11 +459,18 @@ function touch(){ try{ localStorage.setItem(UK, new Date().toISOString()); }catc
 function pushStore(){
   if(!STORE) return;
   var upd = ""; try{ upd = localStorage.getItem(UK) || ""; }catch(e){}
-  fetch("/api/store", { method: "POST", headers: { "Content-Type": "application/json", "X-Viewer-Token": TOKEN }, body: JSON.stringify({ data: { v: 1, updated: upd || new Date().toISOString(), state: S, ai: AI } }) })
-  .then(function(r){ if(r.status === 403) return refreshToken().then(function(){ storeT = setTimeout(pushStore, 300); }); storeMsg(r.ok); }, function(){ storeMsg(false); });
+  upd = upd || new Date().toISOString();
+  fetch("/api/store", { method: "POST", headers: { "Content-Type": "application/json", "X-Viewer-Token": TOKEN }, body: JSON.stringify({ base: BASE, data: { v: 1, updated: upd, state: S, ai: AI } }) })
+  .then(function(r){
+    if(r.status === 403 && storeRetry < 2){ storeRetry++; return refreshToken().then(function(){ storeT = setTimeout(pushStore, 300); }); }
+    if(r.status === 409){ STORE = false; storeMsg(false, "다른 창에서 작업 내용이 바뀌었습니다. 이 창의 내용은 폴더에 저장하지 않습니다. 새로 고치면 최신 내용을 불러옵니다."); return; }
+    if(r.ok){ BASE = upd; storeRetry = 0; }
+    storeMsg(r.ok);
+  }, function(){ storeMsg(false); });
 }
-function storeMsg(ok){
+function storeMsg(ok, msg){
   var el = $("storeState");
+  if(msg){ el.className = "storestate"; el.textContent = msg; return; }
   if(!/^https?:$/.test(location.protocol) || !STORE && ok === undefined){ el.className = "storestate"; el.textContent = "작업 내용이 이 브라우저에만 저장됩니다. '뷰어 열기' 파일로 열면 프로젝트의 '작업' 폴더에도 저장됩니다."; return; }
   el.className = "storestate" + (ok ? " on" : ""); el.textContent = ok ? "작업 내용이 프로젝트의 '작업' 폴더에 자동으로 저장됩니다." : "'작업' 폴더에 저장하지 못했습니다. 연결 프로그램이 켜져 있는지 확인해 주세요.";
 }
@@ -471,7 +479,10 @@ function initStore(){
   return fetch("/api/store").then(function(r){ return r.ok ? r.json() : null; }).then(function(res){
     if(!res) return;
     var d = res.data;
-    if(d && d.state && (!HAD_LOCAL || !UPD0 || String(d.updated || "") > UPD0)){
+    BASE = (d && d.updated) || "";
+    // 폴더의 내용을 쓰는 경우: 브라우저가 비어 있을 때, 또는 폴더 쪽이 더 새로울 때.
+    // 이 기능이 생기기 전부터 쓰던 브라우저(수정 시각 기록이 없음)는 브라우저의 내용을 지키고 폴더로 올린다.
+    if(d && d.state && (!HAD_LOCAL || (UPD0 && String(d.updated || "") > UPD0))){
       ["pick","lock","on","strict","wild","saved","format","custom","origin"].forEach(function(k){ if(d.state[k] !== undefined) S[k] = d.state[k]; });
       AI = d.ai || {}; mergeCustom(); CHANGED = {};
       try{ localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(KEY + "-ai", JSON.stringify(AI)); localStorage.setItem(UK, d.updated || ""); }catch(e){}
@@ -1252,11 +1263,15 @@ document.addEventListener("click", function(e){ if(!e.target.closest("#hand")){ 
 document.addEventListener("keydown", function(e){ if(e.key === "Escape") $("hand").classList.remove("open"); });
 $("btnMD").onclick = function(){
   var text = exportMD();
-  if(STORE){ saveFile("내보내기", fileName(), text).then(function(p){ toast("프로젝트 폴더에 저장했습니다: " + p); }, function(e){ toast(String(e.message || e)); }); return; }
+  if(STORE){ saveFile("내보내기", fileName(), text).then(function(p){ toast("프로젝트 폴더에 저장했습니다: " + p); }, function(){ downloadMD(text); }); return; }
+  downloadMD(text);
+};
+function downloadMD(text){
   var blob = new Blob([text], { type: "text/markdown;charset=utf-8" }), a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = "BL-" + fmt(S.format).label.replace(/\s+/g, "") + "-" + new Date().toISOString().slice(0, 10) + ".md"; a.click();
-  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000); toast("MD 파일로 저장했습니다. 다운로드 폴더를 확인해 주세요");
-};
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000); toast("내려받았습니다. 다운로드 폴더를 확인해 주세요");
+}
+$("btnMDdown").onclick = function(){ downloadMD(exportMD()); };
 $("btnSave").onclick = function(){ S.saved.unshift({ at:new Date().toISOString(), pick:JSON.parse(JSON.stringify(S.pick)), on:JSON.parse(JSON.stringify(S.on)), format:S.format, memo:"", ai:(AI[sig()] || null), extra:aiExtra() }); persist(); renderSaved();
   if(STORE) saveFile("저장한 조합", fileName(), exportMD()).then(function(p){ toast("저장했습니다. 파일로도 남겼습니다: " + p); }, function(){ toast("저장했습니다(파일로는 남기지 못했습니다)"); });
   else toast("저장했습니다"); };

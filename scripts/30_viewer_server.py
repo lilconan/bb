@@ -122,10 +122,18 @@ def read_state():
         return None
 
 
-def write_state(data):
-    """작업 내용을 파일에 쓴다. 쓰다가 끊겨도 기존 파일이 깨지지 않게 임시 파일에 쓴 뒤 바꿔치기한다."""
+class Stale(Exception):
+    """다른 창이 그사이에 저장했다. 오래된 내용으로 덮어쓰지 않는다."""
+
+
+def write_state(data, base):
+    """작업 내용을 파일에 쓴다. 쓰다가 끊겨도 기존 파일이 깨지지 않게 임시 파일에 쓴 뒤 바꿔치기한다.
+    base 는 이 창이 마지막으로 알고 있던 파일의 수정 시각이다. 파일이 그 뒤에 다른 창에서 바뀌었으면 쓰지 않는다."""
     with LOCK:
         WORK.mkdir(exist_ok=True)
+        cur = read_state()
+        if cur and str(cur.get("updated") or "") != str(base or ""):
+            raise Stale()
         if STATE.exists():
             bak = WORK / u"백업" / (u"상태 %s.json" % datetime.now().strftime("%Y-%m-%d"))
             if not bak.exists():
@@ -207,7 +215,10 @@ class Handler(SimpleHTTPRequestHandler):
                 if self.path.startswith("/api/store"):
                     if not isinstance(req.get("data"), dict):
                         raise ValueError
-                    write_state(req["data"])
+                    try:
+                        write_state(req["data"], req.get("base"))
+                    except Stale:
+                        return self.send_json(409, {"error": "다른 창에서 먼저 저장했습니다", "code": "stale"})
                     return self.send_json(200, {"ok": True})
                 return self.send_json(200, {"ok": True, "path": write_file(str(req.get("folder") or ""), str(req.get("name") or ""), str(req.get("text") or ""))})
             except (ValueError, UnicodeDecodeError):
