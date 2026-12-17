@@ -223,8 +223,9 @@ def write_file(folder, name, text):
     ext = FOLDERS[folder]
     (d / (name + ext)).write_text(text, encoding="utf-8")
     if folder == u"백업":
-        for old in sorted(d.glob(u"브라우저 사본 *.json"))[:-20]:  # 최근 20개만 둔다
-            old.unlink()
+        for pat in (u"브라우저 사본 *.json", u"다른 창 사본 *.json"):
+            for old in sorted(d.glob(pat))[:-20]:  # 종류마다 최근 20개만 둔다
+                old.unlink()
     return u"작업/%s/%s%s" % (folder, name, ext)
 
 
