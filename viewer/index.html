@@ -409,6 +409,10 @@ svg.ck{width:13px;height:13px;flex:none;stroke:var(--green);fill:none;stroke-wid
 .tile{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:14px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line-2);background:#fff;font:inherit;font-size:14px;font-weight:600;line-height:1.35;color:var(--ink);text-align:left;cursor:pointer}
 .tile:hover{background:var(--gray-bg-2);box-shadow:inset 0 0 0 1.5px var(--green-2)}
 .tile svg{width:20px;height:20px;stroke:var(--green);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.sitem .smemo{margin-top:4px;font-size:12.5px;color:var(--text-2);line-height:1.45;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mefield{display:block;margin-top:12px} .mefield span{display:block;font-size:12.5px;font-weight:600;color:var(--text-3);margin-bottom:6px}
+.mefield input,.mefield textarea{display:block;width:100%;border:0;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);padding:10px 14px;font:inherit;font-size:15px;outline:none;background:#fff;color:var(--ink);resize:vertical}
+.mefield input{height:44px} .mefield input:focus,.mefield textarea:focus{box-shadow:inset 0 0 0 2px var(--green)}
 [hidden]{display:none!important}
 .rdtop2{display:flex;gap:6px;margin:14px 0 0;overflow-x:auto;scrollbar-width:none}
 .rdtop2::-webkit-scrollbar{display:none}
@@ -582,6 +586,14 @@ svg.ck{width:13px;height:13px;flex:none;stroke:var(--green);fill:none;stroke-wid
     <div id="imS2" hidden></div>
   </div>
   <footer class="rdfoot"><button class="btn" id="imBack" hidden>이야기 고치기</button><span class="aistate" id="imState"></span><span class="imsum" id="imSum"></span><div class="spacer"></div><button class="btn stop" id="imStop" hidden>중단</button><button class="btn primary" id="imGo">AI로 나누기</button><button class="btn primary" id="imApply" hidden>이대로 작품 만들기</button></footer>
+</div>
+<div class="mscrim" id="meScrim" hidden></div>
+<div class="modal" id="me" role="dialog" aria-modal="true" aria-labelledby="meTitle" hidden>
+  <h3 id="meTitle">메모</h3>
+  <p class="mdesc" id="meSub"></p>
+  <label class="mefield" id="meNameRow"><span>작품 이름</span><input id="meName" maxlength="60" placeholder="예: 다크 판타지 · 기사단장과 마법사"></label>
+  <label class="mefield"><span>메모</span><textarea id="meText" maxlength="500" rows="4" placeholder="왜 저장했는지, 다음에 할 일 등을 적어 두세요. 예: 트레일러용으로 좋음, 수의 말투를 더 다듬기"></textarea></label>
+  <div class="cfbtns"><div class="spacer"></div><button class="btn" id="meCancel">취소</button><button class="btn primary" id="meSave">저장</button></div>
 </div>
 <div class="mscrim" id="svScrim" hidden></div>
 <div class="modal" id="sv" role="dialog" aria-modal="true" aria-labelledby="svTitle" hidden>
@@ -969,9 +981,9 @@ function renderSaved(){
   $("savedList").innerHTML = S.saved.length ? S.saved.map(function(it, i){
     var cur = anyPick() && sameAsSaved(it);
     return '<div class="sitem'+(cur ? " cur" : "")+'"><div><div class="txt" data-act="load" data-i="'+i+'">'+(cur ? '<span class="tag now">지금 보는 중</span>' : "")+(it.work ? '<span class="tag work">작품</span>' + (it.work.title ? '<b class="wt">' + esc(it.work.title) + '</b>' : "") : "")+(it.format ? '<span class="tag">'+esc(fmt(it.format).label)+'</span>' : "")+esc(logline(it.pick,true))+'</div>'
-      + '<input data-i="'+i+'" placeholder="메모" value="'+esc(it.memo||"")+'"></div>'
+      + (it.memo ? '<div class="smemo">'+esc(it.memo)+'</div>' : "")+'</div>'
       + '<span class="tools"><button class="ic" title="글로 복사" data-act="copy" data-i="'+i+'"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15V6a1 1 0 0 1 1-1h9"/></svg></button>'
-      + (it.work ? '<button class="ic" title="작품 이름 바꾸기" data-act="rename" data-i="'+i+'">'+IC.pen+'</button>' : "")
+      + '<button class="ic" title="'+(it.work ? "작품 이름과 메모 고치기" : "메모 고치기")+'" data-act="rename" data-i="'+i+'">'+IC.pen+'</button>'
       + '<button class="ic" title="삭제" data-act="del" data-i="'+i+'">'+IC.x+'</button></span></div>';
   }).join("") : '<div class="empty">마음에 드는 조합을 저장하면 여기에 쌓입니다.</div>';
 }
@@ -2279,10 +2291,7 @@ $("savedList").addEventListener("click", function(e){
     if(!S.work && !isSavedNow()){ askOpen(it); return; }
     openSaved(it);
   }
-  else if(b.dataset.act === "rename"){
-    var nt = prompt("작품 이름", it.work.title || ""); if(nt === null) return; nt = nt.replace(/\s+/g, " ").trim().slice(0, 60); if(!nt) return;
-    it.work.title = nt; if(S.work && S.work.id === it.work.id) S.work.title = nt; persist(); renderSaved(); render(); toast("작품 이름을 바꾸었습니다");
-  }
+  else if(b.dataset.act === "rename") openMemo(it);
   else if(b.dataset.act === "del"){
     if(it.work){
       var keep = S.work, nb; S.work = it.work; nb = aiCount(); S.work = keep;
@@ -2329,7 +2338,25 @@ function openSaved(it){
     if(S.work){ CHANGED = {}; S.pick = JSON.parse(JSON.stringify(it.pick)); if(it.on) S.on = JSON.parse(JSON.stringify(it.on)); if(it.format) S.format = it.format; pushHist(); render(); window.scrollTo({top:0, behavior:"smooth"}); return; }
     CHANGED = {}; S.pick = JSON.parse(JSON.stringify(it.pick)); if(it.on) S.on = JSON.parse(JSON.stringify(it.on)); if(it.format) S.format = it.format; if(it.ai) AI[sig()] = it.ai; if(it.extra){ for(var xk in (it.extra.cast || {})) AI[castKey(xk)] = it.extra.cast[xk]; for(var xe in (it.extra.eps || {})) AI[sig() + "|ep" + xe] = it.extra.eps[xe]; saveAI(); } pushHist(); render(); window.scrollTo({top:0, behavior:"smooth"}); }
 }
-$("savedList").addEventListener("input", function(e){ if(e.target.matches("input")){ S.saved[+e.target.dataset.i].memo = e.target.value; persist(); } });
+/* 연필 버튼: 작품 이름과 메모를 함께 고치는 창 */
+var ME = null;
+function openMemo(it){
+  ME = it; $("meName").value = it.work ? (it.work.title || "") : ""; $("meNameRow").hidden = !it.work; $("meText").value = it.memo || "";
+  $("meTitle").textContent = it.work ? "작품 이름과 메모" : "메모"; $("meSub").textContent = logline(it.pick, true);
+  $("me").hidden = false; $("meScrim").hidden = false; lockScroll(true); (it.work ? $("meName") : $("meText")).focus();
+}
+function closeMemo(){ $("me").hidden = true; $("meScrim").hidden = true; lockScroll(false); ME = null; }
+$("meSave").onclick = function(){
+  var it = ME; if(!it) return;
+  if(it.work){ var nt = $("meName").value.replace(/\s+/g, " ").trim().slice(0, 60); if(nt){ it.work.title = nt; if(S.work && S.work.id === it.work.id) S.work.title = nt; } }
+  it.memo = $("meText").value.trim().slice(0, 500);
+  closeMemo(); persist(); renderSaved(); render(); toast("저장했습니다");
+};
+$("meCancel").onclick = closeMemo; $("meScrim").onclick = closeMemo;
+$("me").addEventListener("keydown", function(e){
+  if(e.key === "Escape"){ e.stopPropagation(); closeMemo(); }
+  if(e.key === "Enter" && (e.metaKey || e.ctrlKey || e.target.id === "meName")){ e.preventDefault(); $("meSave").onclick(); }
+});
 $("btnExport").onclick = function(){
   var blob = new Blob([JSON.stringify({ app:"bl-viewer", version:D.version, exported_at:new Date().toISOString(), saved:S.saved, custom:S.custom }, null, 1)], {type:"application/json"});
   var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "bl-조합-" + new Date().toISOString().slice(0,10) + ".json"; a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
@@ -2343,6 +2370,7 @@ $("file").onchange = function(e){
   rd.readAsText(f);
 };
 document.addEventListener("keydown", function(e){
+  if(e.key === "Escape" && ME){ closeMemo(); return; }
   if(e.key === "Escape" && SV){ closeAskOpen(); return; }
   if(e.key === "Escape" && IM){ closeImport(); return; }
   if(e.key === "Escape" && !$("sp").hidden){ $("spSkip").onclick(); return; }
@@ -2351,7 +2379,7 @@ document.addEventListener("keydown", function(e){
   if(e.key === "Escape" && !$("cf").hidden){ cfClose(); return; }
   if(e.target.matches && e.target.matches("input,textarea,select")) return;
   if(e.key === "Escape"){ if(!$("cf").hidden) cfClose(); else closeDrawer(); return; }
-  if(e.code === "Space" && !document.body.classList.contains("open") && $("cf").hidden && !RD && !IM && !SV && $("wc").hidden && $("sp").hidden){ e.preventDefault(); roll(); }
+  if(e.code === "Space" && !document.body.classList.contains("open") && $("cf").hidden && !RD && !IM && !SV && !ME && $("wc").hidden && $("sp").hidden){ e.preventDefault(); roll(); }
 });
 
 $("ver").textContent = "선택지 " + D.slots.reduce(function(n,s){ return n + s.options.filter(function(o){ return !o.preset && !o.custom; }).length; }, 0) + "개";
