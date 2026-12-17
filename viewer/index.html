@@ -729,7 +729,7 @@ var HIST = [], HI = -1;
 function histEntry(){ return (S.work ? S.work.id : "") + "\u0001" + JSON.stringify(S.pick); }
 function histWork(e){ var i = e.indexOf("\u0001"); return i < 0 ? "" : e.slice(0, i); }
 function histPick(e){ var i = e.indexOf("\u0001"); return JSON.parse(i < 0 ? e : e.slice(i + 1)); }
-function histStep(d){ var w = S.work ? S.work.id : ""; for(var j = HI + d; j >= 0 && j < HIST.length; j += d) if(histWork(HIST[j]) === w) return j; return -1; }
+function histStep(d){ var w = S.work ? S.work.id : "", cur = histEntry(); for(var j = HI + d; j >= 0 && j < HIST.length; j += d) if(histWork(HIST[j]) === w && HIST[j] !== cur) return j; return -1; }   // 지금과 같은 조합인 기록은 건너뛴다(눌러도 바뀌지 않는 이동을 막는다)
 D.slots.forEach(function(s){ if(s.optional) S.on[s.id] = !!s.on; });
 try{ var raw = JSON.parse(localStorage.getItem(KEY) || "null"); if(raw){ ["lock","on","strict","wild","saved","format","custom","origin","blank","work","hist","hi"].forEach(function(k){ if(raw[k] !== undefined) S[k] = raw[k]; }); if(raw.pick) S.pick = raw.pick; } }catch(e){}
 // 새로 생긴 켜고 끄는 칸은 기본값을 따른다(주변 인물은 시리즈 형식일 때 켠다)
@@ -791,10 +791,12 @@ function storeMsg(ok, msg){
   if(!/^https?:$/.test(location.protocol) || !STORE && ok === undefined){ el.className = "storestate"; el.textContent = "작업 내용이 이 브라우저에만 저장됩니다. '뷰어 열기' 파일로 열면 프로젝트의 '작업' 폴더에도 저장됩니다."; return; }
   el.className = "storestate" + (ok ? " on" : ""); el.textContent = ok ? "작업 내용이 프로젝트의 '작업' 폴더에 자동으로 저장됩니다." : "'작업' 폴더에 저장하지 못했습니다. 연결 프로그램이 켜져 있는지 확인해 주세요.";
 }
+var STORE_READY = false;   // initStore가 한 번이라도 폴더 내용을 받아 왔는지
 function initStore(){
   // 시작할 때 '작업' 폴더의 내용과 브라우저의 내용 가운데 더 새로운 쪽을 쓴다. 브라우저가 비어 있으면 폴더의 내용을 불러온다.
   return fetch("/api/store").then(function(r){ return r.json().then(function(j){ j.httpOk = r.ok; return j; }); }).then(function(res){
     if(!res.httpOk){ storeMsg(false, res.error || "'작업' 폴더의 파일을 열 수 없습니다. 브라우저에만 저장됩니다."); return; }
+    STORE_READY = true;
     if(res.corrupt) setTimeout(function(){ toast("'작업/상태.json'을 읽지 못해 '작업/백업' 폴더로 옮겨 두었습니다"); }, 600);
     var d = res.data;
     BASE = (d && d.updated) || "";
@@ -1352,7 +1354,11 @@ $("wcNew").onclick = function(){
   toast("새 조합으로 시작합니다. 지금까지의 작품은 왼쪽 '저장한 조합'에 넣어 두었습니다");
 };
 $("wcCancel").onclick = function(){
-  S.pick = JSON.parse(WC.prev); WC = null; closeWorkChange(); pushHist(); CHANGED = {}; render();
+  // 되돌릴 값이 그사이 지워진 선택지(내 것)이면 그 칸은 지금 값을 둔다. 되돌리면 칸이 '(미정)'으로 비어 조합이 덜 찬 상태가 된다.
+  var prev = JSON.parse(WC.prev), kept = false;
+  D.slots.forEach(function(s){ if(prev[s.id] && !s.byId[prev[s.id]]){ prev[s.id] = S.pick[s.id]; kept = true; } });
+  S.pick = prev; WC = null; closeWorkChange(); if(kept) LASTPICK = JSON.stringify(S.pick); pushHist(); CHANGED = {}; render();
+  if(kept) toast("지운 선택지 자리에는 새로 뽑은 값을 두었습니다");
 };
 $("wcScrim").onclick = function(){ $("wcCancel").onclick(); };
 $("wc").addEventListener("keydown", function(e){ if(e.key === "Escape"){ e.stopPropagation(); $("wcCancel").onclick(); } });
@@ -1672,13 +1678,23 @@ $("imStop").onclick = stopAI;
 $("im").addEventListener("keydown", function(e){ if(e.key === "Escape"){ e.stopPropagation(); if($("imPop")){ closeImPick(); return; } closeImport(); } });
 // 파일 넣기: .md/.txt 는 이야기로, .json 은 채팅에서 받은 가져오기 파일로 읽는다(확인 화면부터 시작).
 function imReadFile(f){
-  if(!f) return; var rd = new FileReader();
+  if(!f) return;
+  var err = function(m){ $("imState").textContent = m; $("imState").className = "aistate err"; };
+  // 끌어다 놓기는 파일 고르기 창의 종류 제한을 거치지 않는다. 글 파일이 아니면 읽지 않는다(읽으면 깨진 글자가 칸을 덮는다).
+  if(!/\.(md|markdown|txt|text|json)$/i.test(f.name) && !/^text\//.test(f.type || "")) return err("'" + f.name + "'은(는) 읽을 수 없는 파일입니다. .md나 .txt 파일, 또는 글을 복사해 붙여 넣어 주세요");
+  var rd = new FileReader();
   rd.onload = function(){
-    $("imFileName").textContent = f.name;
+    var txt = String(rd.result || "");
+    $("imState").textContent = ""; $("imState").className = "aistate";
     if(/\.json$/i.test(f.name)){
-      try{ var j = JSON.parse(rd.result); if(!j.text || !j.slots) throw new Error(); IM.text = j.text; IM.res = j; $("imText").value = j.text; renderReview(); imStep(2); }
-      catch(e){ $("imState").textContent = "가져오기 파일의 형식이 아닙니다"; $("imState").className = "aistate err"; }
-    } else $("imText").value = String(rd.result);
+      try{ var j = JSON.parse(txt); if(!j.text || !j.slots) throw new Error(); IM.text = j.text; IM.res = j; $("imText").value = j.text; $("imFileName").textContent = f.name; renderReview(); imStep(2); }
+      catch(e){ err("가져오기 파일의 형식이 아닙니다"); }
+      return;
+    }
+    if(!txt.trim()) return err("'" + f.name + "'에 내용이 없습니다. 적어 둔 이야기는 그대로 두었습니다");
+    $("imText").value = txt; $("imFileName").textContent = f.name;
+    $("imText").dispatchEvent(new Event("input", { bubbles: true }));   // 적던 이야기 보관에도 반영한다
+    if(txt.length > 30000){ $("imState").textContent = "글이 길어서(" + num(txt.length) + "자) AI에는 앞부분과 끝부분만 보냅니다"; }
   };
   rd.readAsText(f);
 }
@@ -1741,7 +1757,7 @@ function loadUsage(){ fetch("/api/usage").then(function(r){ return r.json(); }).
 function initAI(){
   renderModels(); storeMsg();
   if(!/^https?:$/.test(location.protocol)) return;
-  fetch("/api/status").then(function(r){ return r.ok ? r.json() : null; }).then(function(s){ if(!s) return; TOKEN = s.token || ""; if(s.ok && s.models && s.models.length){ CLAUDE_MODELS = s.models; renderModels(); loadUsage(); } return initStore(); }).catch(function(){ storeMsg(); });
+  fetch("/api/status").then(function(r){ return r.ok ? r.json() : null; }).then(function(s){ if(!s) return; TOKEN = s.token || ""; if(s.ok && s.models && s.models.length){ CLAUDE_MODELS = s.models; renderModels(); loadUsage(); } return initStore(); }).catch(function(){ offline(true); storeMsg(); });   // 연결 프로그램이 꺼진 채로 열리면 바로 알린다
 }
 function refreshToken(){ return fetch("/api/status").then(function(r){ return r.json(); }).then(function(s){ TOKEN = (s && s.token) || ""; }); }
 /* 쓰는 중인 요청을 중단한다. 연결 프로그램에는 Claude 프로세스를 끝내라고 알리고, 기다리던 요청은 끊는다. */
@@ -1872,7 +1888,12 @@ window.addEventListener("beforeunload", function(e){
 });
 // 충돌 띠: 최신 내용 불러오기(이 창의 내용은 백업 사본으로 남는다) 또는 이 창의 내용으로 덮어쓰기
 $("offRetry").onclick = function(){
-  fetch("/api/status").then(function(r){ return r.json(); }).then(function(s){ TOKEN = s.token || ""; offline(false); STORE = !STORE_LOST; if(STORE){ touch(); pushStore(); } toast("다시 연결되었습니다"); })
+  fetch("/api/status").then(function(r){ return r.json(); }).then(function(s){
+    TOKEN = s.token || ""; offline(false);
+    // 꺼진 채로 열렸던 창은 Claude 모델 목록과 '작업' 폴더 연결을 처음부터 받아 온다(그대로 두면 Gemini만 남아 AI 쓰기가 시작되지 않는다)
+    if(!CLAUDE_MODELS.length && s.ok && s.models && s.models.length){ CLAUDE_MODELS = s.models; renderModels(); loadUsage(); }
+    if(!STORE_READY){ initStore(); toast("다시 연결되었습니다"); return; }
+    STORE = !STORE_LOST; if(STORE){ touch(); pushStore(); } toast("다시 연결되었습니다"); })
   .catch(function(){ toast("아직 연결되지 않았습니다. '뷰어 열기'를 실행했는지 확인해 주세요"); });
 };
 $("cfLoad").onclick = function(){ location.reload(); };
