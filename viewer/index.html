@@ -402,6 +402,9 @@ svg.ck{width:13px;height:13px;flex:none;stroke:var(--green);fill:none;stroke-wid
 #sv .imnow p{font-size:14.5px}
 .conflictbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 16px;padding:14px 18px;border-radius:18px;background:var(--warn-bg);box-shadow:inset 0 0 0 1px #F7C5C6}
 .conflictbar b{display:block;color:var(--warn);font-size:15px} .conflictbar span{display:block;font-size:13.5px;color:var(--text-2);margin-top:2px}
+.dockhint{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12.5px;color:var(--text-2);background:#fff;padding:6px 12px;border-radius:12px;box-shadow:0 4px 14px rgba(17,24,39,.12)}
+.conflictbar.off{background:var(--amber-bg);box-shadow:inset 0 0 0 1px #F3D28B} .conflictbar.off b{color:var(--amber)}
+.sitem .wt{display:block;font-size:14px;font-weight:700;color:var(--ink);margin:2px 0 1px}
 [hidden]{display:none!important}
 .rdtop2{display:flex;gap:6px;margin:14px 0 0;overflow-x:auto;scrollbar-width:none}
 .rdtop2::-webkit-scrollbar{display:none}
@@ -452,6 +455,7 @@ svg.ck{width:13px;height:13px;flex:none;stroke:var(--green);fill:none;stroke-wid
 
   <div class="main">
     <div class="col">
+      <div class="conflictbar off" id="offBar" hidden><div><b>연결 프로그램과 연결이 끊겼습니다</b><span>AI로 쓰기와 '작업' 폴더 저장이 멈춘 상태입니다. 작업 내용은 이 브라우저에 남아 있습니다. 프로젝트 폴더의 '뷰어 열기'를 다시 실행한 뒤 '다시 확인'을 눌러 주세요.</span></div><div class="spacer"></div><button class="btn primary" id="offRetry">다시 확인</button></div>
       <div class="conflictbar" id="conflictBar" hidden><div><b>이 창의 작업은 '작업' 폴더에 저장되지 않고 있습니다</b><span>다른 창에서 먼저 작업 내용이 바뀌었습니다. 어느 쪽 내용을 쓸지 골라 주세요.</span></div><div class="spacer"></div><button class="btn" id="cfLoad">다른 창의 최신 내용 불러오기</button><button class="btn primary" id="cfMine">이 창의 내용으로 덮어쓰기</button></div>
       <div class="kicker"><span>이번 조합</span><span id="origin"></span><span id="flags"></span></div>
       <section class="hero">
@@ -515,6 +519,7 @@ svg.ck{width:13px;height:13px;flex:none;stroke:var(--green);fill:none;stroke-wid
 
 <!-- 저장과 내보내기: 어디에서나 보이도록 화면 아래에 띄워 둔다 -->
 <div class="dock" id="dock" role="toolbar" aria-label="저장과 내보내기">
+  <span class="dockhint" id="dockHint" hidden>칸을 모두 채우면 저장하고 내보낼 수 있습니다</span>
   <button class="btn" id="btnSave" title="지금 조합을 왼쪽 '저장한 조합' 목록에 넣습니다. 작업 내용은 따로 누르지 않아도 '작업' 폴더에 자동으로 저장됩니다">목록에 넣기</button>
   <button class="btn" id="btnMD" title="지금 조합과 AI가 쓴 내용 전체를 마크다운 파일 하나로 프로젝트의 작업 폴더에 저장합니다">MD 파일로 저장</button>
   <button class="btn round" id="btnMDdown" title="MD 파일을 내 컴퓨터의 다운로드 폴더로 내려받기" aria-label="MD 파일 내려받기"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button>
@@ -718,8 +723,10 @@ function pushStore(){
     if(pushAgain){ pushAgain = false; pushStore(); }
   }, function(){ pushing = false; pushAgain = false; storeMsg(false); });
 }
+function offline(on){ if(/^https?:$/.test(location.protocol)) $("offBar").hidden = !on; }
 function storeMsg(ok, msg){
   var el = $("storeState");
+  if(ok === false && !msg) offline(true); else if(ok) offline(false);
   if(msg){ el.className = "storestate"; el.textContent = msg; return; }
   if(!/^https?:$/.test(location.protocol) || !STORE && ok === undefined){ el.className = "storestate"; el.textContent = "작업 내용이 이 브라우저에만 저장됩니다. '뷰어 열기' 파일로 열면 프로젝트의 '작업' 폴더에도 저장됩니다."; return; }
   el.className = "storestate" + (ok ? " on" : ""); el.textContent = ok ? "작업 내용이 프로젝트의 '작업' 폴더에 자동으로 저장됩니다." : "'작업' 폴더에 저장하지 못했습니다. 연결 프로그램이 켜져 있는지 확인해 주세요.";
@@ -895,10 +902,11 @@ function render(){
   // 칸이 다 차기 전에는 구성과 내보내기를 쓰지 않는다.
   $("make").hidden = !full; $("castSec").hidden = !full; $("makeWait").hidden = full; $("btnGoMake").hidden = !full;
   ["btnSave","btnMD","btnMDdown","btnHandoff"].forEach(function(id){ $(id).disabled = !full; });
+  $("dockHint").hidden = full;
   var rares = [], clashes = [];
   D.slots.forEach(function(s){ if(!active(s)) return; var o = s.byId[S.pick[s.id]]; if(!o) return; if(o.rare) rares.push(s.name); if(reason(s,o,S.pick)) clashes.push(s.name); });
   var pr = (D.presets || []).filter(function(p){ return p.id === S.origin; })[0];
-  $("origin").innerHTML = (S.work ? '<span class="origin work" title="AI로 쓴 글이 이 작품에 묶여 있습니다. 설정 칸을 바꾸면 어떻게 할지 묻습니다">작품</span> ' : "") + (pr ? '<span class="origin">출발점: ' + esc(pr.title) + '</span>' : "");
+  $("origin").innerHTML = (S.work ? '<span class="origin work" title="AI로 쓴 글이 이 작품에 묶여 있습니다. 설정 칸을 바꾸면 어떻게 할지 묻습니다. 이름은 왼쪽 목록에서 바꿀 수 있습니다">작품' + (S.work.title ? " · " + esc(S.work.title) : "") + '</span> ' : "") + (pr ? '<span class="origin">출발점: ' + esc(pr.title) + '</span>' : "");
   $("flags").innerHTML = (rares.length ? '<span class="flag rare">뻔하지 않은 설정: '+esc(rares.join(", "))+'</span> ' : "") + (clashes.length ? '<span class="flag clash">안 어울림: '+esc(clashes.join(", "))+'</span>' : "");
   $("grid").innerHTML = D.groups.map(function(g){
     var rows = D.slots.filter(function(s){ return s.group === g.id; }).map(function(s){
@@ -946,11 +954,17 @@ function renderSaved(){
   $("savedCount").textContent = S.saved.length ? S.saved.length : "";
   $("savedList").innerHTML = S.saved.length ? S.saved.map(function(it, i){
     var cur = anyPick() && sameAsSaved(it);
-    return '<div class="sitem'+(cur ? " cur" : "")+'"><div><div class="txt" data-act="load" data-i="'+i+'">'+(cur ? '<span class="tag now">지금 보는 중</span>' : "")+(it.work ? '<span class="tag work">작품</span>' : "")+(it.format ? '<span class="tag">'+esc(fmt(it.format).label)+'</span>' : "")+esc(logline(it.pick,true))+'</div>'
+    return '<div class="sitem'+(cur ? " cur" : "")+'"><div><div class="txt" data-act="load" data-i="'+i+'">'+(cur ? '<span class="tag now">지금 보는 중</span>' : "")+(it.work ? '<span class="tag work">작품</span>' + (it.work.title ? '<b class="wt">' + esc(it.work.title) + '</b>' : "") : "")+(it.format ? '<span class="tag">'+esc(fmt(it.format).label)+'</span>' : "")+esc(logline(it.pick,true))+'</div>'
       + '<input data-i="'+i+'" placeholder="메모" value="'+esc(it.memo||"")+'"></div>'
       + '<span class="tools"><button class="ic" title="글로 복사" data-act="copy" data-i="'+i+'"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15V6a1 1 0 0 1 1-1h9"/></svg></button>'
+      + (it.work ? '<button class="ic" title="작품 이름 바꾸기" data-act="rename" data-i="'+i+'">'+IC.pen+'</button>' : "")
       + '<button class="ic" title="삭제" data-act="del" data-i="'+i+'">'+IC.x+'</button></span></div>';
   }).join("") : '<div class="empty">마음에 드는 조합을 저장하면 여기에 쌓입니다.</div>';
+}
+// 작품에 묶인 글(기획, 화, 인물 시트, 원작 메모)을 지운다. 목록에서 지운 뒤 되돌릴 시간이 지났을 때와, 저장하지 않고 버린 작품에 쓴다.
+function purgeWork(id){
+  if(!id || (S.work && S.work.id === id) || S.saved.some(function(x){ return x.work && x.work.id === id; })) return;
+  var n = 0; Object.keys(AI).forEach(function(k){ if(k.indexOf("w:" + id) >= 0){ delete AI[k]; n++; } }); if(n) saveAI();
 }
 function toastUndo(m, label, fn){
   var t = $("toast"); t.innerHTML = esc(m) + "<u>" + esc(label) + "</u>"; t.classList.add("show", "act"); clearTimeout(toastT);
@@ -1214,7 +1228,7 @@ function setBasis(kind, id){ if(id === "plan") kind = "plan"; var k = docKey(kin
 function ensureWork(){
   if(S.work) return;
   var old = docBase(), id = Date.now().toString(36);
-  S.work = { id: id, at: new Date().toISOString(), title: logline(S.pick, true) };
+  S.work = { id: id, at: new Date().toISOString(), title: short(L("era")) + " · " + L("top_role") + "와 " + L("bot_role") };
   var nb = docBase();
   Object.keys(AI).forEach(function(k){
     var hit = k.indexOf("|" + old) >= 0 && (k.indexOf("ch|" + old) === 0 || FORMATS.some(function(f){ return k.indexOf(f.id + "|" + old) === 0; }));
@@ -1282,12 +1296,12 @@ function syncInstruction(kind, id){
   return "이 글을 쓴 뒤에 아래가 바뀌었다. 바뀐 내용에 맞춰 이 글을 고친다. 바뀐 점과 관계없는 부분은 그대로 둔다.\n" + staleText(why);
 }
 function syncAll(){
-  var list = staleList(); if(!list.length) return; CHAIN_STOP = false; var wid = S.work && S.work.id;
+  var list = staleList(); if(!list.length) return; CHAIN_STOP = false; var wid = S.work && S.work.id, total = list.length, done = 0;
   (function next(){
-    if(CHAIN_STOP){ syncState("중단했습니다", true); renderSync(); return; }
+    if(CHAIN_STOP){ syncState("중단했습니다 · " + total + "개 가운데 " + done + "개를 맞추었습니다", true); renderSync(); return; }
     if((S.work && S.work.id) !== wid){ syncState("작품이 바뀌어서 멈췄습니다", true); return; }
     var x = staleList()[0]; if(!x){ syncState("모두 맞추었습니다"); renderSync(); return; }
-    reviseCore(x.kind, x.id, syncInstruction(x.kind, x.id), $("syncState"), true).then(function(ok){ if(ok) next(); else renderSync(); });
+    reviseCore(x.kind, x.id, syncInstruction(x.kind, x.id), $("syncState"), true).then(function(ok){ if(ok){ done++; next(); } else { renderSync(); chainFail($("syncState"), total, done, "'차례로 모두 맞추기'"); } });
   })();
 }
 function syncState(msg, err){ $("syncState").textContent = msg; $("syncState").className = "aistate" + (err ? " err" : ""); }
@@ -1486,8 +1500,12 @@ function applyImport(){
   closeImport(true);
   window.scrollTo({ top: 0, behavior: "smooth" });
   toast("작품으로 만들었습니다" + (steps.length ? ". 고른 범위를 차례로 쓰기 시작합니다" : ""));
-  if(steps.length){ CHAIN_STOP = false; var wid = S.work.id;
-    (function next(){ if(!steps.length || CHAIN_STOP || !S.work || S.work.id !== wid) return; steps.shift()().then(function(ok){ if(ok) next(); }); })(); }
+  if(steps.length){ CHAIN_STOP = false; var wid = S.work.id, total = steps.length, done = 0;
+    (function next(){
+      if(!steps.length){ toast("고른 범위를 모두 썼습니다"); return; }
+      if(CHAIN_STOP || !S.work || S.work.id !== wid) return;
+      steps.shift()().then(function(ok){ if(ok){ done++; next(); } else toast("이어서 쓰기가 멈췄습니다 · " + total + "단계 가운데 " + done + "단계를 마쳤습니다. 남은 것은 각 영역의 버튼으로 이어서 쓸 수 있습니다"); });
+    })(); }
 }
 $("btnImport2").onclick = openImport;
 // 지금 화면이 '저장한 조합'의 어느 항목과 같은지(작품은 같은 작품, 조합은 같은 칸 값).
@@ -1508,7 +1526,8 @@ $("imS0").addEventListener("click", function(e){
   if(a === "cancel"){ closeImport(true); return; }
   if(a === "drop" && (S.work || aiCount()) && !confirm("저장하지 않고 지우면 지금 화면의 작업은 목록에 남지 않습니다. 계속할까요?")) return;
   if(a === "save"){ saveCurrent(); toast("지금 작업을 왼쪽 '저장한 조합'에 넣어 두었습니다"); }
-  clearCurrent(); imStep(1); $("imText").focus();
+  var dropped = a === "drop" && S.work ? S.work.id : null;
+  clearCurrent(); if(dropped) purgeWork(dropped); imStep(1); $("imText").focus();
 });
 $("imText").addEventListener("input", function(){ try{ localStorage.setItem(IMD, this.value); }catch(e){} });
 $("imGo").onclick = analyze; $("imApply").onclick = applyImport;
@@ -1610,7 +1629,7 @@ function callClaude(prompt, retried){
   var model = aiModel(), run = retried ? RUN : newRun(true);
   return fetch("/api/ai", { method: "POST", signal: run.ctl.signal, headers: { "Content-Type": "application/json", "X-Viewer-Token": TOKEN }, body: JSON.stringify({ prompt: prompt, model: model, id: run.id }) })
   .then(function(r){ return r.json().then(function(jn){ return { ok: r.ok, body: jn }; }, function(){ return { ok: false, body: { error: "연결 프로그램의 응답을 읽지 못했습니다" } }; }); },
-        function(){ if(run.stopped) throw stoppedErr(); throw new Error("연결 프로그램이 꺼져 있습니다. '뷰어 열기' 파일을 다시 실행해 주세요"); })
+        function(){ if(run.stopped) throw stoppedErr(); offline(true); throw new Error("연결 프로그램이 꺼져 있습니다. '뷰어 열기' 파일을 다시 실행해 주세요"); })
   .then(function(res){
     if(run.stopped || res.body.code === "cancelled") throw stoppedErr();
     // 연결 프로그램을 다시 켜면 확인 값이 바뀐다. 한 번만 새로 받아서 다시 보낸다.
@@ -1705,6 +1724,10 @@ window.addEventListener("beforeunload", function(e){
   if(busy || (RD && RD.editing)){ e.preventDefault(); e.returnValue = ""; return ""; }
 });
 // 충돌 띠: 최신 내용 불러오기(이 창의 내용은 백업 사본으로 남는다) 또는 이 창의 내용으로 덮어쓰기
+$("offRetry").onclick = function(){
+  fetch("/api/status").then(function(r){ return r.json(); }).then(function(s){ TOKEN = s.token || ""; offline(false); STORE = !STORE_LOST; if(STORE){ touch(); pushStore(); } toast("다시 연결되었습니다"); })
+  .catch(function(){ toast("아직 연결되지 않았습니다. '뷰어 열기'를 실행했는지 확인해 주세요"); });
+};
 $("cfLoad").onclick = function(){ location.reload(); };
 $("cfMine").onclick = function(){
   if(!confirm("다른 창에서 바꾼 내용 대신 이 창의 내용을 '작업' 폴더에 저장합니다. 다른 창의 내용은 '작업/백업'에 하루 단위 사본으로만 남습니다. 계속할까요?")) return;
@@ -1738,13 +1761,19 @@ function renderEps(){
 }
 function epState(msg, err){ $("epState").textContent = msg; $("epState").className = "aistate" + (err ? " err" : ""); }
 function writeEpsFrom(list){
-  var base = sig(); CHAIN_STOP = false;
+  var base = sig(), total = list.length, done = 0; CHAIN_STOP = false;
   (function next(){
-    if(!list.length) return;
-    if(CHAIN_STOP){ epState("중단했습니다", true); return; }
+    if(!list.length){ if(total > 1) epState(total + "화를 모두 썼습니다"); return; }
+    if(CHAIN_STOP){ epState("중단했습니다 · " + total + "화 가운데 " + done + "화를 썼습니다", true); return; }
     if(sig() !== base){ epState("조합이 바뀌어서 남은 화는 쓰지 않고 멈췄습니다", true); return; }
-    writeEp(list.shift()).then(function(ok){ if(ok) next(); });
+    writeEp(list.shift()).then(function(ok){ if(ok){ done++; next(); } else chainFail($("epState"), total, done, "'남은 " + (total - done) + "화 모두 쓰기'"); });
   })();
+}
+// 연달아 쓰다가 실패하면, 오류와 함께 어디까지 썼는지와 다시 시도하는 방법을 남긴다.
+function chainFail(el, total, done, how){
+  if(total < 2) return;
+  el.textContent = el.textContent + " · " + total + "개 가운데 " + done + "개를 썼습니다. 남은 것은 " + how + "로 다시 시도할 수 있습니다";
+  el.className = "aistate err";
 }
 function stChip(done, writing, stale){ return '<span class="st' + (stale && !writing ? " warn" : "") + '">' + (writing ? "쓰는 중" : stale ? "기준이 바뀜" : done ? '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>완료' : "아직") + '</span>'; }
 function writeEp(n){
@@ -1856,13 +1885,13 @@ $("cast").addEventListener("click", function(e){
   if(b){ var id = b.dataset.cast; if(AI[castKey(id)]) openReader("cast", id); else writeCast(id); }
 });
 $("castAll").onclick = function(){
-  var todo = castList().filter(function(c){ return !AI[castKey(c.id)]; }).map(function(c){ return c.id; });
+  var todo = castList().filter(function(c){ return !AI[castKey(c.id)]; }).map(function(c){ return c.id; }), total = todo.length, done = 0;
   var base = castKey(""); CHAIN_STOP = false;
   (function next(){
-    if(!todo.length) return;
-    if(CHAIN_STOP){ castState("중단했습니다", true); return; }
+    if(!todo.length){ if(total > 1) castState(total + "명을 모두 썼습니다"); return; }
+    if(CHAIN_STOP){ castState("중단했습니다 · " + total + "명 가운데 " + done + "명을 썼습니다", true); return; }
     if(castKey("") !== base){ castState("조합이 바뀌어서 남은 인물은 쓰지 않고 멈췄습니다", true); return; }
-    writeCast(todo.shift()).then(function(ok){ if(ok) next(); });
+    writeCast(todo.shift()).then(function(ok){ if(ok){ done++; next(); } else chainFail($("castState"), total, done, "'남은 인물 " + (total - done) + "명 쓰기'"); });
   })();
 };
 $("castCopyAll").onclick = function(){ copy(castText(), "인물 시트를 모두 복사했습니다"); };
@@ -2226,6 +2255,10 @@ $("savedList").addEventListener("click", function(e){
     if(!S.work && !isSavedNow()){ askOpen(it); return; }
     openSaved(it);
   }
+  else if(b.dataset.act === "rename"){
+    var nt = prompt("작품 이름", it.work.title || ""); if(nt === null) return; nt = nt.replace(/\s+/g, " ").trim().slice(0, 60); if(!nt) return;
+    it.work.title = nt; if(S.work && S.work.id === it.work.id) S.work.title = nt; persist(); renderSaved(); render(); toast("작품 이름을 바꾸었습니다");
+  }
   else if(b.dataset.act === "del"){
     if(it.work){
       var keep = S.work, nb; S.work = it.work; nb = aiCount(); S.work = keep;
@@ -2233,6 +2266,7 @@ $("savedList").addEventListener("click", function(e){
     }
     S.saved.splice(i,1); persist(); renderSaved();
     toastUndo((it.work ? "작품을" : "조합을") + " 목록에서 지웠습니다", "되돌리기", function(){ S.saved.splice(Math.min(i, S.saved.length), 0, it); persist(); renderSaved(); toast("되돌렸습니다"); });
+    if(it.work) setTimeout(function(){ purgeWork(it.work.id); }, 6500);   // 되돌리지 않았으면 그 작품의 글도 정리한다
   }
   else if(b.dataset.act === "copy"){ var keepOn = S.on; if(it.on) S.on = it.on; var t = fullText(it.pick) + (it.memo ? "\n\n메모: "+it.memo : ""); S.on = keepOn; copy(t, "조합을 글로 복사했습니다"); }
 });
