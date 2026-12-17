@@ -1305,8 +1305,12 @@ function preview(text){
 }
 function rdItems(kind){
   var f = fmt(S.format);
-  if(kind === "plan"){ var h = AI[sig()]; return [{ id: "plan", label: f.label + " 기획", hit: h }]; }
-  if(kind === "ep"){ var a = []; for(var i = 1; i <= (f.episodes || 0); i++) a.push({ id: String(i), label: i + "화", hit: AI[sig() + "|ep" + i] }); return a; }
+  // 기획과 화별 내용은 한 묶음이다. 시리즈라면 창 안에서 기획 → 1화 → 2화 … 로 옮겨 다닌다.
+  if(kind === "plan" || kind === "ep"){
+    var a = [{ id: "plan", label: f.label + " 기획", hit: AI[sig()] }];
+    for(var i = 1; i <= (f.episodes || 0); i++) a.push({ id: String(i), label: i + "화", hit: AI[sig() + "|ep" + i] });
+    return a;
+  }
   return castList().map(function(c){ return { id: c.id, label: c.name, sub: c.line, hit: AI[castKey(c.id)] }; });
 }
 function rcard(kind, id, kicker, title, hit){
@@ -1327,7 +1331,7 @@ function renderReader(){
   var items = rdItems(RD.kind), i = Math.max(0, items.map(function(x){ return x.id; }).indexOf(RD.id)), cur = items[i];
   if(!cur){ closeReader(); return; }
   RD.id = cur.id;
-  var kindName = { plan: "이야기 기획", ep: "화별 내용", cast: "인물 시트" }[RD.kind];
+  var kindName = RD.kind === "cast" ? "인물 시트" : fmt(S.format).episodes ? "기획과 화별 내용" : "이야기 기획";
   $("rdKicker").textContent = kindName + (items.length > 1 ? " · " + (i + 1) + " / " + items.length : "");
   $("rdTitle").textContent = cur.label + (cur.sub ? " · " + cur.sub : "");
   $("rdSeg").hidden = items.length < 2;
@@ -1336,14 +1340,14 @@ function renderReader(){
   }).join("");
   var body = $("rdBody");
   if(cur.hit){ body.innerHTML = '<p class="rmeta">' + esc(cur.hit.model) + (cur.hit.edited ? " · 직접 고침" : "") + " · " + num(cur.hit.text.length) + "자" + (cur.hit.at ? " · " + esc(cur.hit.at.slice(0, 16).replace("T", " ")) : "") + '</p>' + md(cur.hit.text); }
-  else body.innerHTML = '<div class="rempty"><b>아직 쓰지 않았습니다.</b><span>' + esc(RD.kind === "cast" ? "이 인물의 시트를 쓰면 여기에 나타납니다." : "이 화를 쓰면 여기에 나타납니다.") + '</span><button class="btn primary" data-rwrite="1">' + esc(cur.label + (RD.kind === "cast" ? " 시트 쓰기" : " 쓰기")) + '</button></div>';
+  else body.innerHTML = '<div class="rempty"><b>아직 쓰지 않았습니다.</b><span>' + esc(RD.kind === "cast" ? "이 인물의 시트를 쓰면 여기에 나타납니다." : cur.id === "plan" ? "'AI로 채우기'로 기획을 쓰면 여기에 나타납니다." : "이 화를 쓰면 여기에 나타납니다." + (AI[sig()] ? "" : " 먼저 기획을 써 주세요.")) + '</span><button class="btn primary" data-rwrite="1">' + esc(RD.kind === "cast" ? cur.label + " 시트 쓰기" : cur.id === "plan" ? "기획 쓰기" : cur.label + " 쓰기") + '</button></div>';
   body.scrollTop = 0;
   $("rdCopy").hidden = $("rdRewrite").hidden = $("rdEdit").hidden = !cur.hit; $("rdSave").hidden = $("rdCancel").hidden = true; RD.editing = false; $("rdSeg").classList.remove("locked");
   $("rdPrev").disabled = i === 0; $("rdNext").disabled = i === items.length - 1;
   $("rdPrev").hidden = $("rdNext").hidden = items.length < 2; document.querySelector(".rdfoot").hidden = items.length < 2;
   var sel = $("rdSeg").querySelector('[aria-selected="true"]'); if(sel && sel.scrollIntoView) sel.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
-function rdKey(kind, id){ return kind === "plan" ? sig() : kind === "ep" ? sig() + "|ep" + id : castKey(id); }
+function rdKey(kind, id){ return kind === "cast" ? castKey(id) : id === "plan" ? sig() : sig() + "|ep" + id; }
 function rdEditing(on){
   ["rdEdit","rdCopy","rdRewrite"].forEach(function(x){ $(x).hidden = on; }); $("rdSave").hidden = $("rdCancel").hidden = !on;
   $("rdSeg").classList.toggle("locked", on); $("rdPrev").disabled = $("rdNext").disabled = on || $("rdPrev").disabled && $("rdNext").disabled;
@@ -1368,7 +1372,7 @@ $("rdEdit").onclick = rdStartEdit; $("rdSave").onclick = rdSave; $("rdCancel").o
 function rdMove(d){ if(RD.editing) return; var items = rdItems(RD.kind), i = items.map(function(x){ return x.id; }).indexOf(RD.id) + d; if(items[i]){ RD.id = items[i].id; renderReader(); } }
 function rdWrite(){
   var k = RD.kind, id = RD.id; closeReader();
-  if(k === "plan") $("btnAI").onclick(); else if(k === "ep") writeEp(+id); else writeCast(id);
+  if(k === "cast") writeCast(id); else if(id === "plan") $("btnAI").onclick(); else writeEp(+id);
 }
 $("rdSeg").addEventListener("click", function(e){ var b = e.target.closest("[data-go]"); if(b && !RD.editing){ RD.id = b.dataset.go; renderReader(); } });
 $("rdBody").addEventListener("click", function(e){ if(e.target.closest("[data-rwrite]")) rdWrite(); });
@@ -1376,7 +1380,7 @@ $("rdPrev").onclick = function(){ rdMove(-1); }; $("rdNext").onclick = function(
 $("rdClose").onclick = closeReader; $("rdScrim").onclick = closeReader; $("rdRewrite").onclick = rdWrite;
 $("rdCopy").onclick = function(){ if(RD.editing) return;
   var cur = rdItems(RD.kind).filter(function(x){ return x.id === RD.id; })[0]; if(!cur || !cur.hit) return;
-  copy(RD.kind === "plan" ? logline(null, true) + "\n\n" + cur.hit.text : RD.kind === "ep" ? cur.label + "\n\n" + cur.hit.text : cur.hit.text, "글로 복사했습니다");
+  copy(RD.kind === "cast" ? cur.hit.text : cur.id === "plan" ? logline(null, true) + "\n\n" + cur.hit.text : cur.label + "\n\n" + cur.hit.text, "글로 복사했습니다");
 };
 $("rd").addEventListener("keydown", function(e){
   if(e.key === "Escape"){ e.stopPropagation(); closeReader(); return; }
