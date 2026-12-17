@@ -760,7 +760,7 @@ document.addEventListener("keydown", function(e){
   if(e.code === "Space" && !document.body.classList.contains("open")){ e.preventDefault(); roll(); }
 });
 
-$("ver").textContent = "선택지 " + D.slots.reduce(function(n,s){ return n + s.options.length; }, 0) + "개";
+$("ver").textContent = "선택지 " + D.slots.reduce(function(n,s){ return n + s.options.filter(function(o){ return !o.preset && !o.custom; }).length; }, 0) + "개";
 var ok = D.slots.every(function(s){ return S.pick[s.id] && s.byId[S.pick[s.id]]; });
 if(ok){ pushHist(); render(); } else { S.pick = {}; roll(); }
 })();
