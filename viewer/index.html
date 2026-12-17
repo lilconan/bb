@@ -353,6 +353,14 @@ html.noscroll{overflow:hidden}
 .syncbar b{color:var(--amber);font-weight:700}
 .wcfree{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:13.5px;color:var(--text-2)}
 .mscrim.top{z-index:70}.modal.top{z-index:71}
+/* 쓴 것과 안 쓴 것의 표시(A안): 체크와 흐린 글자 */
+svg.ck{width:13px;height:13px;flex:none;stroke:var(--green);fill:none;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;margin-right:-1px}
+.tabs button.todo:not([aria-pressed=true]),.rdtop2 button.todo:not([aria-selected=true]),.rdseg button.todo:not([aria-selected=true]){color:var(--text-4)}
+.tabs button.done:not([aria-pressed=true]),.rdseg button.done:not([aria-selected=true]){color:var(--ink)}
+.tabs button[aria-pressed=true] svg.ck,.rdseg button[aria-selected=true] svg.ck{stroke:#fff}
+.rdseg button.stale svg.ck{stroke:var(--amber)}
+.rdseg button.stale[aria-selected=true] svg.ck{stroke:#F3D28B}
+.tabs button{display:inline-flex;align-items:center;gap:5px}
 [hidden]{display:none!important}
 .rdtop2{display:flex;gap:6px;margin:14px 0 0;overflow-x:auto;scrollbar-width:none}
 .rdtop2::-webkit-scrollbar{display:none}
@@ -830,13 +838,14 @@ function render(){
   renderSaved();
   checkWorkChange();
 }
+var CKI = '<svg class="ck" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>';   // 쓴 것: 앞에 체크, 안 쓴 것: 흐린 글자(2026-12-17 A안)
 function renderFormats(){
   // 지금 조합으로 AI가 기획을 써 둔 형식에는 점을 찍고, 시리즈는 다 쓴 화의 수를 함께 적는다.
   var tail = "|" + docBase();
   $("segFormat").innerHTML = FORMATS.map(function(f){
     var has = !!AI[f.id + tail], n = 0; for(var k = 1; k <= (f.episodes || 0); k++) if(AI[f.id + tail + "|ep" + k]) n++;
     var tip = has ? "AI로 기획을 써 두었습니다" + (f.episodes ? " · " + n + "/" + f.episodes + "화" : "") : "아직 AI로 쓰지 않았습니다";
-    return '<button data-v="'+f.id+'" aria-pressed="'+(S.format === f.id)+'" class="'+(has ? "done" : "")+'" title="'+esc(tip)+'">'+(has ? '<i></i>' : "")+esc(f.label)+(f.episodes && n ? '<em>'+n+'/'+f.episodes+'</em>' : "")+'</button>';
+    return '<button data-v="'+f.id+'" aria-pressed="'+(S.format === f.id)+'" class="'+(has ? "done" : "todo")+'" title="'+esc(tip)+'">'+(has ? CKI : "")+esc(f.label)+(f.episodes && n ? '<em>'+n+'/'+f.episodes+'</em>' : "")+'</button>';
   }).join("");
 }
 function seg(id, v){ [].forEach.call($(id).children, function(b){ b.setAttribute("aria-pressed", String(+b.dataset.v === +v)); }); }
@@ -1581,7 +1590,7 @@ function renderReader(){
   $("rdTitle").textContent = cur.label + (cur.sub ? " · " + cur.sub : "");
   $("rdSeg").hidden = items.length < 2;
   $("rdSeg").innerHTML = items.map(function(x){
-    var st = x.hit && staleOf(RD.kind, x.id); return '<button role="tab" data-go="' + esc(x.id) + '" aria-selected="' + (x.id === cur.id) + '" class="' + (x.hit ? "done" : "") + (st ? " stale" : "") + '" title="' + (st ? "기준이 바뀜" : x.hit ? "씀" : "아직 쓰지 않음") + '">' + (x.hit ? '<i></i>' : "") + esc(x.label) + '</button>';
+    var st = x.hit && staleOf(RD.kind, x.id); return '<button role="tab" data-go="' + esc(x.id) + '" aria-selected="' + (x.id === cur.id) + '" class="' + (x.hit ? "done" : "todo") + (st ? " stale" : "") + '" title="' + (st ? "기준이 바뀜" : x.hit ? "씀" : "아직 쓰지 않음") + '">' + (x.hit ? CKI : "") + esc(x.label) + '</button>';
   }).join("");
   var body = $("rdBody");
   var why = cur.hit && staleOf(RD.kind, cur.id);
@@ -1623,10 +1632,10 @@ function renderRdTop(){
   var tail = "|" + docBase();
   var h = FORMATS.map(function(f){
     var has = !!AI[f.id + tail], n = 0; for(var k = 1; k <= (f.episodes || 0); k++) if(AI[f.id + tail + "|ep" + k]) n++;
-    return '<button role="tab" data-top="' + f.id + '" aria-selected="' + (RD.kind !== "cast" && S.format === f.id) + '">' + (has ? "<i></i>" : "") + esc(f.label) + (f.episodes && n ? "<em>" + n + "/" + f.episodes + "</em>" : "") + "</button>";
+    return '<button role="tab" data-top="' + f.id + '" aria-selected="' + (RD.kind !== "cast" && S.format === f.id) + '" class="' + (has ? "done" : "todo") + '">' + (has ? CKI : "") + esc(f.label) + (f.episodes && n ? "<em>" + n + "/" + f.episodes + "</em>" : "") + "</button>";
   }).join("");
   var cl = castList(), cn = cl.filter(function(c){ return AI[castKey(c.id)]; }).length;
-  $("rdTop").innerHTML = h + '<span class="sep"></span><button role="tab" data-top="cast" aria-selected="' + (RD.kind === "cast") + '">' + (cn ? "<i></i>" : "") + "인물<em>" + cn + "/" + cl.length + "</em></button>";
+  $("rdTop").innerHTML = h + '<span class="sep"></span><button role="tab" data-top="cast" aria-selected="' + (RD.kind === "cast") + '" class="' + (cn ? "done" : "todo") + '">' + (cn ? CKI : "") + "인물<em>" + cn + "/" + cl.length + "</em></button>";
 }
 $("rdTop").addEventListener("click", function(e){
   var b = e.target.closest("[data-top]"); if(!b || RD.editing) return;
