@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>비교: 시작하기 버튼</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{--green:#10AB7D;--green-2:#7DDCB3;--green-bg:#EDFAF6;--ink:#191F28;--text-2:#6B7684;--text-3:#8B95A1;--text-4:#B0B8C1;--line:#D1D6DB;--line-2:#E5E8EB;--gray-bg:#F5F6F8;--gray-bg-2:#F9FAFB;--shadow:0 4px 20px rgba(107,118,132,.2)}
+*{box-sizing:border-box}
+body{margin:0;background:#EEF0F3;color:var(--ink);font:15px/1.5 Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+.page{max-width:1500px;margin:0 auto;padding:40px 32px 80px}
+.page h1{font-size:26px;margin:0 0 6px;letter-spacing:-.02em}
+.page>p{margin:0 0 32px;color:var(--text-2)}
+.opt{margin-bottom:56px}
+.opt h2{font-size:20px;margin:0 0 4px} .opt h2 b{color:var(--green);margin-right:8px}
+.opt .why{margin:0 0 14px;color:var(--text-2);font-size:14.5px}
+.frame{position:relative;aspect-ratio:16/10;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 6px 24px rgba(17,24,39,.12)}
+.vp{position:absolute;left:0;top:0;width:1280px;height:800px;transform-origin:0 0;display:grid;grid-template-columns:292px 1fr}
+/* 화면 모형: 실제 뷰어의 사이드바와 본문 */
+.side{border-right:1px solid var(--line-2);padding:22px 16px 20px;display:flex;flex-direction:column;gap:22px}
+.brand{display:flex;gap:10px;align-items:center;padding:0 6px}
+.brand i{width:30px;height:30px;border-radius:9px;background:var(--green);display:grid;place-items:center;color:#fff;font-style:normal;font-weight:700}
+.brand b{display:block;font-size:15px} .brand span{display:block;font-size:12px;color:var(--text-3)}
+.sec h4{margin:0 8px 8px;font-size:13px;color:var(--text-3);font-weight:500}
+.seg{display:flex;gap:6px;padding:0 4px}
+.seg span{height:34px;padding:0 13px;border-radius:17px;font-size:14px;font-weight:500;color:var(--text-2);box-shadow:inset 0 0 0 1px var(--line-2);display:inline-flex;align-items:center}
+.seg span.on{background:var(--ink);color:#fff;box-shadow:none;font-weight:600}
+.help{margin:8px 8px 0;font-size:12.5px;color:var(--text-3);line-height:1.5}
+.sitem{padding:10px 12px;border-radius:12px}
+.sitem .t{font-size:14px;line-height:1.45} .sitem .tag{display:inline-block;font-size:11px;font-weight:600;color:var(--green);background:var(--green-bg);padding:1px 7px;border-radius:9px;margin-right:6px}
+.sitem .m{font-size:12.5px;color:var(--text-4);margin-top:4px}
+.main{background:#fff;padding:44px 40px;overflow:hidden}
+.kicker{font-size:13px;color:var(--green);font-weight:600;margin-bottom:12px}
+.hero{border-radius:28px;box-shadow:var(--shadow);padding:30px 32px 22px}
+.hero p{font-size:24px;line-height:1.55;margin:0;font-weight:700;letter-spacing:-.02em}
+.hero p em{font-style:normal;color:var(--green)}
+.hero .sub{margin-top:14px;color:var(--text-2);font-size:15px}
+.hero .acts{display:flex;gap:8px;margin-top:22px}
+.hero .acts span{height:44px;padding:0 18px;border-radius:22px;box-shadow:inset 0 0 0 1px var(--line);display:inline-flex;align-items:center;font-size:15px;font-weight:600}
+.hero .acts span.p{background:var(--green);color:#fff;box-shadow:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:28px}
+.card{background:var(--gray-bg-2);border-radius:24px;padding:18px 22px;height:190px}
+.card h5{margin:0 0 12px;font-size:14px;color:var(--text-2)}
+.card .r{margin-bottom:14px} .card .r i{display:block;font-style:normal;font-size:13px;color:var(--text-3)} .card .r b{font-size:17px}
+svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- 안별 시작 버튼 ---------- */
+.starts{display:flex;flex-direction:column;gap:8px}
+/* A: 테두리 카드 두 개(제목과 설명) */
+.A .st{display:block;padding:14px 16px;border-radius:18px;box-shadow:inset 0 0 0 1px var(--line-2);background:#fff}
+.A .st b{display:block;font-size:15px} .A .st small{display:block;font-size:12.5px;color:var(--text-3);margin-top:2px}
+/* B: 회색 바탕 카드 두 개 */
+.B .st{display:block;padding:14px 16px;border-radius:18px;background:var(--gray-bg)}
+.B .st b{display:block;font-size:15px} .B .st small{display:block;font-size:12.5px;color:var(--text-3);margin-top:2px}
+/* C: 아이콘이 있는 한 줄 버튼, 설명 없음 */
+.C .st{display:flex;align-items:center;gap:10px;height:46px;padding:0 14px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--line-2);font-size:15px;font-weight:600}
+.C .st .ar{margin-left:auto;color:var(--text-4)}
+/* D: 나란히 놓은 정사각 타일 */
+.D .starts{flex-direction:row}
+.D .st{flex:1;display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line-2);font-size:14px;font-weight:600;line-height:1.35}
+.D .st svg{color:var(--green);width:20px;height:20px}
+/* E: '시작하기' 묶음 상자 안의 두 줄 메뉴 */
+.E .starts{gap:0;border-radius:18px;box-shadow:inset 0 0 0 1px var(--line-2);overflow:hidden}
+.E .lab{padding:12px 16px 4px;font-size:12px;font-weight:600;color:var(--text-3)}
+.E .st{display:flex;align-items:center;gap:10px;padding:12px 16px;font-size:14.5px;font-weight:600}
+.E .st + .st{border-top:1px solid var(--line-2)}
+.E .st .ar{margin-left:auto;color:var(--text-4)}
+/* F: 가장 단순한 글자 링크 */
+.F .starts{gap:2px}
+.F .st{display:flex;align-items:center;gap:8px;padding:8px 8px;font-size:14.5px;font-weight:600;color:var(--ink)}
+.F .st svg{color:var(--green)}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>시작하기 버튼: 6개 안</h1>
+  <p>지금은 '인기작에서 시작하기'만 초록색으로 강조되어 있어서, 둘 가운데 하나만 눌러야 하는 것처럼 보입니다. 두 버튼을 같은 모양으로 맞추고 단순하게 만든 안입니다. 안마다 뷰어의 첫 화면 전체를 보여 줍니다.</p>
+  <div id="opts"></div>
+</div>
+<script>
+var ICON_STAR = '<svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>';
+var ICON_PEN = '<svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
+var AR = '<svg class="i ar" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
+var OPTS = [
+  ["A", "테두리 카드", "두 버튼 모두 흰 바탕에 얇은 테두리를 두고, 제목과 한 줄 설명을 그대로 둡니다. 지금 '내 이야기로 시작하기'의 모양으로 맞춘 안입니다."],
+  ["B", "회색 바탕 카드", "테두리 없이 연한 회색 바탕만 깔아 차분하게 둡니다. 제목과 설명은 유지합니다."],
+  ["C", "한 줄 버튼", "설명을 빼고 아이콘, 제목, 화살표만 한 줄에 둡니다. 높이가 줄어 사이드바가 가벼워집니다."],
+  ["D", "나란히 놓은 타일", "두 버튼을 가로로 나란히 두고, 아이콘 아래에 제목을 둡니다. 둘이 같은 무게라는 점이 가장 잘 보입니다."],
+  ["E", "'시작하기' 묶음", "'시작하기'라는 작은 이름 아래에 두 줄 메뉴로 묶습니다. 같은 종류의 선택이라는 점이 드러납니다."],
+  ["F", "글자 링크", "버튼 모양을 없애고 아이콘과 글자만 둡니다. 가장 단순하지만 눈에 덜 띕니다."]
+];
+function btns(k){
+  var a = { t: "인기작에서 시작하기", d: "검증된 조합을 불러와 일부만 바꿉니다", ic: ICON_STAR }, b = { t: "내 이야기로 시작하기", d: "써 둔 이야기를 칸과 형식으로 정리합니다", ic: ICON_PEN };
+  var one = function(x){
+    if(k === "A" || k === "B") return '<div class="st"><b>' + x.t + '</b><small>' + x.d + '</small></div>';
+    if(k === "C" || k === "E") return '<div class="st">' + x.ic + x.t + AR + '</div>';
+    if(k === "D") return '<div class="st">' + x.ic + x.t.replace("에서 ", "에서<br>").replace("로 ", "로<br>") + '</div>';
+    return '<div class="st">' + x.ic + x.t + '</div>';
+  };
+  return '<div class="starts">' + (k === "E" ? '<div class="lab">시작하기</div>' : "") + one(a) + one(b) + '</div>';
+}
+function screen(k){
+  return '<div class="vp"><aside class="side"><div class="brand"><i>#</i><div><b>디자인 레퍼런스 분석</b><span>선택지 474개</span></div></div>'
+    + '<div class="sec">' + btns(k) + '</div>'
+    + '<div class="sec"><h4>뻔하지 않은 설정 섞기</h4><div class="seg"><span>안 섞기</span><span class="on">하나만</span><span>마음껏</span></div><p class="help">레이싱, 타임루프처럼 흔하지 않은 설정을 조합에 넣을지 정합니다.</p></div>'
+    + '<div class="sec"><h4>어울리는 것끼리만 뽑기</h4><div class="seg"><span class="on">켜기</span><span>끄기</span></div><p class="help">켜면 "사극인데 재벌"처럼 안 맞는 조합이 나오지 않습니다.</p></div>'
+    + '<div class="sec"><h4>저장한 조합 3</h4><div class="sitem"><div class="t"><span class="tag">작품</span><b>다크 판타지 · 기사단장과 마법사</b></div><div class="m">메모</div></div><div class="sitem"><div class="t"><span class="tag">단편</span>현대 도시의 대기업 본사. 무뚝뚝한 팀장과…</div><div class="m">메모</div></div></div>'
+    + '</aside><main class="main"><div class="kicker">이번 조합</div><section class="hero"><p>다크 판타지의 기사단 숙소, 회귀. <em>과묵하고 엄격한 기사단장과</em> 자유분방한 궁정 마법사. 오랜 라이벌 사이인 두 사람이 계약 결혼으로 묶이지만, 신분의 벽이 둘을 가로막는다.</p><div class="sub">공의 태도: 지켜만 본다 · 수의 태도: 도발한다 · 분위기: 애틋하고 서늘하게</div><div class="acts"><span class="p">다시 뽑기</span><span>새로 시작</span><span>이 조합으로 만들기 ↓</span></div></section>'
+    + '<div class="grid"><div class="card"><h5>● 세계관</h5><div class="r"><i>시대·장르 틀</i><b>다크 판타지</b></div><div class="r"><i>주 무대</i><b>기사단 숙소</b></div></div><div class="card"><h5>● 공</h5><div class="r"><i>성격</i><b>과묵하고 엄격한</b></div><div class="r"><i>신분·직업</i><b>기사단장</b></div></div></div></main></div>';
+}
+document.getElementById("opts").innerHTML = OPTS.map(function(o){
+  return '<section class="opt ' + o[0] + '"><h2><b>' + o[0] + '안</b>' + o[1] + '</h2><p class="why">' + o[2] + '</p><div class="frame">' + screen(o[0]) + '</div></section>';
+}).join("");
+function fit(){ [].forEach.call(document.querySelectorAll(".frame"), function(f){ f.firstChild.style.transform = "scale(" + (f.clientWidth / 1280) + ")"; }); }
+fit(); addEventListener("resize", fit);
+</script>
+</body>
+</html>
