@@ -28,7 +28,19 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .brand .mark svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .brand b{font-size:16px;font-weight:700;letter-spacing:-.01em}
 .brand span{display:block;font-size:12px;color:var(--text-3);font-weight:400}
-.side .aisel{display:block;width:calc(100% - 8px);margin:0 4px;height:40px;font-size:13.5px}
+.opts{padding:14px 0;border-top:1px solid var(--line-2);border-bottom:1px solid var(--line-2);display:flex;flex-direction:column;gap:12px}
+.orow{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 0 0 6px}
+.opts .orow h4{margin:0;display:flex;align-items:center;gap:4px;font-size:13.5px;font-weight:500;color:var(--ink);white-space:nowrap}
+.orow .q{position:relative;display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--line);font-size:10.5px;font-weight:600;color:var(--text-3);cursor:help}
+.orow .q:hover,.orow .q:focus-visible{color:var(--ink);box-shadow:inset 0 0 0 1px var(--text-3);outline:none}
+.orow .q:hover::after,.orow .q:focus-visible::after{content:attr(data-tip);position:absolute;left:-60px;top:24px;z-index:20;width:220px;padding:10px 12px;border-radius:12px;background:var(--ink);color:#fff;font-size:12.5px;font-weight:400;line-height:1.5;text-align:left;white-space:normal;box-shadow:var(--shadow)}
+.opts .seg{flex:none;flex-wrap:nowrap;gap:0;padding:2px;background:var(--gray-bg);border-radius:15px}
+.opts .seg button{height:26px;padding:0 7px;font-size:12px;border-radius:13px;box-shadow:none;background:none}
+.opts .seg button:hover{background:rgba(255,255,255,.6)}
+.opts .seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.orow.model{justify-content:flex-start}
+.orow.model .aisel{flex:1;min-width:0;width:auto;height:30px;margin:0;padding:0 30px 0 12px;font-size:12.5px;background-position:right 9px center;background-size:14px}
+.sec.saved>h4{color:var(--ink);font-weight:700;font-size:13.5px}
 .sec h4{margin:0 8px 8px;font-size:13px;color:var(--text-3);font-weight:500}
 .seg{display:flex;flex-wrap:wrap;gap:6px;padding:0 4px}
 .seg button{height:34px;padding:0 13px;border-radius:17px;font-size:14px;font-weight:500;color:var(--text-2);box-shadow:inset 0 0 0 1px var(--line-2);background:#fff;white-space:nowrap}
@@ -456,15 +468,15 @@ svg.ck{width:13px;height:13px;flex:none;stroke:var(--green);fill:none;stroke-wid
     <div class="sec starts"><!-- 시작하기 버튼 두 개는 같은 무게의 타일로 나란히 둔다(2026-12-18 D안) -->
       <button class="tile" id="btnPreset" title="검증된 조합을 불러와 일부만 바꿉니다"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>인기작에서<br>시작하기</button>
       <button class="tile" id="btnImport2" title="써 둔 이야기를 넣으면 칸과 형식으로 정리합니다"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>내 이야기로<br>시작하기</button></div>
-    <div class="sec"><h4>뻔하지 않은 설정 섞기</h4><div class="seg" id="segWild">
-      <button data-v="0">안 섞기</button><button data-v="1">하나만</button><button data-v="9">마음껏</button></div>
-      <p class="help">레이싱, 타임루프처럼 흔하지 않은 설정을 조합에 넣을지 정합니다. 누르면 바로 다시 뽑습니다.</p></div>
-    <div class="sec"><h4>어울리는 것끼리만 뽑기</h4><div class="seg" id="segStrict">
-      <button data-v="1">켜기</button><button data-v="0">끄기</button></div>
-      <p class="help">켜면 "사극인데 재벌"처럼 안 맞는 조합이 나오지 않습니다. 끄면 엉뚱한 조합도 나옵니다.</p></div>
-    <div class="sec"><h4>글을 쓸 AI 모델</h4><!-- 2026-12-18 사용자 지시로 '이 조합으로 만들기'에서 왼쪽 바로 옮김 -->
-      <select class="aisel" id="aiModel" aria-label="글을 쓸 AI 모델"></select>
-      <p class="help" id="modelHelp">AI로 채우기, 인물 시트, 내 이야기 나누기에 모두 이 모델을 씁니다.</p></div>
+    <!-- 2026-12-18 C안(한 줄 설정): 이름은 왼쪽, 버튼은 오른쪽. 설명은 ? 에 올리면 보인다(compare/left-panel.html) -->
+    <div class="sec opts">
+      <div class="orow"><h4>흔치 않은 설정<button type="button" class="q" aria-label="레이싱, 타임루프처럼 흔하지 않은 설정을 조합에 넣을지 정합니다. 누르면 바로 다시 뽑습니다." data-tip="레이싱, 타임루프처럼 흔하지 않은 설정을 조합에 넣을지 정합니다. 누르면 바로 다시 뽑습니다.">?</button></h4>
+        <div class="seg" id="segWild"><button data-v="0">안 섞기</button><button data-v="1">하나만</button><button data-v="9">마음껏</button></div></div>
+      <div class="orow"><h4>어울리는 것끼리만<button type="button" class="q" aria-label="켜면 사극인데 재벌처럼 안 맞는 조합이 나오지 않습니다. 끄면 엉뚱한 조합도 나옵니다." data-tip="켜면 &quot;사극인데 재벌&quot;처럼 안 맞는 조합이 나오지 않습니다. 끄면 엉뚱한 조합도 나옵니다.">?</button></h4>
+        <div class="seg" id="segStrict"><button data-v="1">켜기</button><button data-v="0">끄기</button></div></div>
+      <div class="orow model"><h4>AI 모델<button type="button" class="q" id="modelHelp" data-tip="AI로 채우기, 인물 시트, 내 이야기 나누기에 모두 이 모델을 씁니다.">?</button></h4>
+        <select class="aisel" id="aiModel" aria-label="글을 쓸 AI 모델"></select></div>
+    </div>
     <div class="sec saved">
       <h4>저장한 조합 <em id="savedCount"></em></h4>
       <div id="savedList"></div>
@@ -1696,7 +1708,8 @@ function renderModels(){
 function modelName(){ var o = $("aiModel").selectedOptions[0]; return o ? o.textContent.split(" · ")[0] : ""; }
 function syncAI(){
   var cur = CLAUDE_MODELS.filter(function(m){ return m.id === aiModel(); })[0];
-  $("modelHelp").textContent = (cur ? cur.note + ". " : isClaude() ? "" : "Gemini API 키가 있어야 씁니다. ") + "AI로 채우기, 인물 시트, 내 이야기 나누기에 모두 이 모델을 씁니다.";
+  $("modelHelp").dataset.tip = (cur ? cur.note + ". " : isClaude() ? "" : "Gemini API 키가 있어야 씁니다. ") + "AI로 채우기, 인물 시트, 내 이야기 나누기에 모두 이 모델을 씁니다.";
+  $("modelHelp").setAttribute("aria-label", $("modelHelp").dataset.tip);
   if($("imModel")) $("imModel").textContent = "나누기에 쓸 모델: " + modelName() + " (왼쪽 바의 'AI 모델'에서 바꿀 수 있습니다)";
   $("btnKey").hidden = isClaude(); if(isClaude()) $("keyBox").hidden = true;
   if(!CLAUDE_MODELS.length) $("aiUsage").innerHTML = "Claude로 쓰려면 프로젝트 폴더의 '뷰어 열기' 파일을 더블 클릭하여 뷰어를 열어 주세요. 지금은 Gemini 키로만 쓸 수 있습니다.";
