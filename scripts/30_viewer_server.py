@@ -332,7 +332,9 @@ class Handler(SimpleHTTPRequestHandler):
             if not isinstance(req, dict):
                 raise ValueError
             prompt, model, rid = str(req.get("prompt") or "").strip(), str(req.get("model") or "sonnet"), str(req.get("id") or "")[:64]
-            if not prompt or len(prompt) > MAX_PROMPT or model not in MODEL_IDS:
+            if len(prompt) > MAX_PROMPT:
+                return self.send_json(400, {"error": "보낼 글이 너무 깁니다(%s자). 한 번에 %s자까지만 보낼 수 있습니다. 원작 메모나 인물 시트를 줄여 주세요" % (format(len(prompt), ","), format(MAX_PROMPT, ",")), "code": "toolong"})
+            if not prompt or model not in MODEL_IDS:
                 raise ValueError
         except (ValueError, UnicodeDecodeError):
             return self.send_json(400, {"error": "요청 형식이 올바르지 않습니다"})

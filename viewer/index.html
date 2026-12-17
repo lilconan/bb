@@ -1861,7 +1861,9 @@ function friendlyError(m, src){
   if(/not logged in|login|authentication/i.test(m)) return "Claude Code에 로그인되어 있지 않습니다. 터미널에서 claude 를 한 번 실행해 로그인해 주세요.";
   return m;
 }
+var MAX_PROMPT = 60000;   // 연결 프로그램이 받는 글자 수 한도(scripts/30_viewer_server.py 의 MAX_PROMPT 와 같게 둔다)
 function callClaude(prompt, retried){
+  if(prompt.length > MAX_PROMPT) return Promise.reject(new Error("보낼 글이 너무 깁니다(" + num(prompt.length) + "자). 한 번에 " + num(MAX_PROMPT) + "자까지만 보낼 수 있습니다. 원작 메모나 인물 시트를 줄여 주세요"));
   var model = aiModel(), run = retried ? RUN : newRun(true);
   return fetch("/api/ai", { method: "POST", signal: run.ctl.signal, headers: { "Content-Type": "application/json", "X-Viewer-Token": TOKEN }, body: JSON.stringify({ prompt: prompt, model: model, id: run.id }) })
   .then(function(r){ return r.json().then(function(jn){ return { ok: r.ok, body: jn }; }, function(){ return { ok: false, body: { error: "연결 프로그램의 응답을 읽지 못했습니다" } }; }); },
