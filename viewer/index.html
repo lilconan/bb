@@ -442,8 +442,8 @@ svg.ck{width:13px;height:13px;flex:none;stroke:var(--green);fill:none;stroke-wid
     </div>
     <p class="storestate" id="storeState"></p>
     <div class="sidefoot">
-      <button class="link" id="btnExport">파일로 내보내기</button>
-      <button class="link" id="btnImport">불러오기</button>
+      <button class="link" id="btnExport" title="'저장한 조합' 목록과 직접 입력한 선택지를 백업 파일(.json) 하나로 내려받습니다">목록 백업 받기</button>
+      <button class="link" id="btnImport" title="'목록 백업 받기'로 받은 파일을 골라 목록에 다시 넣습니다">백업 불러오기</button>
       <div class="spacer"></div>
       <button class="link" id="btnLog"></button>
       <input type="file" id="file" accept=".json" hidden>
@@ -515,7 +515,7 @@ svg.ck{width:13px;height:13px;flex:none;stroke:var(--green);fill:none;stroke-wid
 
 <!-- 저장과 내보내기: 어디에서나 보이도록 화면 아래에 띄워 둔다 -->
 <div class="dock" id="dock" role="toolbar" aria-label="저장과 내보내기">
-  <button class="btn" id="btnSave">저장</button>
+  <button class="btn" id="btnSave" title="지금 조합을 왼쪽 '저장한 조합' 목록에 넣습니다. 작업 내용은 따로 누르지 않아도 '작업' 폴더에 자동으로 저장됩니다">목록에 넣기</button>
   <button class="btn" id="btnMD" title="지금 조합과 AI가 쓴 내용 전체를 마크다운 파일 하나로 프로젝트의 작업 폴더에 저장합니다">MD 파일로 저장</button>
   <button class="btn round" id="btnMDdown" title="MD 파일을 내 컴퓨터의 다운로드 폴더로 내려받기" aria-label="MD 파일 내려받기"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button>
   <div class="hand" id="hand">
@@ -576,9 +576,9 @@ svg.ck{width:13px;height:13px;flex:none;stroke:var(--green);fill:none;stroke-wid
 <div class="mscrim" id="svScrim" hidden></div>
 <div class="modal" id="sv" role="dialog" aria-modal="true" aria-labelledby="svTitle" hidden>
   <h3 id="svTitle">지금 작업이 저장되어 있지 않습니다</h3>
-  <p class="mdesc">다른 조합을 열면 지금 화면의 조합이 바뀝니다.</p>
+  <p class="mdesc">계속하면 지금 화면의 조합이 바뀝니다.</p>
   <div class="imnow"><span class="rdk">지금 화면</span><p id="svNow"></p></div>
-  <div class="imnow" style="margin-top:8px;background:#fff;box-shadow:inset 0 0 0 1px var(--line-2)"><span class="rdk">열려는 조합</span><p id="svNext"></p></div>
+  <div class="imnow" style="margin-top:8px;background:#fff;box-shadow:inset 0 0 0 1px var(--line-2)"><span class="rdk" id="svNextK">열려는 조합</span><p id="svNext"></p></div>
   <div class="cfbtns"><button class="btn" id="svCancel">취소</button><div class="spacer"></div><button class="btn" id="svDrop">저장하지 않고 열기</button><button class="btn primary" id="svSave">지금 작업을 저장하고 열기</button></div>
 </div>
 <div class="mscrim" id="wcScrim" hidden></div>
@@ -666,7 +666,7 @@ function fmt(id){ for(var i=0;i<FORMATS.length;i++){ if(FORMATS[i].id === id) re
 function promptFor(id){ var f = fmt(id); if(f.prompt) return f.prompt; if(f.episodes && D.seriesPrompt) return D.seriesPrompt.replace(/\{N\}/g, f.episodes); return D.prompt || ""; }
 var HIST = [], HI = -1;
 D.slots.forEach(function(s){ if(s.optional) S.on[s.id] = !!s.on; });
-try{ var raw = JSON.parse(localStorage.getItem(KEY) || "null"); if(raw){ ["lock","on","strict","wild","saved","format","custom","origin","blank","work"].forEach(function(k){ if(raw[k] !== undefined) S[k] = raw[k]; }); if(raw.pick) S.pick = raw.pick; } }catch(e){}
+try{ var raw = JSON.parse(localStorage.getItem(KEY) || "null"); if(raw){ ["lock","on","strict","wild","saved","format","custom","origin","blank","work","hist","hi"].forEach(function(k){ if(raw[k] !== undefined) S[k] = raw[k]; }); if(raw.pick) S.pick = raw.pick; } }catch(e){}
 // 새로 생긴 켜고 끄는 칸은 기본값을 따른다(주변 인물은 시리즈 형식일 때 켠다)
 D.slots.forEach(function(s){ if(s.optional && S.on[s.id] === undefined) S.on[s.id] = s.group === "side" ? !!fmt(S.format).episodes : !!s.on; });
 // 칸 구성이 바뀌었을 때 남아 있는 예전 칸의 값은 버린다
@@ -740,11 +740,11 @@ function initStore(){
       var differs = true;
       try{ var l0 = JSON.parse(LOCAL0), key = function(x){ return JSON.stringify([x.pick || {}, x.saved || [], x.custom || {}, x.lock || {}]); }; differs = key(l0) !== key(d.state); }catch(e){}
       if(HAD_LOCAL && differs) saveFile("백업", "브라우저 사본 " + fileStamp(), '{"state":' + LOCAL0 + ',"ai":' + (LOCAL_AI0 || "{}") + '}').catch(function(){});
-      ["pick","lock","on","strict","wild","saved","format","custom","origin","blank","work"].forEach(function(k){ if(d.state[k] !== undefined) S[k] = d.state[k]; });
+      ["pick","lock","on","strict","wild","saved","format","custom","origin","blank","work","hist","hi"].forEach(function(k){ if(d.state[k] !== undefined) S[k] = d.state[k]; });
       LASTPICK = null;
       AI = d.ai || {}; mergeCustom(); CHANGED = {};
       try{ localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(KEY + "-ai", JSON.stringify(AI)); localStorage.setItem(UK, d.updated || ""); }catch(e){}
-      HIST = []; HI = -1; HIST.push(JSON.stringify(S.pick)); HI = 0; render();
+      if(S.hist && S.hist.length){ HIST = S.hist.slice(-60); HI = HIST.length - 1; } else { HIST = [JSON.stringify(S.pick)]; HI = 0; } render();
       if(!HAD_LOCAL || CONFLICT) toast("'작업' 폴더에 저장해 둔 내용을 불러왔습니다");
       STORE = true; storeMsg(true);
     } else { STORE = true; pushStore(); }
@@ -837,7 +837,11 @@ function rollToast(changed){
     toastT = setTimeout(function(){ t.classList.remove("show", "act"); t.onclick = null; }, 4500);
   } else toast(changed.length + "칸이 바뀌었습니다: " + names.join(", "));
 }
-function pushHist(){ HIST = HIST.slice(0, HI+1); HIST.push(JSON.stringify(S.pick)); if(HIST.length > 60) HIST.shift(); HI = HIST.length-1; persist(); }
+function pushHist(){
+  var cur = JSON.stringify(S.pick);
+  if(HIST[HI] !== cur){ HIST = HIST.slice(0, HI+1); HIST.push(cur); if(HIST.length > 60) HIST.shift(); HI = HIST.length-1; }
+  S.hist = HIST; S.hi = HI; persist();   // 새로 고쳐도 ← → 로 이전 조합에 갈 수 있게 함께 저장한다
+}
 
 /* ---------- 문장 만들기 ---------- */
 function hasBatchim(w){ var s = String(w).replace(/\([^)]*\)\s*$/,"").trim(); var c = s.charCodeAt(s.length-1); if(c < 0xAC00 || c > 0xD7A3) return false; return (c - 0xAC00) % 28 !== 0; }
@@ -1590,6 +1594,18 @@ function stopAI(){
 }
 function newRun(claude){ RUN = { id: claude ? Date.now().toString(36) + Math.random().toString(36).slice(2, 8) : "", ctl: new AbortController(), stopped: false }; return RUN; }
 function stoppedErr(){ var e = new Error("중단했습니다"); e.stopped = true; return e; }
+// Claude Code 가 영어로 돌려주는 오류 가운데 자주 만나는 것을 한국어로 바꾼다.
+function friendlyError(m){
+  m = String(m || "");
+  if(/limit|usage credits|rate/i.test(m) && /hit|reached|out of|exceed/i.test(m)){
+    var r = m.match(/resets?\s+(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)/i), when = "";
+    if(r){ var h = +r[1] % 12 + (/pm/i.test(r[3]) ? 12 : 0); when = (h < 12 ? "오전 " : "오후 ") + (h % 12 || 12) + "시" + (r[2] && r[2] !== "00" ? " " + r[2] + "분" : "") + "에 "; }
+    return "Claude 사용 한도에 도달했습니다. " + (when ? when + "다시 쓸 수 있습니다." : "잠시 뒤에 다시 시도해 주세요.") + " 그동안은 모델 선택에서 Gemini를 고를 수 있습니다(키 필요).";
+  }
+  if(/overloaded|529/i.test(m)) return "Claude 쪽이 붐벼서 응답하지 못했습니다. 잠시 뒤에 다시 시도해 주세요.";
+  if(/not logged in|login|authentication/i.test(m)) return "Claude Code에 로그인되어 있지 않습니다. 터미널에서 claude 를 한 번 실행해 로그인해 주세요.";
+  return m;
+}
 function callClaude(prompt, retried){
   var model = aiModel(), run = retried ? RUN : newRun(true);
   return fetch("/api/ai", { method: "POST", signal: run.ctl.signal, headers: { "Content-Type": "application/json", "X-Viewer-Token": TOKEN }, body: JSON.stringify({ prompt: prompt, model: model, id: run.id }) })
@@ -1599,7 +1615,7 @@ function callClaude(prompt, retried){
     if(run.stopped || res.body.code === "cancelled") throw stoppedErr();
     // 연결 프로그램을 다시 켜면 확인 값이 바뀐다. 한 번만 새로 받아서 다시 보낸다.
     if(!res.ok && res.body.code === "token" && !retried) return refreshToken().then(function(){ return callClaude(prompt, true); });
-    if(!res.ok) throw new Error(res.body.error || "요청이 실패했습니다");
+    if(!res.ok) throw new Error(friendlyError(res.body.error || "요청이 실패했습니다"));
     renderUsage(res.body.total);
     return { text: res.body.text, model: res.body.model, usage: res.body.usage, at: new Date().toISOString() };
   });
@@ -2046,12 +2062,17 @@ function startEdit(slotId){
 $("dList").addEventListener("click", function(e){
   var d = e.target.closest("[data-del]");
   if(d && openSlot){
-    var sid = openSlot, oid = d.dataset.del;
+    var sid = openSlot, oid = d.dataset.del, lab = (SLOT[sid].byId[oid] || {}).label || "";
+    var used = S.saved.filter(function(it){ return it.pick && it.pick[sid] === oid; }).length + (S.pick[sid] === oid ? 1 : 0);
+    if(!confirm("'" + lab + "' 선택지를 지웁니다." + (used ? "\n지금 화면과 저장한 조합 가운데 " + used + "곳에서 이 값을 쓰고 있어서, 그곳의 이 칸은 '(미정)'으로 보이게 됩니다." : "") + "\n계속할까요?")) return;
     S.custom[sid] = (S.custom[sid] || []).filter(function(c){ return c.id !== oid; }); mergeCustom();
     if(S.pick[sid] === oid){ S.pick[sid] = null; S.pick[sid] = draw(SLOT[sid], S.pick); S.lock[sid] = false; pushHist(); }
     persist(); render(); openDrawer(sid); return;
   }
-  var pb = e.target.closest("[data-preset]"); if(pb){ applyPreset(pb.dataset.preset); return; }
+  var pb = e.target.closest("[data-preset]");
+  if(pb){ var pid = pb.dataset.preset, pp = (D.presets || []).filter(function(x){ return x.id === pid; })[0]; closeDrawer();
+    if(!anyPick() && !S.work){ applyPreset(pid); return; }
+    askBefore({ kind: "불러올 인기작", next: pp ? pp.title : "", verb: "불러오기", memo: "인기작을 불러오기 전에 저장", go: function(){ S.lock = {}; S.origin = ""; LASTPICK = null; applyPreset(pid); } }); return; }
   var b = e.target.closest(".opt"); if(!b || !openSlot) return;
   S.pick[openSlot] = b.dataset.opt; S.lock[openSlot] = true;
   D.slots.forEach(function(s){ var o = s.byId[S.pick[s.id]]; if(s.id !== openSlot && !S.lock[s.id] && o && /맞지 않음$/.test(reason(s, o, S.pick))){ S.pick[s.id] = null; S.pick[s.id] = draw(s, S.pick); } });
@@ -2119,11 +2140,13 @@ $("grid").addEventListener("click", function(e){
   else if(act === "one"){ CHANGED = {}; CHANGED[id] = 1; var keep = S.pick[id]; S.pick[id] = null; var tries = 0, nv; do{ nv = draw(SLOT[id], S.pick); tries++; }while(nv === keep && tries < 8 && SLOT[id].options.length > 1); S.pick[id] = nv; pushHist(); render(); }
 });
 $("btnRoll").onclick = function(){ roll(); };
-$("btnPrev").onclick = function(){ if(HI > 0){ CHANGED = {}; HI--; S.pick = JSON.parse(HIST[HI]); persist(); render(); } };
-$("btnNext").onclick = function(){ if(HI < HIST.length-1){ CHANGED = {}; HI++; S.pick = JSON.parse(HIST[HI]); persist(); render(); } };
+$("btnPrev").onclick = function(){ if(HI > 0){ CHANGED = {}; HI--; S.hi = HI; S.pick = JSON.parse(HIST[HI]); persist(); render(); } };
+$("btnNext").onclick = function(){ if(HI < HIST.length-1){ CHANGED = {}; HI++; S.hi = HI; S.pick = JSON.parse(HIST[HI]); persist(); render(); } };
+var FRESH_OK = false;
 $("btnFresh").onclick = function(){
   // 조합을 모두 비운다(잠금과 출발점도 지운다). 저장한 조합, 직접 입력한 선택지, 설정은 건드리지 않는다.
-  if(!anyPick()){ toast("이미 비어 있습니다"); return; }
+  if(!anyPick() && !S.work){ toast("이미 비어 있습니다"); return; }
+  if(!FRESH_OK){ askBefore({ kind: "새로 시작", next: "모든 칸을 비운 빈 조합", verb: "새로 시작", memo: "새로 시작하기 전에 저장", go: function(){ FRESH_OK = true; LASTPICK = null; $("btnFresh").onclick(); FRESH_OK = false; } }); return; }
   S.lock = {}; S.origin = ""; S.pick = {}; CH = ""; EP = 0; CHANGED = {};
   pushHist(); render();
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -2145,7 +2168,7 @@ function downloadMD(text){
   setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000); toast("내려받았습니다. 다운로드 폴더를 확인해 주세요");
 }
 $("btnMDdown").onclick = function(){ downloadMD(exportMD()); };
-$("btnSave").onclick = function(){ if(S.work){ stashWork(); if(STORE) saveFile("저장한 조합", fileName(), exportMD()).catch(function(){}); toast("작품을 저장했습니다"); return; } S.saved.unshift({ at:new Date().toISOString(), pick:JSON.parse(JSON.stringify(S.pick)), on:JSON.parse(JSON.stringify(S.on)), format:S.format, memo:"", ai:(AI[sig()] || null), extra:aiExtra() }); persist(); renderSaved();
+$("btnSave").onclick = function(){ if(S.work){ stashWork(); if(STORE) saveFile("저장한 조합", fileName(), exportMD()).catch(function(){}); toast("작품은 원래 목록에 자동으로 들어 있습니다. 지금 상태로 갱신했습니다"); return; } S.saved.unshift({ at:new Date().toISOString(), pick:JSON.parse(JSON.stringify(S.pick)), on:JSON.parse(JSON.stringify(S.on)), format:S.format, memo:"", ai:(AI[sig()] || null), extra:aiExtra() }); persist(); renderSaved();
   if(STORE) saveFile("저장한 조합", fileName(), exportMD()).then(function(p){ toast("저장했습니다. 파일로도 남겼습니다: " + p); }, function(){ toast("저장했습니다(파일로는 남기지 못했습니다)"); });
   else toast(STORE_LOST ? "이 브라우저에만 저장했습니다. 이 창은 폴더 저장이 꺼져 있으니 새로 고친 뒤에 다시 저장해 주세요" : "저장했습니다"); };
 $("btnPrompt").onclick = function(){ copy(aiPrompt(), fmt(S.format).label + " 프롬프트를 복사했습니다. Claude에 붙여 넣으세요"); };
@@ -2213,14 +2236,22 @@ $("savedList").addEventListener("click", function(e){
   }
   else if(b.dataset.act === "copy"){ var keepOn = S.on; if(it.on) S.on = it.on; var t = fullText(it.pick) + (it.memo ? "\n\n메모: "+it.memo : ""); S.on = keepOn; copy(t, "조합을 글로 복사했습니다"); }
 });
+/* 지금 화면을 바꾸는 행동(저장한 조합 열기, 인기작, 새로 시작) 전에, 저장하지 않은 조합이 있으면 어떻게 할지 묻는다.
+   작품은 글이 작품에 묶여 있으므로 묻지 않고 목록에 넣어 둔다. */
 var SV = null;
-function askOpen(it){
-  SV = it; $("svNow").textContent = logline(S.pick, true); $("svNext").textContent = logline(it.pick, true) + (it.memo ? " · " + it.memo : "");
+function askBefore(o){
+  // o: { next: 열려는 것의 설명, verb: "열기"/"불러오기"/"시작", memo: 저장할 때의 메모, go: 진행 함수 }
+  if(S.work){ stashWork(); var w = S.work; S.work = null; LASTWORK = null; o.go(); if(!S.work) toast("지금 작품은 왼쪽 '저장한 조합'에 넣어 두었습니다"); return; }
+  if(isSavedNow()){ o.go(); return; }
+  SV = o; $("svNow").textContent = logline(S.pick, true); $("svNext").textContent = o.next;
+  $("svNextK").textContent = o.kind || "열려는 조합";
+  $("svSave").textContent = "지금 작업을 저장하고 " + o.verb; $("svDrop").textContent = "저장하지 않고 " + o.verb;
   $("sv").hidden = false; $("svScrim").hidden = false; lockScroll(true); $("svSave").focus();
 }
+function askOpen(it){ askBefore({ next: logline(it.pick, true) + (it.memo ? " · " + it.memo : ""), verb: "열기", memo: "다른 조합을 열기 전에 저장", go: function(){ openSaved(it); } }); }
 function closeAskOpen(){ $("sv").hidden = true; $("svScrim").hidden = true; lockScroll(false); SV = null; }
-$("svSave").onclick = function(){ var it = SV; closeAskOpen(); saveCurrent("다른 조합을 열기 전에 저장"); openSaved(it); toast("지금 작업을 저장하고 열었습니다"); };
-$("svDrop").onclick = function(){ var it = SV; closeAskOpen(); openSaved(it); toast("열었습니다. 이전 조합은 ← 버튼으로 돌아갈 수 있습니다"); };
+$("svSave").onclick = function(){ var o = SV; closeAskOpen(); saveCurrent(o.memo); o.go(); toast("지금 작업을 왼쪽 '저장한 조합'에 넣어 두었습니다"); };
+$("svDrop").onclick = function(){ var o = SV; closeAskOpen(); o.go(); toast("이전 조합은 ← 버튼으로 돌아갈 수 있습니다"); };
 $("svCancel").onclick = closeAskOpen; $("svScrim").onclick = closeAskOpen;
 $("sv").addEventListener("keydown", function(e){ if(e.key === "Escape"){ e.stopPropagation(); closeAskOpen(); } });
 function openSaved(it){
@@ -2260,6 +2291,7 @@ document.addEventListener("keydown", function(e){
 
 $("ver").textContent = "선택지 " + D.slots.reduce(function(n,s){ return n + s.options.filter(function(o){ return !o.preset && !o.custom; }).length; }, 0) + "개";
 var ok = D.slots.every(function(s){ return S.pick[s.id] && s.byId[S.pick[s.id]]; });
+if(S.hist && S.hist.length){ HIST = S.hist.slice(-60); HI = Math.min(S.hi == null ? HIST.length - 1 : S.hi, HIST.length - 1); }
 if(ok || S.blank){ pushHist(); render(); } else { S.pick = {}; roll(); }
 initAI();
 })();
