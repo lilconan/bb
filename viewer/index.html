@@ -389,6 +389,14 @@ svg.ck{width:13px;height:13px;flex:none;stroke:var(--green);fill:none;stroke-wid
 .imwho span{flex:1 1 100%;color:var(--text-3);font-size:12.5px}
 .imsum{font-size:12.5px;color:var(--text-3)}
 @media (max-width:720px){.imrow{grid-template-columns:1fr}.imrow .n,.imrow .ist{padding-top:0}}
+.imnow{padding:16px 18px;border-radius:16px;background:var(--gray-bg)}
+.imnow p{margin:4px 0 0;font-size:15.5px;font-weight:600;line-height:1.55}
+.imq{margin:22px 0 10px;font-size:15px;font-weight:600}
+.imopts{display:grid;gap:8px}
+.imopt{position:relative;display:block;text-align:left;padding:16px 18px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line-2);background:#fff}
+.imopt:hover{background:var(--gray-bg-2);box-shadow:inset 0 0 0 1.5px var(--green-2)}
+.imopt b{display:block;font-size:15.5px} .imopt span{display:block;margin-top:3px;font-size:13.5px;color:var(--text-2);line-height:1.5}
+.imopt em{position:absolute;top:16px;right:18px;font-style:normal;font-size:12px;font-weight:600;color:var(--green);background:var(--green-bg);padding:2px 9px;border-radius:9px}
 [hidden]{display:none!important}
 .rdtop2{display:flex;gap:6px;margin:14px 0 0;overflow-x:auto;scrollbar-width:none}
 .rdtop2::-webkit-scrollbar{display:none}
@@ -537,6 +545,15 @@ svg.ck{width:13px;height:13px;flex:none;stroke:var(--green);fill:none;stroke-wid
   <header class="rdhead imhead"><div class="rdtop"><div><span class="rdk">써 둔 이야기를 뷰어의 칸과 형식으로 정리합니다</span><h3 id="imTitle">내 이야기로 시작하기</h3></div><div class="spacer"></div>
     <button class="ic" id="imClose" title="닫기 (Esc)" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></header>
   <div class="rdbody imbody">
+    <div id="imS0" hidden>
+      <div class="imnow"><span class="rdk">지금 화면에 하던 작업</span><p id="imNow"></p></div>
+      <p class="imq">새 이야기로 시작하기 전에, 지금 작업을 어떻게 할까요?</p>
+      <div class="imopts">
+        <button class="imopt rec" data-im0="save"><b>저장하고 새로 시작</b><span>지금 작업을 왼쪽 '저장한 조합'에 넣어 두고, 빈 상태에서 시작합니다. 나중에 목록에서 누르면 그대로 이어서 할 수 있습니다.</span><em>추천</em></button>
+        <button class="imopt" data-im0="drop"><b>저장하지 않고 새로 시작</b><span>지금 화면의 조합과 잠금을 지우고 빈 상태에서 시작합니다. 이미 '저장한 조합'에 있는 것은 그대로 남습니다.</span></button>
+        <button class="imopt" data-im0="cancel"><b>취소</b><span>아무것도 바꾸지 않고 창을 닫습니다.</span></button>
+      </div>
+    </div>
     <div id="imS1">
       <label class="imdrop" id="imDrop"><textarea id="imText" spellcheck="false" placeholder="이야기를 붙여 넣으세요. 메모처럼 짧아도 되고, 긴 줄거리여도 됩니다.&#10;&#10;예) 강력계 형사 도현은 잠입 수사 중에 10년 전 사라진 첫사랑 서윤을 조직의 회계사로 다시 만난다…"></textarea>
         <span class="imfile">.md · .txt 파일을 여기에 끌어다 놓거나 <u>파일 고르기</u><input type="file" id="imFile" accept=".md,.txt,.json,text/plain,text/markdown"> <b id="imFileName"></b></span></label>
@@ -1311,9 +1328,16 @@ $("spScrim").onclick = function(){ $("spSkip").onclick(); };
 var IM = null;
 function srcKey(){ return "src|" + docBase(); }
 function srcBlock(){ var s = AI[srcKey()]; return s ? "\n\n[원작 메모] 사용자가 직접 쓴 이야기다. 여기에 있는 이름, 사건, 관계, 대사는 그대로 따르고, 비어 있는 곳만 채운다.\n" + s.text.slice(0, 12000) : ""; }
+function aiCount(){ var b = docBase(), n = 0; Object.keys(AI).forEach(function(k){ if(k.indexOf(b) >= 0) n++; }); return n; }
 function openImport(){
   IM = { step: 1 };
-  $("imText").value = ""; $("imFileName").textContent = ""; imStep(1);
+  $("imText").value = ""; $("imFileName").textContent = "";
+  // 하던 작업이 있으면 먼저 어떻게 할지 묻는다(섞이지 않게 빈 상태에서 시작한다).
+  if(anyPick() || S.work){
+    var n = aiCount();
+    $("imNow").textContent = (anyPick() ? logline(S.pick, true) : "(빈 칸이 있는 조합)") + (S.work ? " · 작품" : "") + (n ? " · AI가 쓴 글 " + n + "개" : "") + (S.origin ? " · 인기작에서 시작함" : "");
+    imStep(0);
+  } else imStep(1);
   $("im").hidden = false; $("imScrim").hidden = false; lockScroll(true); closeDrawer(); $("imText").focus();
 }
 function closeImport(force){
@@ -1322,9 +1346,9 @@ function closeImport(force){
   $("im").hidden = true; $("imScrim").hidden = true; lockScroll(false); IM = null;
 }
 function imStep(n){
-  IM.step = n; $("imS1").hidden = n !== 1; $("imS2").hidden = n !== 2;
-  $("imGo").hidden = n !== 1; $("imApply").hidden = $("imBack").hidden = n !== 2;
-  $("imTitle").textContent = n === 1 ? "내 이야기로 시작하기" : "AI가 나눈 내용을 확인해 주세요";
+  IM.step = n; $("imS0").hidden = n !== 0; $("imS1").hidden = n !== 1; $("imS2").hidden = n !== 2;
+  $("imGo").hidden = n !== 1; document.querySelector("#im .rdfoot").hidden = n === 0; $("imApply").hidden = $("imBack").hidden = n !== 2;
+  $("imTitle").textContent = n === 0 ? "새 이야기로 시작하기 전에" : n === 1 ? "내 이야기로 시작하기" : "AI가 나눈 내용을 확인해 주세요";
   $("imState").textContent = ""; $("imState").className = "aistate";
 }
 function imScope(){
@@ -1427,6 +1451,23 @@ function applyImport(){
     (function next(){ if(!steps.length || CHAIN_STOP || !S.work || S.work.id !== wid) return; steps.shift()().then(function(ok){ if(ok) next(); }); })(); }
 }
 $("btnImport2").onclick = openImport;
+function saveCurrent(){
+  if(S.work){ stashWork(); return; }
+  if(!anyPick()) return;
+  S.saved.unshift({ at: new Date().toISOString(), pick: JSON.parse(JSON.stringify(S.pick)), on: JSON.parse(JSON.stringify(S.on)), format: S.format, memo: "내 이야기로 시작하기 전에 저장", ai: (AI[sig()] || null), extra: aiExtra() });
+  persist(); renderSaved();
+}
+function clearCurrent(){
+  S.work = null; S.pick = {}; S.lock = {}; S.origin = ""; CHANGED = {}; CH = ""; EP = 0;
+  LASTPICK = JSON.stringify(S.pick); LASTWORK = null; pushHist(); render();
+}
+$("imS0").addEventListener("click", function(e){
+  var b = e.target.closest("[data-im0]"); if(!b) return; var a = b.dataset.im0;
+  if(a === "cancel"){ closeImport(true); return; }
+  if(a === "drop" && (S.work || aiCount()) && !confirm("저장하지 않고 지우면 지금 화면의 작업은 목록에 남지 않습니다. 계속할까요?")) return;
+  if(a === "save"){ saveCurrent(); toast("지금 작업을 왼쪽 '저장한 조합'에 넣어 두었습니다"); }
+  clearCurrent(); imStep(1); $("imText").focus();
+});
 $("imGo").onclick = analyze; $("imApply").onclick = applyImport;
 $("imBack").onclick = function(){ imStep(1); };
 $("imClose").onclick = function(){ closeImport(); }; $("imScrim").onclick = function(){ closeImport(); };
