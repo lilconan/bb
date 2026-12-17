@@ -472,8 +472,8 @@ svg.ck{width:13px;height:13px;flex:none;stroke:var(--green);fill:none;stroke-wid
     <div class="sec opts">
       <div class="orow"><h4>흔치 않은 설정<button type="button" class="q" aria-label="레이싱, 타임루프처럼 흔하지 않은 설정을 조합에 넣을지 정합니다. 누르면 바로 다시 뽑습니다." data-tip="레이싱, 타임루프처럼 흔하지 않은 설정을 조합에 넣을지 정합니다. 누르면 바로 다시 뽑습니다.">?</button></h4>
         <div class="seg" id="segWild"><button data-v="0">안 섞기</button><button data-v="1">하나만</button><button data-v="9">마음껏</button></div></div>
-      <div class="orow"><h4>어울리는 것끼리만<button type="button" class="q" aria-label="켜면 사극인데 재벌처럼 안 맞는 조합이 나오지 않습니다. 끄면 엉뚱한 조합도 나옵니다." data-tip="켜면 &quot;사극인데 재벌&quot;처럼 안 맞는 조합이 나오지 않습니다. 끄면 엉뚱한 조합도 나옵니다.">?</button></h4>
-        <div class="seg" id="segStrict"><button data-v="1">켜기</button><button data-v="0">끄기</button></div></div>
+      <div class="orow"><h4>조합 맞추기<button type="button" class="q" aria-label="다시 뽑을 때 시대와 세계관이 맞지 않는 설정이 함께 나오지 않게 합니다. 예를 들어 사극에 재벌 회장, 다크 판타지에 스포츠 브랜드 본사 같은 조합을 막습니다. &#39;아무거나&#39;를 고르면 엉뚱한 조합도 나옵니다." data-tip="다시 뽑을 때 시대와 세계관이 맞지 않는 설정이 함께 나오지 않게 합니다. 예를 들어 사극에 재벌 회장, 다크 판타지에 스포츠 브랜드 본사 같은 조합을 막습니다. &#39;아무거나&#39;를 고르면 엉뚱한 조합도 나옵니다.">?</button></h4>
+        <div class="seg" id="segStrict"><button data-v="1">시대에 맞게</button><button data-v="0">아무거나</button></div></div>
       <div class="orow model"><h4>AI 모델<button type="button" class="q" id="modelHelp" data-tip="기획 쓰기, 인물 시트, 내 이야기 나누기에 모두 이 모델을 씁니다.">?</button></h4>
         <select class="aisel" id="aiModel" aria-label="글을 쓸 AI 모델"></select></div>
     </div>
@@ -537,7 +537,7 @@ svg.ck{width:13px;height:13px;flex:none;stroke:var(--green);fill:none;stroke-wid
         <div class="rcards" id="aiOut" hidden></div>
         <div class="eps" id="eps" hidden>
           <h3>화별로 펼치기</h3>
-          <p class="h">한 화씩 쓰고 확인하면서 넘어가는 것을 권합니다. 1화를 먼저 써 보고 방향이 맞으면 나머지를 한꺼번에 써도 됩니다. 다 쓴 화는 눌러서 크게 보고 고칠 수 있습니다. 위의 시리즈 기획을 바탕으로 쓰므로, 먼저 '시리즈 기획 쓰기'로 시리즈 기획을 받아 두세요.</p>
+          <p class="h">한 화씩 쓰고 확인하면서 넘어가는 것을 권합니다. 1화를 먼저 써 보고 방향이 맞으면 나머지를 한꺼번에 써도 됩니다. 다 쓴 화는 눌러서 크게 보고 고칠 수 있습니다. 위의 시리즈 전체 구성을 바탕으로 쓰므로, 먼저 위의 '전체 구성 쓰기'로 시리즈 전체 구성을 받아 두세요.</p>
           <div class="castbtns" id="epBtns"></div>
           <div class="castrow"><button class="btn" id="epNext"></button><button class="btn" id="epAll"></button><button class="btn stop" id="epStop" hidden>중단</button><span class="aistate" id="epState"></span></div>
         </div>
@@ -714,6 +714,7 @@ try{ UPD0 = localStorage.getItem(UK) || ""; LOCAL0 = localStorage.getItem(KEY) |
 var S = { pick:{}, lock:{}, on:{}, strict:1, wild:1, saved:[], format:"single", custom:{}, origin:"", blank:false, work:null };
 var FORMATS = D.formats || [{ id:"single", label:"단편", prompt:D.prompt }];
 function fmt(id){ for(var i=0;i<FORMATS.length;i++){ if(FORMATS[i].id === id) return FORMATS[i]; } return FORMATS[0]; }
+function planName(f){ return f.episodes ? f.episodes + "화 전체 구성" : f.label + " 기획"; }   // 시리즈는 화를 다 쓰는 것이 아니라 전체 구성을 쓴다(화는 아래 '화별로 펼치기'에서)
 function promptFor(id){ var f = fmt(id); if(f.prompt) return f.prompt; if(f.episodes && D.seriesPrompt) return D.seriesPrompt.replace(/\{N\}/g, f.episodes); return D.prompt || ""; }
 var HIST = [], HI = -1;
 // 기록 한 칸 = "작품 id + 구분 문자 + 칸 값". ← → 는 지금 작품(또는 작품이 아닌 조합)의 기록만 오간다.
@@ -1671,15 +1672,15 @@ $("imDrop").addEventListener("dragleave", function(){ this.classList.remove("ove
 $("imDrop").addEventListener("drop", function(e){ e.preventDefault(); this.classList.remove("over"); imReadFile(e.dataTransfer.files[0]); });
 function renderMake(){
   var f = fmt(S.format), sk = skeleton();
-  $("makeNote").textContent = f.label + (f.note ? " · " + f.note : "") + ". " + sk.note + " 아래는 조합을 틀에 끼운 뼈대이며, 구체적인 사건과 대사는 '" + f.label + " 기획 쓰기'로 받습니다.";
+  $("makeNote").textContent = f.label + (f.note ? " · " + f.note : "") + ". " + sk.note + " 아래는 조합을 틀에 끼운 뼈대이며, 구체적인 사건과 대사는 '" + planName(f) + " 쓰기'로 받습니다.";
   var fixed = f.episodes ? '<div class="fixed"><div><b>세계</b>' + esc(sk.world) + '</div><div><b>관계의 출발</b>' + esc(L("start")) + ", " + esc(L("adhesion")) + '</div><div><b>공</b>' + esc(sk.who.top) + " · " + esc(L("top_attitude")) + '</div><div><b>수</b>' + esc(sk.who.bot) + " · " + esc(L("bot_attitude")) + "</div></div>" : "";
   $("skeleton").innerHTML = fixed + "<table><thead><tr>" + sk.head.map(function(x){ return "<th>" + x + "</th>"; }).join("") + "</tr></thead><tbody>"
     + sk.rows.map(function(r){ return "<tr>" + r.map(function(c, i){ return '<td class="' + (i === 0 ? "t" : i === 1 ? "k" : "") + '">' + (i === 1 || /<small>/.test(c) ? c : esc(c)) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>";
   var hit = AI[sig()], box = $("aiOut");
   var src = AI[srcKey()], srcCard = src ? rcard("src", "src", "내가 쓴 이야기", "원작 메모", src) : "";
-  if(hit){ box.hidden = false; box.innerHTML = srcCard + rcard("plan", "plan", "AI가 채운 내용", f.label + " 기획", hit); $("btnAI").textContent = f.label + " 기획 다시 쓰기"; }
-  else { box.hidden = !src; box.innerHTML = srcCard; $("btnAI").textContent = f.label + " 기획 쓰기"; }
-  $("btnAI").title = "이 조합으로 " + f.label + (f.note ? "(" + f.note + ")" : "") + "의 줄거리와 장면 구성을 AI가 씁니다";
+  if(hit){ box.hidden = false; box.innerHTML = srcCard + rcard("plan", "plan", "AI가 채운 내용", planName(f), hit); $("btnAI").textContent = planName(f) + " 다시 쓰기"; }
+  else { box.hidden = !src; box.innerHTML = srcCard; $("btnAI").textContent = planName(f) + " 쓰기"; }
+  $("btnAI").title = f.episodes ? "이 조합으로 " + f.episodes + "화 전체의 줄거리와 화별 개요를 AI가 씁니다. 각 화의 대본은 아래 '화별로 펼치기'에서 한 화씩 씁니다" : "이 조합으로 " + f.label + (f.note ? "(" + f.note + ")" : "") + "의 줄거리와 장면 구성을 AI가 씁니다";
   if(!busy){ $("aiState").textContent = ""; $("aiState").className = "aistate"; }
   renderEps(); renderCast(); renderSync();
 }
@@ -1884,7 +1885,7 @@ function renderEps(){
   $("epNext").hidden = !todo.length; $("epNext").textContent = todo.length ? todo[0] + "화만 쓰기" : "";
   $("epAll").hidden = todo.length < 2; $("epAll").textContent = "남은 " + todo.length + "화 모두 쓰기";
   $("epNext").disabled = $("epAll").disabled = noPlan || busy;
-  if(noPlan && !busy) epState("먼저 위의 '시리즈 기획 쓰기'로 시리즈 기획을 받아 주세요");
+  if(noPlan && !busy) epState("먼저 위의 '전체 구성 쓰기'로 시리즈 전체 구성을 받아 주세요");
   else if(!busy && /기획을 받아/.test($("epState").textContent)) epState("");
 }
 function epState(msg, err){ $("epState").textContent = msg; $("epState").className = "aistate" + (err ? " err" : ""); }
@@ -1908,7 +1909,7 @@ function writeEp(n){
   if(busyGuard() || needKey()) return Promise.resolve(false);
   ensureWork();
   var f = fmt(S.format), base = sig(), plan = AI[base], bs = basisFor("ep", n);
-  if(!plan){ epState("먼저 '시리즈 기획 쓰기'로 시리즈 기획을 받아 주세요", true); $("btnAI").scrollIntoView({ behavior:"smooth", block:"center" }); return Promise.resolve(false); }
+  if(!plan){ epState("먼저 위의 '전체 구성 쓰기'로 시리즈 전체 구성을 받아 주세요", true); $("btnAI").scrollIntoView({ behavior:"smooth", block:"center" }); return Promise.resolve(false); }
   var prev = AI[base + "|ep" + (n - 1)], t0 = Date.now();
   var prompt = D.episodePrompt.replace(/\{E\}/g, n).replace(/\{N\}/g, f.episodes) + "\n\n[조합]\n" + fullText() + srcBlock() + castBlock() + "\n\n[시리즈 기획]\n" + plan.text + (prev ? "\n\n[바로 앞 화(" + (n - 1) + "화)의 내용]\n" + prev.text : "") + "\n\n답은 한국어 마크다운으로 쓴다. 제목은 ##, 표는 마크다운 표를 쓴다.";
   busy = true; EP = n; renderEps(); var pg = startProg($("epState"), "ep", n + "화를 쓰는 중입니다"); renderEps();
@@ -2340,7 +2341,7 @@ $("segFormat").onclick = function(e){ var b = e.target.closest("button"); if(!b)
   var was = !!fmt(S.format).episodes; S.format = b.dataset.v; var now = !!fmt(S.format).episodes;
   if(was !== now){ ["rival","ally","blocker"].forEach(function(id){ if(SLOT[id]) S.on[id] = now; }); if(now) toast("시리즈에서는 주변 인물 칸을 켜 두었습니다"); }
   persist(); render(); };
-$("segStrict").onclick = function(e){ var b = e.target.closest("button"); if(b && +b.dataset.v !== +S.strict) confirmSetting("strict", +b.dataset.v, "어울리는 것끼리만 뽑기", b.textContent); };
+$("segStrict").onclick = function(e){ var b = e.target.closest("button"); if(b && +b.dataset.v !== +S.strict) confirmSetting("strict", +b.dataset.v, "조합 맞추기", b.textContent); };
 /* 설정을 바꾸기 전에, 바꾸면 조합이 어떻게 달라지는지 먼저 보여 주고 확인을 받는다. */
 var CF = null;
 function confirmSetting(key, val, title, label){
