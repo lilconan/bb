@@ -361,6 +361,34 @@ svg.ck{width:13px;height:13px;flex:none;stroke:var(--green);fill:none;stroke-wid
 .rdseg button.stale svg.ck{stroke:var(--amber)}
 .rdseg button.stale[aria-selected=true] svg.ck{stroke:#F3D28B}
 .tabs button{display:inline-flex;align-items:center;gap:5px}
+.start.mine{margin-top:8px;background:#fff;box-shadow:inset 0 0 0 1px var(--line-2)}
+.start.mine b{color:var(--ink)}
+.imbody{flex:1;overflow:auto;overscroll-behavior:contain;padding:20px 28px}
+.imdrop{display:flex;flex-direction:column;gap:8px;height:calc(100% - 120px);min-height:280px}
+.imdrop.over textarea{box-shadow:inset 0 0 0 2px var(--green);background:var(--green-bg)}
+.imdrop textarea{flex:1;resize:none;border:0;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);padding:16px 18px;font:15px/1.7 Pretendard,sans-serif;color:var(--ink);background:var(--gray-bg-2);outline:none}
+.imdrop textarea:focus{box-shadow:inset 0 0 0 2px var(--green);background:#fff}
+.imfile{font-size:13px;color:var(--text-3)} .imfile u{cursor:pointer;color:var(--ink)} .imfile input{display:none} .imfile b{color:var(--green);margin-left:6px}
+.imscope{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:16px;font-size:14px}
+.imscope label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.imscope .imf{display:inline-flex;flex-wrap:wrap;gap:6px 14px;align-items:center;color:var(--text-2)}
+.imscope small{flex:1 1 100%;color:var(--text-3);font-size:12.5px}
+.imh{font-size:14px;margin:20px 0 6px;color:var(--text-2)}
+.imrow{display:grid;grid-template-columns:150px 1fr 96px;gap:12px;align-items:start;padding:8px 10px;border-radius:12px}
+.imrow .n{font-size:13px;color:var(--text-3);padding-top:10px}
+.imrow input{width:100%;height:40px;border:0;border-radius:10px;box-shadow:inset 0 0 0 1px var(--line);padding:0 12px;font:inherit;font-size:15px;outline:none;background:#fff}
+.imrow input:focus{box-shadow:inset 0 0 0 2px var(--green)}
+.imrow small{display:block;margin-top:4px;font-size:12.5px;color:var(--text-3)}
+.imrow .ist{font-size:12px;font-weight:600;padding-top:11px;color:var(--text-4)}
+.imrow.src .ist{color:var(--green)}
+.imrow.guess{background:var(--amber-bg)} .imrow.guess .ist{color:var(--amber)}
+.imrow.mine .ist{color:var(--ink)}
+.imwho{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:6px;padding:12px 14px;border-radius:14px;background:var(--gray-bg);font-size:13.5px}
+.imwho label{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.imwho select{height:36px;border-radius:10px;border:0;box-shadow:inset 0 0 0 1px var(--line);padding:0 10px;font:inherit;background:#fff}
+.imwho span{flex:1 1 100%;color:var(--text-3);font-size:12.5px}
+.imsum{font-size:12.5px;color:var(--text-3)}
+@media (max-width:720px){.imrow{grid-template-columns:1fr}.imrow .n,.imrow .ist{padding-top:0}}
 [hidden]{display:none!important}
 .rdtop2{display:flex;gap:6px;margin:14px 0 0;overflow-x:auto;scrollbar-width:none}
 .rdtop2::-webkit-scrollbar{display:none}
@@ -387,7 +415,8 @@ svg.ck{width:13px;height:13px;flex:none;stroke:var(--green);fill:none;stroke-wid
       <span class="mark"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14M9 4v16M15 4v16"/></svg></span>
       <div><b>BL 스토리 조합</b><span id="ver"></span></div>
     </div>
-    <div class="sec"><button class="start" id="btnPreset"><b>인기작에서 시작하기</b><span>검증된 조합을 불러와 일부만 바꿉니다</span></button></div>
+    <div class="sec"><button class="start" id="btnPreset"><b>인기작에서 시작하기</b><span>검증된 조합을 불러와 일부만 바꿉니다</span></button>
+      <button class="start mine" id="btnImport2"><b>내 이야기로 시작하기</b><span>써 둔 이야기를 넣으면 칸과 형식으로 정리합니다</span></button></div>
     <div class="sec"><h4>뻔하지 않은 설정 섞기</h4><div class="seg" id="segWild">
       <button data-v="0">안 섞기</button><button data-v="1">하나만</button><button data-v="9">마음껏</button></div>
       <p class="help">레이싱, 타임루프처럼 흔하지 않은 설정을 조합에 넣을지 정합니다. 누르면 바로 다시 뽑습니다.</p></div>
@@ -502,6 +531,24 @@ svg.ck{width:13px;height:13px;flex:none;stroke:var(--green);fill:none;stroke-wid
     <span class="aistate" id="rdState"></span><button class="btn stop" id="rdStop" hidden>중단</button>
     <button class="btn round" id="rdNext" title="다음 (→)" aria-label="다음"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
   </footer>
+</div>
+<div class="mscrim" id="imScrim" hidden></div>
+<div class="modal reader" id="im" role="dialog" aria-modal="true" aria-labelledby="imTitle" hidden>
+  <header class="rdhead imhead"><div class="rdtop"><div><span class="rdk">써 둔 이야기를 뷰어의 칸과 형식으로 정리합니다</span><h3 id="imTitle">내 이야기로 시작하기</h3></div><div class="spacer"></div>
+    <button class="ic" id="imClose" title="닫기 (Esc)" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></header>
+  <div class="rdbody imbody">
+    <div id="imS1">
+      <label class="imdrop" id="imDrop"><textarea id="imText" spellcheck="false" placeholder="이야기를 붙여 넣으세요. 메모처럼 짧아도 되고, 긴 줄거리여도 됩니다.&#10;&#10;예) 강력계 형사 도현은 잠입 수사 중에 10년 전 사라진 첫사랑 서윤을 조직의 회계사로 다시 만난다…"></textarea>
+        <span class="imfile">.md · .txt 파일을 여기에 끌어다 놓거나 <u>파일 고르기</u><input type="file" id="imFile" accept=".md,.txt,.json,text/plain,text/markdown"> <b id="imFileName"></b></span></label>
+      <div class="imscope"><b>무엇까지 만들까요?</b>
+        <label><input type="checkbox" checked disabled> 설정 칸 채우기</label>
+        <label><input type="checkbox" id="imCast" checked> 인물 시트(공·수)</label>
+        <span class="imf" id="imFormats">기획: <label><input type="checkbox" value="trailer"> 트레일러</label><label><input type="checkbox" value="single"> 단편</label><label><input type="checkbox" value="series5"> 시리즈 5화(1화까지)</label><label><input type="checkbox" value="series10"> 시리즈 10화(1화까지)</label></span>
+        <small>형식은 다듬을 것 하나만 고르는 것을 권합니다. 나머지는 나중에 '이 조합으로 만들기'에서 쓸 수 있습니다.</small></div>
+    </div>
+    <div id="imS2" hidden></div>
+  </div>
+  <footer class="rdfoot"><button class="btn" id="imBack" hidden>이야기 고치기</button><span class="aistate" id="imState"></span><span class="imsum" id="imSum"></span><div class="spacer"></div><button class="btn stop" id="imStop" hidden>중단</button><button class="btn primary" id="imGo">AI로 나누기</button><button class="btn primary" id="imApply" hidden>이대로 작품 만들기</button></footer>
 </div>
 <div class="mscrim" id="wcScrim" hidden></div>
 <div class="modal" id="wc" role="dialog" aria-modal="true" aria-labelledby="wcTitle" hidden>
@@ -921,7 +968,7 @@ function skeletonText(){
   var sk = skeleton();
   return sk.rows.map(function(r){ return "- " + r.map(function(x){ return String(x).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(); }).filter(Boolean).join(" | "); }).join("\n");
 }
-function aiPrompt(){ return promptFor(S.format) + "\n\n[조합]\n" + fullText() + castBlock() + "\n\n[뼈대] 아래 구성을 출발점으로 삼되, 더 좋은 전개가 있으면 고쳐도 된다.\n" + skeletonText() + "\n\n답은 한국어 마크다운으로 쓴다. 제목은 ##, 표는 마크다운 표를 쓴다."; }
+function aiPrompt(){ return promptFor(S.format) + "\n\n[조합]\n" + fullText() + srcBlock() + castBlock() + "\n\n[뼈대] 아래 구성을 출발점으로 삼되, 더 좋은 전개가 있으면 고쳐도 된다.\n" + skeletonText() + "\n\n답은 한국어 마크다운으로 쓴다. 제목은 ##, 표는 마크다운 표를 쓴다."; }
 /* ---------- 다른 AI에게 넘기기: 단계별 의뢰 글 세 묶음 ----------
    구성 근거: reports/스토리 기획 문서 종류와 적용.md (자료는 위에, 이번에 할 일은 맨 끝에 둔다) */
 function handCell(x){ return String(x || "").replace(/\|/g, "/").replace(/\s+/g, " ").trim(); }
@@ -1081,15 +1128,18 @@ function coreOn(){ var o = {}; for(var k in S.on) if(SLOT[k] && SLOT[k].group !=
 function castHashes(){ var m = {}; castList().forEach(function(c){ var x = AI[castKey(c.id)]; if(x) m[c.id] = hs(x.text); }); return m; }
 function basisFor(kind, id){
   var b = { s: hs(JSON.stringify([S.pick, coreOn()])), pk: JSON.parse(JSON.stringify(S.pick)) };
+  var so = AI[srcKey()]; if(so && kind !== "src") b.o = hs(so.text);
   if(kind !== "cast") b.c = castHashes();
   if(kind === "ep"){ var p = AI[sig()], e = AI[sig() + "|ep" + (id - 1)]; b.p = p ? hs(p.text) : ""; b.e = e ? hs(e.text) : ""; }
   return b;
 }
-function docKey(kind, id){ return kind === "cast" ? castKey(id) : id === "plan" || kind === "plan" ? sig() : sig() + "|ep" + id; }
+function docKey(kind, id){ if(kind === "src") return srcKey(); return kind === "cast" ? castKey(id) : id === "plan" || kind === "plan" ? sig() : sig() + "|ep" + id; }
 function staleOf(kind, id){
   if(id === "plan") kind = "plan";
   var x = AI[docKey(kind, id)]; if(!x || !x.basis) return null;
+  if(kind === "src") return null;
   var cur = basisFor(kind, kind === "ep" ? +id : id), why = [];
+  if(x.basis.o !== undefined && x.basis.o !== cur.o) why.push({ t: "원작 메모", d: ["원작 메모가 고쳐졌습니다"] });
   if(x.basis.s !== cur.s){
     var d = D.slots.filter(function(s){ return (x.basis.pk || {})[s.id] !== S.pick[s.id]; }).map(function(s){
       var a = s.byId[(x.basis.pk || {})[s.id]], b = s.byId[S.pick[s.id]]; return s.name + ": " + (a ? a.label : "없음") + " → " + (b ? b.label : "없음");
@@ -1205,6 +1255,7 @@ function reviseCore(kind, id, instruction, stateEl, quiet){
   if(kind !== "cast" && id !== "plan" && AI[sig()]) ctx.push("[참고: 기획]\n" + AI[sig()].text.slice(0, 6000));
   if(kind !== "cast" && id !== "plan" && +id > 1 && AI[sig() + "|ep" + (id - 1)]) ctx.push("[참고: 바로 앞 화]\n" + AI[sig() + "|ep" + (id - 1)].text.slice(0, 5000));
   var cb = castBlock(); if(kind !== "cast" && cb) ctx.push(cb.trim());
+  if(kind !== "src" && AI[srcKey()]) ctx.push(srcBlock().trim());
   var slots = D.slots.filter(active).map(function(s){ var o = s.byId[S.pick[s.id]]; return "- " + s.id + " (" + s.name + "): " + (o ? o.label : "없음"); }).join("\n");
   var prompt = ["아래는 유튜브 BL 숏드라마 작업에서 쓴 글이다. 사용자의 요청에 맞춰 이 글을 고쳐 다시 써 줘.", "",
     "[사용자의 요청]", instruction, "", "[조합]", fullText()].concat(ctx.length ? ["", ctx.join("\n\n")] : [], ["",
@@ -1255,6 +1306,148 @@ $("spApply").onclick = function(){
 };
 $("spSkip").onclick = function(){ closeProps(); toast("글만 고쳤습니다. 설정 칸은 그대로입니다"); };
 $("spScrim").onclick = function(){ $("spSkip").onclick(); };
+/* ---------- 내 이야기로 시작하기: 써 둔 글을 넣으면 뷰어의 칸과 형식으로 정리한다 ----------
+   넣기 → AI가 나누기 → 확인하기 → 작품으로 만들기(원문은 '원작 메모'로 보관) → 고른 범위만큼 생성하기 */
+var IM = null;
+function srcKey(){ return "src|" + docBase(); }
+function srcBlock(){ var s = AI[srcKey()]; return s ? "\n\n[원작 메모] 사용자가 직접 쓴 이야기다. 여기에 있는 이름, 사건, 관계, 대사는 그대로 따르고, 비어 있는 곳만 채운다.\n" + s.text.slice(0, 12000) : ""; }
+function openImport(){
+  IM = { step: 1 };
+  $("imText").value = ""; $("imFileName").textContent = ""; imStep(1);
+  $("im").hidden = false; $("imScrim").hidden = false; lockScroll(true); closeDrawer(); $("imText").focus();
+}
+function closeImport(force){
+  if(busy && IM && IM.running && !force) return;
+  if(!force && IM && IM.step === 2 && !confirm("확인 중인 내용을 버리고 닫을까요?")) return;
+  $("im").hidden = true; $("imScrim").hidden = true; lockScroll(false); IM = null;
+}
+function imStep(n){
+  IM.step = n; $("imS1").hidden = n !== 1; $("imS2").hidden = n !== 2;
+  $("imGo").hidden = n !== 1; $("imApply").hidden = $("imBack").hidden = n !== 2;
+  $("imTitle").textContent = n === 1 ? "내 이야기로 시작하기" : "AI가 나눈 내용을 확인해 주세요";
+  $("imState").textContent = ""; $("imState").className = "aistate";
+}
+function imScope(){
+  return { cast: $("imCast").checked, formats: [].filter.call(document.querySelectorAll("#imFormats input"), function(x){ return x.checked; }).map(function(x){ return x.value; }) };
+}
+function analyzePrompt(text){
+  var src = text.length > 30000 ? text.slice(0, 22000) + "\n\n…(중간 생략)…\n\n" + text.slice(-8000) : text;
+  var slots = D.slots.map(function(s){
+    var opts = s.options.filter(function(o){ return !o.preset; }).map(function(o){ return o.label; });
+    return "- " + s.id + " (" + s.name + (s.optional ? ", 선택 칸" : "") + "): " + opts.slice(0, 60).join(" / ");
+  }).join("\n");
+  return ["아래는 사용자가 직접 쓴 BL 이야기 메모다. 이 이야기를 뷰어의 설정 칸으로 나누어 줘.", "",
+    "[사용자의 이야기]", src, "",
+    "[설정 칸 목록] 칸 id (칸 이름): 이미 있는 선택지 예시", slots, "",
+    "해 줄 일",
+    "1. 칸마다 값을 하나 정한다. 이미 있는 선택지 가운데 뜻이 같거나 아주 가까운 것이 있으면 그 문구를 그대로 쓴다. 없으면 선택지와 비슷한 길이(20자 안팎)의 짧은 구절로 새로 쓴다.",
+    "2. 칸마다 상태를 적는다. 이야기에 근거가 있으면 \"원문\", 근거가 없어 이야기에 어울리게 추측했으면 \"추측\"이다. 선택 칸은 이야기에 필요 없으면 값을 비운다.",
+    "3. 원문인 칸에는 근거가 된 원문 문장을 짧게(60자 이내) 그대로 옮긴다.",
+    "4. 등장인물을 모두 적고, 누가 공(관계를 이끄는 쪽)이고 누가 수인지 추측한다.",
+    "5. 주의할 점이 있으면 적는다. 예: 미성년으로 읽히는 인물이 있음(성인으로 조정해야 함), 공과 수가 분명하지 않음, BL이 아닌 관계가 중심임.",
+    "", "규칙: 등장인물은 모두 성인으로 다룬다. 성적인 묘사는 옮기지 않는다.", "",
+    "출력은 아래 형식의 JSON 하나뿐이다. 설명을 붙이지 않는다.",
+    '{"title":"작품 제목 후보","slots":{"칸 id":{"value":"값","status":"원문 또는 추측","evidence":"근거 문장(원문일 때)"}},"characters":[{"name":"이름","role":"공 또는 수 또는 조연","note":"한 줄 설명"}],"top":"공의 이름","bot":"수의 이름","warnings":["주의할 점"]}'].join("\n");
+}
+function parseJSON(text){
+  var s = String(text || ""), a = s.indexOf("{"), b = s.lastIndexOf("}");
+  if(a < 0 || b <= a) throw new Error("AI의 답을 읽지 못했습니다. 다시 시도해 주세요");
+  return JSON.parse(s.slice(a, b + 1));
+}
+function analyze(){
+  var text = $("imText").value.trim();
+  if(text.length < 20){ $("imState").textContent = "이야기를 조금 더 적어 주세요(20자 이상)"; $("imState").className = "aistate err"; return; }
+  if(busy || needKey()) return;
+  busy = true; IM.running = true; $("imGo").disabled = true;
+  var pg = startProg($("imState"), "analyze", "이야기를 칸으로 나누는 중입니다");
+  callAI(analyzePrompt(text)).then(function(v){
+    pg.done(true); busy = false; IM.running = false; $("imGo").disabled = false;
+    var r; try{ r = parseJSON(v.text); }catch(e){ $("imState").textContent = e.message; $("imState").className = "aistate err"; return; }
+    IM.text = text; IM.res = r; renderReview(); imStep(2);
+  }).catch(function(err){ pg.done(false); busy = false; if(IM){ IM.running = false; $("imGo").disabled = false; $("imState").textContent = String(err.message || err); $("imState").className = "aistate err"; } });
+}
+function renderReview(){
+  var r = IM.res || {}, sl = r.slots || {}, chars = (r.characters || []).filter(function(c){ return c && c.name; });
+  var warn = (r.warnings || []).filter(Boolean);
+  var names = chars.map(function(c){ return c.name; });
+  var pickOpts = function(sel){ return ['<option value="">(정하지 않음)</option>'].concat(names.map(function(n){ return '<option' + (n === sel ? " selected" : "") + '>' + esc(n) + '</option>'; })).join(""); };
+  var html = (warn.length ? '<div class="rstale"><b>확인이 필요한 점</b><ul>' + warn.map(function(w){ return "<li>" + esc(w) + "</li>"; }).join("") + "</ul></div>" : "")
+    + (names.length ? '<div class="imwho"><label>공<select id="imTop">' + pickOpts(r.top) + '</select></label><label>수<select id="imBot">' + pickOpts(r.bot) + '</select></label><span>' + esc(chars.map(function(c){ return c.name + (c.role ? "(" + c.role + ")" : "") + (c.note ? ": " + c.note : ""); }).join(" · ")) + '</span></div>' : "");
+  D.groups.forEach(function(g){
+    var rows = D.slots.filter(function(s){ return s.group === g.id; }).map(function(s){
+      var x = sl[s.id] || {}, val = String(x.value || "").trim(), st = val ? (x.status === "원문" ? "src" : "guess") : "none";
+      return '<div class="imrow ' + st + '" data-slot="' + s.id + '"><div class="n">' + esc(s.name) + '</div>'
+        + '<div class="f"><input list="dl_' + s.id + '" value="' + esc(val) + '" placeholder="' + (s.optional ? "비워 두면 이 칸을 쓰지 않습니다" : "비워 두면 뷰어가 뽑습니다") + '">'
+        + (x.evidence && st === "src" ? '<small>“' + esc(String(x.evidence).slice(0, 80)) + '”</small>' : "") + '</div>'
+        + '<span class="ist">' + (st === "src" ? "원문에 있음" : st === "guess" ? "AI가 추측함" : "비어 있음") + '</span></div>';
+    }).join("");
+    html += '<h4 class="imh">' + esc(g.name) + '</h4>' + rows;
+  });
+  html += D.slots.map(function(s){ return '<datalist id="dl_' + s.id + '">' + s.options.filter(function(o){ return !o.preset; }).map(function(o){ return '<option value="' + esc(o.label) + '">'; }).join("") + '</datalist>'; }).join("");
+  $("imS2").innerHTML = html;
+  var n = { src: 0, guess: 0 }; [].forEach.call($("imS2").querySelectorAll(".imrow"), function(r){ if(r.classList.contains("src")) n.src++; if(r.classList.contains("guess")) n.guess++; });
+  $("imSum").textContent = "원문에 있음 " + n.src + "칸 · AI가 추측함 " + n.guess + "칸. 값을 고치거나 비울 수 있습니다. 주황색 칸은 원문에 없던 내용입니다.";
+}
+$("imS2").addEventListener("input", function(e){
+  var row = e.target.closest(".imrow"); if(!row) return;
+  row.classList.remove("src", "guess", "none"); row.classList.add(e.target.value.trim() ? "mine" : "none");
+  row.querySelector(".ist").textContent = e.target.value.trim() ? "직접 고침" : "비어 있음";
+});
+function applyImport(){
+  var r = IM.res || {}, scope = imScope();
+  if(S.work) stashWork();
+  S.work = null; S.origin = ""; S.lock = {};
+  var pick = {};
+  [].forEach.call($("imS2").querySelectorAll(".imrow"), function(row){
+    var id = row.dataset.slot, s = SLOT[id], label = row.querySelector("input").value.replace(/\s+/g, " ").trim();
+    if(!label){ if(s.optional) S.on[id] = false; return; }
+    var same = s.options.filter(function(o){ return !o.preset && o.label === label; })[0], oid;
+    if(same) oid = same.id; else { oid = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); (S.custom[id] = S.custom[id] || []).push({ id: oid, label: label }); }
+    pick[id] = oid; S.lock[id] = true; if(s.optional) S.on[id] = true;
+  });
+  mergeCustom();
+  D.slots.forEach(function(s){ if(!pick[s.id] && active(s)) pick[s.id] = draw(s, pick); });
+  S.pick = pick; CHANGED = {}; LASTPICK = JSON.stringify(S.pick); LASTWORK = null;
+  ensureWork();
+  S.work.title = String(r.title || "").slice(0, 60) || S.work.title; S.work.fromStory = true;
+  var top = $("imTop") ? $("imTop").value : "", bot = $("imBot") ? $("imBot").value : "";
+  var head = "## 인물 배정\n- 공: " + (top || "정하지 않음") + "\n- 수: " + (bot || "정하지 않음") + "\n\n## 원문\n\n";
+  AI[srcKey()] = { text: head + IM.text, model: "원문", at: new Date().toISOString() };
+  saveAI(); persist(); pushHist(); render();
+  var steps = [];
+  if(scope.cast){ steps.push(function(){ return writeCast("top"); }, function(){ return writeCast("bot"); }); }
+  scope.formats.forEach(function(fid){
+    steps.push(function(){ if(S.format !== fid) $("segFormat").onclick({ target: $("segFormat").querySelector('[data-v="' + fid + '"]') }); return writePlan(); });
+    if(fmt(fid).episodes) steps.push(function(){ return writeEp(1); });
+  });
+  closeImport(true);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  toast("작품으로 만들었습니다" + (steps.length ? ". 고른 범위를 차례로 쓰기 시작합니다" : ""));
+  if(steps.length){ CHAIN_STOP = false; var wid = S.work.id;
+    (function next(){ if(!steps.length || CHAIN_STOP || !S.work || S.work.id !== wid) return; steps.shift()().then(function(ok){ if(ok) next(); }); })(); }
+}
+$("btnImport2").onclick = openImport;
+$("imGo").onclick = analyze; $("imApply").onclick = applyImport;
+$("imBack").onclick = function(){ imStep(1); };
+$("imClose").onclick = function(){ closeImport(); }; $("imScrim").onclick = function(){ closeImport(); };
+$("imStop").onclick = stopAI;
+$("im").addEventListener("keydown", function(e){ if(e.key === "Escape"){ e.stopPropagation(); closeImport(); } });
+// 파일 넣기: .md/.txt 는 이야기로, .json 은 채팅에서 받은 가져오기 파일로 읽는다(확인 화면부터 시작).
+function imReadFile(f){
+  if(!f) return; var rd = new FileReader();
+  rd.onload = function(){
+    $("imFileName").textContent = f.name;
+    if(/\.json$/i.test(f.name)){
+      try{ var j = JSON.parse(rd.result); if(!j.text || !j.slots) throw new Error(); IM.text = j.text; IM.res = j; $("imText").value = j.text; renderReview(); imStep(2); }
+      catch(e){ $("imState").textContent = "가져오기 파일의 형식이 아닙니다"; $("imState").className = "aistate err"; }
+    } else $("imText").value = String(rd.result);
+  };
+  rd.readAsText(f);
+}
+$("imFile").onchange = function(e){ imReadFile(e.target.files[0]); e.target.value = ""; };
+$("imDrop").addEventListener("dragover", function(e){ e.preventDefault(); this.classList.add("over"); });
+$("imDrop").addEventListener("dragleave", function(){ this.classList.remove("over"); });
+$("imDrop").addEventListener("drop", function(e){ e.preventDefault(); this.classList.remove("over"); imReadFile(e.dataTransfer.files[0]); });
 function renderMake(){
   var f = fmt(S.format), sk = skeleton();
   $("makeNote").textContent = f.label + (f.note ? " · " + f.note : "") + ". " + sk.note + " 아래는 조합을 틀에 끼운 뼈대이며, 구체적인 사건과 대사는 'AI로 채우기'로 받습니다.";
@@ -1262,8 +1455,9 @@ function renderMake(){
   $("skeleton").innerHTML = fixed + "<table><thead><tr>" + sk.head.map(function(x){ return "<th>" + x + "</th>"; }).join("") + "</tr></thead><tbody>"
     + sk.rows.map(function(r){ return "<tr>" + r.map(function(c, i){ return '<td class="' + (i === 0 ? "t" : i === 1 ? "k" : "") + '">' + (i === 1 || /<small>/.test(c) ? c : esc(c)) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>";
   var hit = AI[sig()], box = $("aiOut");
-  if(hit){ box.hidden = false; box.innerHTML = rcard("plan", "plan", "AI가 채운 내용", f.label + " 기획", hit); $("btnAI").textContent = "AI로 다시 쓰기"; }
-  else { box.hidden = true; box.innerHTML = ""; $("btnAI").textContent = "AI로 채우기"; }
+  var src = AI[srcKey()], srcCard = src ? rcard("src", "src", "내가 쓴 이야기", "원작 메모", src) : "";
+  if(hit){ box.hidden = false; box.innerHTML = srcCard + rcard("plan", "plan", "AI가 채운 내용", f.label + " 기획", hit); $("btnAI").textContent = "AI로 다시 쓰기"; }
+  else { box.hidden = !src; box.innerHTML = srcCard; $("btnAI").textContent = "AI로 채우기"; }
   if(!busy){ $("aiState").textContent = ""; $("aiState").className = "aistate"; }
   renderEps(); renderCast(); renderSync();
 }
@@ -1371,7 +1565,7 @@ function startProg(el, kind, label){
     PROG = { kind: kind, pct: pct };
     [].forEach.call(document.querySelectorAll(".castbtns button.writing .w i"), function(w){ w.style.width = pct + "%"; });
   }
-  var stopBtn = $({ castState: "castStop", epState: "epStop", rdState: "rdStop", syncState: "syncStop" }[el.id] || "btnStop"); stopBtn.hidden = false;
+  var stopBtn = $({ castState: "castStop", epState: "epStop", rdState: "rdStop", syncState: "syncStop", imState: "imStop" }[el.id] || "btnStop"); stopBtn.hidden = false;
   PROG_NOTE = ""; tick(); var iv = setInterval(tick, 500);
   return { done: function(ok){
     clearInterval(iv); PROG = null; PROG_NOTE = ""; stopBtn.hidden = true; RUN = null;
@@ -1390,14 +1584,15 @@ function saveFile(folder, name, text, retried){
 function fileStamp(){ var d = new Date(), z = function(n){ return ("0" + n).slice(-2); }; return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + " " + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()); }
 function fileName(){ var d = new Date(), z = function(n){ return ("0" + n).slice(-2); }; return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + " " + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()) + " " + fmt(S.format).label + " " + short(L("era")) + " " + L("top_role") + "와 " + L("bot_role"); }
 function needKey(){ if(isClaude() || getKey()) return false; $("keyBox").hidden = false; $("keyInput").focus(); state("먼저 Gemini 키를 한 번 입력해 주세요", true); return true; }
-$("btnAI").onclick = function(){
-  if(busy || needKey()) return;
+function writePlan(){
+  if(busy || needKey()) return Promise.resolve(false);
   ensureWork();
   var mySig = sig(), t0 = Date.now(), bs = basisFor("plan", "plan");
   busy = true; $("btnAI").disabled = true; var pg = startProg($("aiState"), "plan", "쓰는 중입니다");
-  callAI(aiPrompt()).then(function(v){ pg.done(true); v.basis = bs; keepAI(mySig, v); busy = false; $("btnAI").disabled = false; renderMake(); renderFormats(); state(Math.round((Date.now() - t0) / 1000) + "초 걸렸습니다" + (v.usage ? " · " + usageText(v.usage) : "")); })
-  .catch(function(err){ pg.done(false); busy = false; $("btnAI").disabled = false; state(String(err.message || err), true); });
-};
+  return callAI(aiPrompt()).then(function(v){ pg.done(true); v.basis = bs; keepAI(mySig, v); busy = false; $("btnAI").disabled = false; renderMake(); renderFormats(); state(Math.round((Date.now() - t0) / 1000) + "초 걸렸습니다" + (v.usage ? " · " + usageText(v.usage) : "")); return true; })
+  .catch(function(err){ pg.done(false); busy = false; $("btnAI").disabled = false; state(String(err.message || err), true); return false; });
+}
+$("btnAI").onclick = function(){ writePlan(); };
 var EP = 0;
 function renderEps(){
   var f = fmt(S.format), box = $("eps");
@@ -1433,7 +1628,7 @@ function writeEp(n){
   var f = fmt(S.format), base = sig(), plan = AI[base], bs = basisFor("ep", n);
   if(!plan){ epState("먼저 'AI로 채우기'로 시리즈 기획을 받아 주세요", true); $("btnAI").scrollIntoView({ behavior:"smooth", block:"center" }); return Promise.resolve(false); }
   var prev = AI[base + "|ep" + (n - 1)], t0 = Date.now();
-  var prompt = D.episodePrompt.replace(/\{E\}/g, n).replace(/\{N\}/g, f.episodes) + "\n\n[조합]\n" + fullText() + castBlock() + "\n\n[시리즈 기획]\n" + plan.text + (prev ? "\n\n[바로 앞 화(" + (n - 1) + "화)의 내용]\n" + prev.text : "") + "\n\n답은 한국어 마크다운으로 쓴다. 제목은 ##, 표는 마크다운 표를 쓴다.";
+  var prompt = D.episodePrompt.replace(/\{E\}/g, n).replace(/\{N\}/g, f.episodes) + "\n\n[조합]\n" + fullText() + srcBlock() + castBlock() + "\n\n[시리즈 기획]\n" + plan.text + (prev ? "\n\n[바로 앞 화(" + (n - 1) + "화)의 내용]\n" + prev.text : "") + "\n\n답은 한국어 마크다운으로 쓴다. 제목은 ##, 표는 마크다운 표를 쓴다.";
   busy = true; EP = n; renderEps(); var pg = startProg($("epState"), "ep", n + "화를 쓰는 중입니다"); renderEps();
   return callAI(prompt).then(function(v){ pg.done(true); v.basis = bs; keepAI(base + "|ep" + n, v); busy = false; renderEps(); renderFormats(); epState(n + "화를 " + Math.round((Date.now() - t0) / 1000) + "초 만에 썼습니다" + (v.usage ? " · " + usageText(v.usage) : "")); return true; })
   .catch(function(err){ pg.done(false); busy = false; renderEps(); epState(String(err.message || err), true); return false; });
@@ -1473,6 +1668,7 @@ function castPrompt(c){
   var others = castList().filter(function(x){ return x.id !== c.id && AI[castKey(x.id)]; }), plan = AI[sig()], refs = castRefs(c), main = c.role === "top" || c.role === "bot";
   var out = ["아래 조합으로 만드는 유튜브 BL 숏드라마에 나오는 인물 한 명의 인물 시트를 써 줘.", "",
     "[이번에 쓸 인물] " + c.name, c.detail, "", "[조합]", fullText()];
+  if(AI[srcKey()]) out.push(srcBlock().trim(), "원작 메모의 '인물 배정'에서 이 인물에 해당하는 사람이 있으면, 그 사람의 이름과 설정을 그대로 쓴다.");
   if(plan) out.push("", "[이미 받은 이야기 기획] 이 내용과 어긋나지 않게 쓴다.", plan.text.slice(0, 3500));
   if(others.length){ out.push("", "[이미 정해진 다른 인물] 이름, 나이, 사건이 서로 어긋나지 않게 쓴다. 이름과 말투는 겹치지 않게 한다."); others.forEach(function(x){ out.push("### " + x.name, AI[castKey(x.id)].text.slice(0, 1500)); }); }
   if(refs.length) out.push("", "[참고: 수집한 BL 작품에서 비슷한 유형의 인물이 자주 갖는 것] 그대로 옮기지 말고, 이 조합에 맞는 것만 골라 새로 짠다.", refs.join("\n"));
@@ -1558,6 +1754,7 @@ function preview(text){
 function rdItems(kind){
   var f = fmt(S.format);
   // 기획과 화별 내용은 한 묶음이다. 시리즈라면 창 안에서 기획 → 1화 → 2화 … 로 옮겨 다닌다.
+  if(kind === "src") return [{ id: "src", label: "원작 메모", hit: AI[srcKey()] }];
   if(kind === "plan" || kind === "ep"){
     var a = [{ id: "plan", label: f.label + " 기획", hit: AI[sig()] }];
     for(var i = 1; i <= (f.episodes || 0); i++) a.push({ id: String(i), label: i + "화", hit: AI[sig() + "|ep" + i] });
@@ -1584,7 +1781,7 @@ function renderReader(){
   var items = rdItems(RD.kind), i = Math.max(0, items.map(function(x){ return x.id; }).indexOf(RD.id)), cur = items[i];
   if(!cur){ closeReader(); return; }
   RD.id = cur.id;
-  var kindName = RD.kind === "cast" ? "인물 시트" : fmt(S.format).episodes ? fmt(S.format).label + " · 기획과 화별 내용" : fmt(S.format).label + " · 이야기 기획";
+  var kindName = RD.kind === "src" ? "사용자가 쓴 원문 · 이 글이 모든 글의 기준입니다" : RD.kind === "cast" ? "인물 시트" : fmt(S.format).episodes ? fmt(S.format).label + " · 기획과 화별 내용" : fmt(S.format).label + " · 이야기 기획";
   renderRdTop();
   $("rdKicker").textContent = kindName + (items.length > 1 ? " · " + (i + 1) + " / " + items.length : "");
   $("rdTitle").textContent = cur.label + (cur.sub ? " · " + cur.sub : "");
@@ -1603,7 +1800,7 @@ function renderReader(){
   $("rdPrev").hidden = $("rdNext").hidden = items.length < 2;
   var sel = $("rdSeg").querySelector('[aria-selected="true"]'); if(sel && sel.scrollIntoView) sel.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
-function rdKey(kind, id){ return kind === "cast" ? castKey(id) : id === "plan" ? sig() : sig() + "|ep" + id; }
+function rdKey(kind, id){ return docKey(kind, id); }
 function rdEditing(on){
   $("rdAsk").hidden = on; $("rdUndo").hidden = true;
   ["rdEdit","rdCopy"].forEach(function(x){ $(x).hidden = on; }); $("rdSave").hidden = $("rdCancel").hidden = !on;
@@ -1635,11 +1832,13 @@ function renderRdTop(){
     return '<button role="tab" data-top="' + f.id + '" aria-selected="' + (RD.kind !== "cast" && S.format === f.id) + '" class="' + (has ? "done" : "todo") + '">' + (has ? CKI : "") + esc(f.label) + (f.episodes && n ? "<em>" + n + "/" + f.episodes + "</em>" : "") + "</button>";
   }).join("");
   var cl = castList(), cn = cl.filter(function(c){ return AI[castKey(c.id)]; }).length;
+  if(AI[srcKey()]) h = '<button role="tab" data-top="src" aria-selected="' + (RD.kind === "src") + '" class="done">' + CKI + '원작 메모</button><span class="sep"></span>' + h;
   $("rdTop").innerHTML = h + '<span class="sep"></span><button role="tab" data-top="cast" aria-selected="' + (RD.kind === "cast") + '" class="' + (cn ? "done" : "todo") + '">' + (cn ? CKI : "") + "인물<em>" + cn + "/" + cl.length + "</em></button>";
 }
 $("rdTop").addEventListener("click", function(e){
   var b = e.target.closest("[data-top]"); if(!b || RD.editing) return;
-  if(b.dataset.top === "cast"){ RD.kind = "cast"; RD.id = castList()[0].id; }
+  if(b.dataset.top === "src"){ RD.kind = "src"; RD.id = "src"; }
+  else if(b.dataset.top === "cast"){ RD.kind = "cast"; RD.id = castList()[0].id; }
   else { if(S.format !== b.dataset.top) $("segFormat").onclick({ target: $("segFormat").querySelector('[data-v="' + b.dataset.top + '"]') }); RD.kind = "ep"; RD.id = "plan"; }
   renderReader();
 });
@@ -1913,13 +2112,14 @@ $("file").onchange = function(e){
   rd.readAsText(f);
 };
 document.addEventListener("keydown", function(e){
+  if(e.key === "Escape" && IM){ closeImport(); return; }
   if(e.key === "Escape" && !$("sp").hidden){ $("spSkip").onclick(); return; }
   if(e.key === "Escape" && !$("wc").hidden){ $("wcCancel").onclick(); return; }
   if(e.key === "Escape" && RD){ closeReader(); return; }
   if(e.key === "Escape" && !$("cf").hidden){ cfClose(); return; }
   if(e.target.matches && e.target.matches("input,textarea,select")) return;
   if(e.key === "Escape"){ if(!$("cf").hidden) cfClose(); else closeDrawer(); return; }
-  if(e.code === "Space" && !document.body.classList.contains("open") && $("cf").hidden && !RD && $("wc").hidden && $("sp").hidden){ e.preventDefault(); roll(); }
+  if(e.code === "Space" && !document.body.classList.contains("open") && $("cf").hidden && !RD && !IM && $("wc").hidden && $("sp").hidden){ e.preventDefault(); roll(); }
 });
 
 $("ver").textContent = "선택지 " + D.slots.reduce(function(n,s){ return n + s.options.filter(function(o){ return !o.preset && !o.custom; }).length; }, 0) + "개";
