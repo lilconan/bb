@@ -8,6 +8,7 @@
 - GET  /api/usage               → 오늘과 전체의 사용량 합계(data/logs/claude_usage.jsonl 기준)
 - GET/POST /api/store           → 뷰어의 작업 내용 전체를 '작업/상태.json' 에서 읽고 쓴다(하루에 한 번 '작업/백업/'에 사본을 남긴다)
 - POST /api/file                → 저장한 조합이나 내보낸 글을 '작업/' 아래에 .md 파일로 쓴다
+- POST /api/diagnose {opts}     → 선택지 id 목록으로 수집 작품과의 겹침을 계산한다(33_diagnose.py, AI를 쓰지 않는다)
 '작업/' 폴더는 깃에 올라가지 않는다. 뷰어를 새 버전으로 받아도 그대로 남는다.
 API 키는 쓰지 않는다. Claude Code 에 로그인된 계정을 그대로 쓴다.
 이 컴퓨터 안에서만 접속할 수 있고(127.0.0.1), 다른 웹사이트가 보낸 요청은 받지 않는다.
@@ -241,6 +242,20 @@ def write_file(folder, name, text):
     return u"작업/%s/%s%s" % (folder, name, ext)
 
 
+DIAG = {}
+
+
+def diagnose(opts):
+    """33_diagnose.py 를 처음 쓸 때 한 번만 불러온다(색인 읽기에 몇 초 걸린다)."""
+    if "mod" not in DIAG:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("diagnose", str(ROOT / "scripts" / "33_diagnose.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        DIAG["mod"] = mod
+    return DIAG["mod"].diagnose(opts)
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=str(VIEWER), **kw)
@@ -288,7 +303,7 @@ class Handler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
-        if not self.path.startswith(("/api/ai", "/api/store", "/api/file", "/api/cancel")):
+        if not self.path.startswith(("/api/ai", "/api/store", "/api/file", "/api/cancel", "/api/diagnose")):
             return self.send_json(404, {"error": "없는 주소입니다"})
         if not self.local_only() or "application/json" not in (self.headers.get("Content-Type") or ""):
             return self.send_json(403, {"error": "이 컴퓨터의 뷰어에서만 쓸 수 있습니다"})
@@ -304,6 +319,20 @@ class Handler(SimpleHTTPRequestHandler):
             if rid and rid in RUNNING:
                 CANCELLED.add(rid)
             return self.send_json(200, {"ok": True})
+        if self.path.startswith("/api/diagnose"):
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                body = json.loads(self.rfile.read(n).decode("utf-8")) if 0 < n < 20000 else None
+                opts = body.get("opts") if isinstance(body, dict) else None
+                if not isinstance(opts, list) or not opts or len(opts) > 200 or not all(isinstance(o, str) and len(o) < 64 for o in opts):
+                    raise ValueError
+            except (ValueError, UnicodeDecodeError):
+                return self.send_json(400, {"error": "요청 형식이 올바르지 않습니다"})
+            try:
+                return self.send_json(200, diagnose(opts))
+            except (OSError, KeyError, ValueError) as e:
+                # 색인 파일(data/index)이 없거나 형식이 맞지 않을 때
+                return self.send_json(503, {"error": "진단 색인을 읽지 못했습니다(%s). scripts/31_build_works_index.py 와 32_build_cards.py 를 먼저 실행해 주세요" % e.__class__.__name__, "code": "noindex"})
         if self.path.startswith(("/api/store", "/api/file")):
             try:
                 n = int(self.headers.get("Content-Length") or 0)
