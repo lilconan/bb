@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>비교: 유형별 인기작 화면</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+
+:root{--green:#10AB7D;--green-2:#7DDCB3;--green-bg:#EDFAF6;--ink:#191F28;--text-2:#6B7684;--text-3:#8B95A1;--text-4:#B0B8C1;--line:#D1D6DB;--line-2:#E5E8EB;--gray-bg:#F5F6F8;--gray-bg-2:#F9FAFB;--shadow:0 4px 20px rgba(107,118,132,.2);--amber:#B7791F;--amber-bg:#FFF4DB;
+ --c-jp:#10AB7D;--c-jp18:#0B7A59;--c-en:#6B8AF2;--c-en18:#3F5BC4}
+*{box-sizing:border-box}
+body{margin:0;background:#EEF0F3;color:var(--ink);font:15px/1.5 Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+.page{max-width:1500px;margin:0 auto;padding:40px 32px 80px}
+.page h1{font-size:26px;margin:0 0 6px;letter-spacing:-.02em}
+.page>p{margin:0 0 10px;color:var(--text-2)}
+.page>p.note{font-size:13.5px;color:var(--text-3);margin-bottom:36px}
+.opt-s{margin-bottom:60px}
+.opt-s h2{font-size:20px;margin:0 0 4px} .opt-s h2 b{color:var(--green);margin-right:8px}
+.opt-s .why{margin:0 0 14px;color:var(--text-2);font-size:14.5px;max-width:980px}
+.frame{position:relative;aspect-ratio:16/10;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 6px 24px rgba(17,24,39,.12)}
+.vp{position:absolute;left:0;top:0;width:1440px;height:900px;transform-origin:0 0;display:grid;grid-template-columns:292px 1fr;overflow:hidden}
+svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- 왼쪽 바(실제 뷰어 모양) ---------- */
+.side{border-right:1px solid var(--line-2);padding:22px 16px 16px;display:flex;flex-direction:column;background:#fff;position:relative;z-index:1}
+.side>*+*{margin-top:18px}
+.brand{display:flex;gap:10px;align-items:center;padding:0 6px}
+.brand i{width:30px;height:30px;border-radius:9px;background:var(--green);display:grid;place-items:center;color:#fff;font-style:normal;font-weight:700}
+.brand b{display:block;font-size:15px} .brand span{display:block;font-size:12px;color:var(--text-3)}
+.starts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line-2);font-size:14px;font-weight:600;line-height:1.35}
+.tile svg{color:var(--green);width:20px;height:20px}
+.tile.wide{grid-column:1/3;flex-direction:row;align-items:center;padding:12px 14px}
+.tile.on{background:var(--green-bg);box-shadow:inset 0 0 0 1.5px var(--green)}
+.tile .new{margin-left:auto;font-size:11px;font-weight:700;color:var(--green)}
+.row{display:flex;align-items:center;gap:8px;padding:0 4px;font-size:13px;color:var(--text-2)}
+.row .seg{margin-left:auto;display:flex;border-radius:9px;background:var(--gray-bg);padding:2px}
+.row .seg span{font-size:11.5px;padding:3px 8px;border-radius:7px;color:var(--text-3)} .row .seg span.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.row .sel{margin-left:auto;font-size:12px;padding:5px 10px;border-radius:9px;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink)}
+.side h4{margin:0;padding:14px 6px 0;border-top:1px solid var(--line-2);font-size:13px}
+.sitem{padding:8px 8px;border-radius:10px;font-size:12.5px;line-height:1.45;color:var(--ink)} .sitem small{display:block;color:var(--text-3);font-size:11.5px}
+.foot{margin-top:auto;font-size:11.5px;color:var(--text-3);padding:0 6px}
+
+/* ---------- 본문 공통 ---------- */
+.main{background:#fff;position:relative;overflow:hidden}
+.kicker{font-size:13px;color:var(--green);font-weight:600;margin-bottom:10px}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--gray-bg);color:var(--ink);white-space:nowrap}
+.chip.g{background:var(--green-bg);color:#0B7A59} .chip.a{background:var(--amber-bg);color:var(--amber)} .chip.o{background:#fff;box-shadow:inset 0 0 0 1px var(--line-2);color:var(--text-2);font-weight:500}
+.chip i{font-style:normal;font-weight:500;color:var(--text-3);font-size:11px}
+.src{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text-2);font-weight:600}
+.src::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.hid{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;flex:none;font-size:12px;color:var(--text-3);padding:3px 9px;border-radius:8px;background:var(--gray-bg)}
+.hid svg{width:13px;height:13px}
+.bar{height:6px;border-radius:3px;background:var(--line-2);overflow:hidden} .bar b{display:block;height:100%;background:var(--green);border-radius:3px}
+.ai{font-size:15px;line-height:1.7;color:var(--ink)} .ai em{font-style:normal;font-weight:700;color:#0B7A59}
+.ai-tag{display:inline-flex;gap:5px;align-items:center;font-size:11.5px;color:var(--text-3);margin-bottom:6px}
+.muted{color:var(--text-3);font-size:12.5px}
+.scrim{position:absolute;inset:0;background:rgba(25,31,40,.42);z-index:2}
+.bg-hero{padding:44px 40px}
+.bg-hero .hero{border-radius:28px;box-shadow:var(--shadow);padding:28px 30px}
+.bg-hero .hero p{font-size:22px;line-height:1.55;margin:0;font-weight:700}
+.bg-hero .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:24px}
+.bg-hero .card{background:var(--gray-bg-2);border-radius:24px;height:200px}
+
+.tile.on2{background:var(--green-bg);box-shadow:inset 0 0 0 1.5px var(--green)}
+.gw-chip{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;padding:5px 11px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1px var(--line-2);color:var(--text-2);white-space:nowrap}
+.gw-chip.on{background:var(--ink);color:#fff;box-shadow:none}
+.gw-chip i{font-style:normal;font-weight:500;opacity:.6;font-size:11px}
+.rank{display:flex;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line-2)}
+.rank b.n{width:22px;font-size:16px;color:var(--text-4)} .rank b.n.top{color:var(--green)}
+.rank .pop{margin-left:auto;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.rank .pop small{display:block;font-size:11px;color:var(--text-3);font-weight:500;text-align:right}
+.seg2{display:inline-flex;border-radius:11px;background:var(--gray-bg);padding:3px}
+.seg2 span{font-size:13px;padding:6px 12px;border-radius:9px;color:var(--text-2);font-weight:600} .seg2 span.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.empty{font-size:13px;color:var(--text-3);padding:12px 0;border-top:1px solid var(--line-2)}
+</style>
+</head>
+<body>
+<div class="page">
+<h1>유형별 인기작 화면 시안 6개</h1>
+<p>수집한 작품 가운데 고른 선택지(유형)를 가진 작품을 자료별 인기순으로 보여 줍니다. 일본 소설은 즐겨찾기 수(평가 10건 이상인 작품만), AniList·MangaDex는 인기도 순서입니다. 아래는 모두 뷰어 전체 화면입니다.</p>
+<p style="margin:0 0 8px;font-weight:600;color:var(--green)">선택: C안 장르 지도 페이지 (2026-12-19). 뷰어에 반영했습니다.</p>
+<p class="note">데이터는 실제 계산 결과입니다. 작품 제목은 정한 대로 숨긴 상태이고, 누르면 보입니다. 왼쪽 바의 "인기작에서 시작하기"(유명 작품 16편으로 조합 시작)와 겹치지 않도록 이 기능은 "유형별 인기작"이라고 부릅니다.</p>
+<div id="opts"></div>
+</div>
+<script>
+var G = {"totals": {"jp": 23848, "jp18": 32302, "en": 14782, "en18": 11259, "ao3": 2807482, "ao3_18": 1377791}, "opts": {"오메가버스": {"slot": "special", "share": {"jp": 1.14, "jp18": 6.88, "en": 1.22, "en18": 5.05, "ao3": 1.65, "ao3_18": 4.43}, "count": {"jp": 271, "jp18": 2221, "en": 180, "en18": 569, "ao3": 46388, "ao3_18": 61061}, "idf": 3.233, "with": [["정략으로 맺어진 사이", 6.39, 31], ["정략혼", 6.34, 42], ["과보호한다", 5.02, 21], ["수인", 4.48, 27], ["능력 있고 유능한", 4.32, 68], ["불우한", 4.32, 92]], "top": {"jp": [{"year": 2020, "score": 1619}, {"year": 2024, "score": 504}, {"year": 2025, "score": 259}, {"year": 2025, "score": 205}, {"year": 2018, "score": 148}], "jp18": [{"year": 2021, "score": 13092}, {"year": 2021, "score": 11839}, {"year": 2024, "score": 10648}, {"year": 2014, "score": 9870}, {"year": 2016, "score": 9669}], "en": [{"year": 2015, "score": 3360}, {"year": 2024, "score": 2096}, {"year": 2018, "score": 1924}, {"year": 2021, "score": 1890}, {"year": 2016, "score": 1639}], "en18": [{"year": 2018, "score": 10220}, {"year": 2021, "score": 7046}, {"year": 2019, "score": 6171}, {"year": 2021, "score": 5360}, {"year": 2019, "score": 4368}]}}, "서로 싫어하는 사이": {"slot": "start", "share": {"jp": 0.03, "jp18": 0.32, "ao3": 0.9, "ao3_18": 1.14}, "count": {"jp": 8, "jp18": 102, "ao3": 25181, "ao3_18": 15714}, "idf": 6.607, "with": [["지극히 아껴준다", 3.93, 26], ["집착하는", 3.48, 21], ["현대 도시", 1.92, 29], ["서양풍 판타지 왕국", 1.85, 31], ["코믹하고 경쾌하게", 1.73, 32]], "top": {"jp": [{"year": 2025, "score": 26}], "jp18": [{"year": 2017, "score": 2983}, {"year": 2024, "score": 2601}, {"year": 2025, "score": 2581}, {"year": 2019, "score": 1813}, {"year": 2026, "score": 1514}], "en": [], "en18": []}}, "넘을 수 없는 신분 차이": {"slot": "obstacle", "share": {"jp": 5.49, "jp18": 2.1, "ao3": 0.07, "ao3_18": 0.33}, "count": {"jp": 1310, "jp18": 679, "ao3": 2016, "ao3_18": 4599}, "idf": 3.721, "with": [["스파이", 10.06, 37], ["스파이", 10.06, 37], ["회귀", 8.19, 23], ["주인과 아랫사람", 6.48, 139], ["귀족", 5.9, 63], ["귀족", 5.9, 63]], "top": {"jp": [{"year": 2023, "score": 4326}, {"year": 2017, "score": 2957}, {"year": 2013, "score": 2207}, {"year": 2016, "score": 2133}, {"year": 2016, "score": 1564}], "jp18": [{"year": 2021, "score": 17772}, {"year": 2015, "score": 16615}, {"year": 2020, "score": 6183}, {"year": 2017, "score": 6096}, {"year": 2018, "score": 5747}], "en": [], "en18": []}}, "회귀": {"slot": "special", "share": {"jp": 0.47, "jp18": 0.01}, "count": {"jp": 113, "jp18": 3}, "idf": 6.555, "with": [["히어로", 29.1, 20], ["히어로", 29.1, 20], ["동양풍 판타지", 20.64, 39], ["전쟁터", 19.89, 39], ["이능력 배틀", 16.88, 36], ["넘을 수 없는 신분 차이", 8.19, 23]], "top": {"jp": [{"year": 2018, "score": 1881}, {"year": 2019, "score": 568}, {"year": 2014, "score": 334}, {"year": 2020, "score": 198}, {"year": 2020, "score": 98}], "jp18": [{"year": 2022, "score": 7671}, {"year": 2024, "score": 55}], "en": [], "en18": []}}, "왕자": {"slot": "top_role", "share": {"jp": 0.6, "jp18": 1.16}, "count": {"jp": 143, "jp18": 374}, "idf": 5.067, "with": [["궁궐", 17.89, 26], ["파혼", 17.11, 31], ["신관", 9.17, 21], ["마법사", 8.44, 24], ["귀족", 7.57, 21], ["주인과 아랫사람", 7.54, 42]], "top": {"jp": [{"year": 2016, "score": 38055}, {"year": 2018, "score": 4877}, {"year": 2016, "score": 1661}, {"year": 2016, "score": 648}, {"year": 2015, "score": 546}], "jp18": [{"year": 2014, "score": 9775}, {"year": 2017, "score": 7455}, {"year": 2018, "score": 6711}, {"year": 2019, "score": 6381}, {"year": 2013, "score": 5818}], "en": [], "en18": []}}, "애절하고 아프게": {"slot": "tone", "share": {"jp": 8.9, "jp18": 5.44, "en": 1.96, "en18": 0.99, "ao3": 14.3, "ao3_18": 10.81}, "count": {"jp": 2122, "jp18": 1757, "en": 290, "en18": 112, "ao3": 401533, "ao3_18": 149007}, "idf": 2.955, "with": [["이별과 재결합", 5.23, 43], ["상처가 많아 마음을 닫은", 4.8, 35], ["상처를 숨기고 사는", 4.8, 35], ["헌신적인", 3.97, 180], ["봉쇄된 대피소", 3.9, 24], ["넘을 수 없는 신분 차이", 3.84, 398]], "top": {"jp": [{"year": 2015, "score": 1320}, {"year": 2022, "score": 949}, {"year": 2013, "score": 834}, {"year": 2016, "score": 488}, {"year": 2014, "score": 389}], "jp18": [{"year": 2018, "score": 16983}, {"year": 2024, "score": 15143}, {"year": 2022, "score": 10031}, {"year": 2015, "score": 8268}, {"year": 2021, "score": 7391}], "en": [{"year": 2013, "score": 41584}, {"year": 2017, "score": 11456}, {"year": 1990, "score": 8804}, {"year": 2020, "score": 7101}, {"year": 2018, "score": 6677}], "en18": [{"year": 2016, "score": 26715}, {"year": 2011, "score": 7327}, {"year": 2007, "score": 4515}, {"year": 2017, "score": 3495}, {"year": 2001, "score": 3144}]}}, "헤어졌다 다시 만난 사이": {"slot": "start", "share": {"jp": 0.22, "jp18": 0.42, "ao3": 0.52, "ao3_18": 0.4}, "count": {"jp": 52, "jp18": 135, "ao3": 14722, "ao3_18": 5515}, "idf": 6.08, "with": [["풋풋한 짝사랑", 7.48, 22], ["회사원", 5.22, 23], ["연상의", 4.09, 25], ["애절하고 아프게", 3.59, 35], ["집착하는", 3.22, 33], ["지극히 아껴준다", 3.02, 34]], "top": {"jp": [{"year": 2021, "score": 145}, {"year": 2025, "score": 56}, {"year": 2013, "score": 48}, {"year": 2024, "score": 18}], "jp18": [{"year": 2021, "score": 6933}, {"year": 2023, "score": 5592}, {"year": 2023, "score": 2536}, {"year": 2018, "score": 1549}, {"year": 2020, "score": 1348}], "en": [], "en18": []}}, "서양풍 판타지 왕국": {"slot": "era", "share": {"jp": 14.09, "jp18": 19.35, "en": 11.97, "en18": 10.4, "ao3": 0.99, "ao3_18": 0.79}, "count": {"jp": 3360, "jp18": 6249, "en": 1769, "en18": 1171, "ao3": 27696, "ao3_18": 10868}, "idf": 1.879, "with": [["신화적 세계관", 5.12, 61], ["권력 암투", 3.68, 200], ["기사단장", 3.58, 559], ["귀족", 3.3, 222], ["귀족", 3.3, 222], ["엘프", 3.29, 101]], "top": {"jp": [{"year": 2016, "score": 38055}, {"year": 2018, "score": 10069}, {"year": 2018, "score": 4877}, {"year": 2023, "score": 4326}, {"year": 2011, "score": 3271}], "jp18": [{"year": 2018, "score": 39295}, {"year": 2019, "score": 24869}, {"year": 2017, "score": 23249}, {"year": 2021, "score": 20792}, {"year": 2019, "score": 20153}], "en": [{"year": 2019, "score": 20509}, {"year": 1996, "score": 19898}, {"year": 2003, "score": 18592}, {"year": 2017, "score": 15442}, {"year": 2013, "score": 12618}], "en18": [{"year": 2021, "score": 7046}, {"year": 2018, "score": 6939}, {"year": 2023, "score": 6769}, {"year": 2021, "score": 5521}, {"year": 2015, "score": 5448}]}}, "계약 결혼": {"slot": "adhesion", "share": {"ao3": 0.1, "ao3_18": 0.09}, "count": {"ao3": 2787, "ao3_18": 1203}, "idf": 11.317, "with": [], "top": {"jp": [], "jp18": [], "en": [], "en18": []}}, "집착한다": {"slot": "top_attitude", "share": {"jp": 1.83, "jp18": 7.93, "ao3": 0.46, "ao3_18": 1.28}, "count": {"jp": 436, "jp18": 2561, "ao3": 12842, "ao3_18": 17657}, "idf": 3.311, "with": [["과보호한다", 12.25, 21], ["질투", 10.06, 80], ["속을 숨기는", 8.79, 25], ["집착하는 추종자", 6.74, 43], ["도련님", 5.58, 37], ["눈치 없는", 5.48, 45]], "top": {"jp": [{"year": 2016, "score": 2534}, {"year": 2018, "score": 823}, {"year": 2017, "score": 462}, {"year": 2023, "score": 303}, {"year": 2021, "score": 275}], "jp18": [{"year": 2017, "score": 21990}, {"year": 2018, "score": 16983}, {"year": 2020, "score": 14079}, {"year": 2019, "score": 13560}, {"year": 2022, "score": 13555}], "en": [], "en18": []}}}};
+var I = {
+  star:'<svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>',
+  pen:'<svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>',
+  scope:'<svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/><path d="M8 11h6M11 8v6"/></svg>',
+  trophy:'<svg class="i" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/></svg>',
+  eye:'<svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  x:'<svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+};
+var SRC = {jp:["일본 소설","--c-jp"], jp18:["일본 소설(성인)","--c-jp18"], en:["AniList·MangaDex","--c-en"], en18:["AniList·MangaDex(성인)","--c-en18"], ao3:["AO3","--text-4"]};
+var ORDER = ["jp18","jp","en18","en"];
+var O = G.opts, T = G.totals;
+function src(b){ return '<span class="src" style="--c:var(' + SRC[b][1] + ')">' + SRC[b][0] + '</span>'; }
+function hid(){ return '<span class="hid">' + I.eye + '제목 보기</span>'; }
+function pop(b, x){ return x.score.toLocaleString() + '<small>' + (b.indexOf("jp") === 0 ? "즐겨찾기" : "인기도") + '</small>'; }
+function share(lb, b){ var v = O[lb].share[b]; return v ? v + "%" : "-"; }
+function withs(lb, n){ var seen = {}; return O[lb].with.filter(function(w){ if(seen[w[0]]) return false; seen[w[0]] = 1; return true; }).slice(0, n || 5); }
+function ranks(lb, b, n){
+  var l = (O[lb].top[b] || []).slice(0, n || 5);
+  if(!l.length) return '<div class="empty">이 자료에는 해당하는 작품이 없습니다</div>';
+  return l.map(function(x, i){ return '<div class="rank"><b class="n' + (i === 0 ? ' top' : '') + '">' + (i + 1) + '</b>' + hid() + '<span class="muted">' + (x.year || "") + '</span><span class="pop">' + pop(b, x) + '</span></div>'; }).join("");
+}
+function side(mode){
+  var t3 = mode === "tab" ? '<div class="tile wide on2">' + I.scope + '내 소설 진단 · 유형별 인기작</div>' : '<div class="tile wide">' + I.scope + '내 소설 진단하기</div>';
+  var t4 = mode === "tile" ? '<div class="tile wide on2">' + I.trophy + '유형별 인기작<span class="new">새 기능</span></div>' : '';
+  return '<aside class="side"><div class="brand"><i>#</i><div><b>디자인 레퍼런스 분석</b><span>선택지 474개</span></div></div>'
+   + '<div class="starts"><div class="tile">' + I.star + '인기작에서<br>시작하기</div><div class="tile">' + I.pen + '내 이야기로<br>시작하기</div>' + t3 + t4 + '</div>'
+   + '<div class="row">흔치 않은 설정<div class="seg"><span>안 섞기</span><span class="on">하나만</span><span>마음껏</span></div></div>'
+   + '<div class="row">조합 맞추기<div class="seg"><span class="on">시대에 맞게</span><span>아무거나</span></div></div>'
+   + '<div class="row">AI 모델<span class="sel">Claude Opus 5.5 ▾</span></div>'
+   + '<h4>저장한 조합</h4><div><div class="sitem">다크 판타지의 기사단 숙소. 과묵한 기사단장과<small>트레일러용으로 좋음</small></div><div class="sitem">현대 대학 캠퍼스의 한집과 대학원생</div></div>'
+   + '<div class="foot">● 작업 내용은 \'작업\' 폴더에 자동 저장됩니다 · 버전 1</div></aside>';
+}
+var HERO = '서양풍 판타지 왕국의 궁궐, 오메가버스. <em>집착하는 왕자와</em> 당당한 기사. 서로 싫어하는 사이인 두 사람이 정략혼으로 묶이지만, 넘을 수 없는 신분 차이가 둘을 가로막는다.';
+function bg(rowHTML){
+  return '<div style="padding:40px 40px"><div class="kicker">이번 조합</div><div style="border-radius:28px;box-shadow:var(--shadow);padding:26px 30px"><p style="font-size:21px;line-height:1.55;margin:0;font-weight:700">' + HERO.replace(/<em>/, '<em style="font-style:normal;color:var(--green)">') + '</p></div>'
+   + (rowHTML || '<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px"><div style="background:var(--gray-bg-2);border-radius:24px;height:200px"></div><div style="background:var(--gray-bg-2);border-radius:24px;height:200px"></div><div style="background:var(--gray-bg-2);border-radius:24px;height:200px"></div><div style="background:var(--gray-bg-2);border-radius:24px;height:200px"></div></div>') + '</div>';
+}
+
+/* A: 오른쪽 서랍 */
+function A(){
+  var lb = "오메가버스";
+  var slots = '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">' + ["이번 조합에서","시대·장르","특수 설정","출발점","갈라놓는 것","공","수"].map(function(x, i){ return '<span class="gw-chip' + (i === 0 ? ' on' : '') + '">' + x + '</span>'; }).join("") + '</div>';
+  var chips = '<div style="display:flex;gap:6px;flex-wrap:wrap">' + ["서양풍 판타지 왕국","오메가버스","왕자","집착한다","서로 싫어하는 사이","넘을 수 없는 신분 차이"].map(function(x){ return '<span class="gw-chip' + (x === lb ? ' on' : '') + '">' + x + '</span>'; }).join("") + '</div>';
+  var tabs = '<div class="dgtabs" style="display:flex;gap:4px;margin:16px 0 4px">' + ORDER.map(function(b, i){ return '<span style="padding:7px 11px;border-radius:10px;font-size:12.5px;font-weight:600;' + (i === 0 ? 'background:var(--ink);color:#fff' : 'color:var(--text-2)') + '">' + SRC[b][0] + '</span>'; }).join("") + '</div>';
+  return '<main class="main">' + bg() + '<div style="position:absolute;right:12px;top:12px;bottom:12px;width:560px;background:#fff;border-radius:28px;box-shadow:0 12px 48px rgba(25,31,40,.22);z-index:3;padding:26px 28px;overflow:hidden">'
+   + '<div style="display:flex;align-items:center"><h2 style="margin:0;font-size:20px">유형별 인기작</h2><span style="margin-left:auto;color:var(--text-3)">' + I.x + '</span></div>'
+   + '<p class="muted" style="margin:4px 0 14px">선택지를 고르면 그 유형의 수집 작품을 인기순으로 보여 줍니다</p>' + slots + chips + tabs + ranks(lb, "jp18")
+   + '<div style="margin-top:16px;background:var(--gray-bg-2);border-radius:16px;padding:14px 16px"><b style="font-size:13px">오메가버스와 함께 자주 나오는 것</b><div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">' + withs(lb).map(function(w){ return '<span class="gw-chip">' + w[0] + ' <i>' + w[1] + '배</i></span>'; }).join("") + '</div></div>'
+   + '<p class="muted" style="margin-top:12px">자료별 비율 · 일본 소설(성인) ' + share(lb, "jp18") + ' · 일본 소설 ' + share(lb, "jp") + ' · AO3 ' + share(lb, "ao3") + '</p></div></main>';
+}
+/* B: 칸마다 인기작 버튼 */
+function B(){
+  var rowsL = [["시대·장르 틀","서양풍 판타지 왕국"],["특수 설정","오메가버스"],["출발점","서로 싫어하는 사이"]], rowsR = [["신분·직업(공)","왕자"],["상대를 대하는 태도(공)","집착한다"],["갈라놓는 것","넘을 수 없는 신분 차이"]];
+  var row = function(r, open){ return '<div style="display:flex;align-items:center;gap:10px;padding:12px 4px;border-top:1px solid var(--line-2);position:relative"><div><div class="muted" style="font-size:12px">' + r[0] + '</div><b style="font-size:15.5px">' + r[1] + '</b></div><span style="margin-left:auto;display:inline-flex;gap:5px;align-items:center;font-size:12px;font-weight:600;padding:5px 10px;border-radius:9px;' + (open ? 'background:var(--ink);color:#fff' : 'background:var(--gray-bg);color:var(--text-2)') + '">' + I.trophy.replace('class="i"', 'class="i" style="width:14px;height:14px"') + '인기작</span></div>'; };
+  var pop1 = '<div style="position:absolute;left:470px;top:350px;width:430px;background:#fff;border-radius:20px;box-shadow:0 18px 50px rgba(17,24,39,.22);padding:18px 20px;z-index:3"><div style="display:flex;align-items:center;gap:8px"><b>오메가버스의 인기작</b><span style="margin-left:auto" class="seg2"><span class="on">성인 일본</span><span>일본</span><span>영어권</span></span></div>' + ranks("오메가버스", "jp18", 4) + '<p class="muted" style="margin:8px 0 0">함께 자주 나오는 것: ' + withs("오메가버스", 3).map(function(w){ return w[0]; }).join(", ") + '</p></div>';
+  var grid = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px"><div style="background:var(--gray-bg-2);border-radius:24px;padding:16px 20px"><b style="font-size:13px;color:var(--text-2)">● 세계관 · 관계</b>' + rowsL.map(function(r, i){ return row(r, i === 1); }).join("") + '</div><div style="background:var(--gray-bg-2);border-radius:24px;padding:16px 20px"><b style="font-size:13px;color:var(--text-2)">● 공 · 줄거리</b>' + rowsR.map(function(r){ return row(r); }).join("") + '</div></div>';
+  return '<main class="main">' + bg(grid) + pop1 + '</main>';
+}
+/* C: 장르 지도 페이지 */
+function C(){
+  var list = ["서양풍 판타지 왕국","애절하고 아프게","넘을 수 없는 신분 차이","오메가버스","집착한다","왕자","헤어졌다 다시 만난 사이","서로 싫어하는 사이","회귀","계약 결혼"];
+  var max = 30;
+  var bars = list.map(function(lb){
+    var j = (O[lb].share.jp || 0), j18 = (O[lb].share.jp18 || 0), a = (O[lb].share.ao3 || 0);
+    var bar = function(v, c){ return '<div style="height:7px;border-radius:4px;background:var(--line-2);flex:1"><div style="height:100%;width:' + Math.min(100, v / max * 100) + '%;background:var(' + c + ');border-radius:4px"></div></div>'; };
+    return '<div style="display:grid;grid-template-columns:190px 1fr;gap:14px;align-items:center;padding:9px 12px;border-radius:12px;' + (lb === "오메가버스" ? 'background:var(--green-bg)' : '') + '"><b style="font-size:13.5px">' + lb + '</b><div style="display:grid;gap:4px">' + '<div style="display:flex;gap:8px;align-items:center">' + bar(j18, "--c-jp18") + '<span class="muted" style="width:44px;font-size:11px">' + j18 + '%</span></div><div style="display:flex;gap:8px;align-items:center">' + bar(a, "--text-4") + '<span class="muted" style="width:44px;font-size:11px">' + a + '%</span></div></div></div>';
+  }).join("");
+  return '<main class="main" style="padding:36px 40px 0"><div style="display:flex;align-items:center"><div class="kicker" style="margin:0">유형별 인기작 · 장르 지도</div><div style="margin-left:auto" class="seg2"><span class="on">이번 조합</span><span>시대·장르</span><span>관계</span><span>공·수</span><span>줄거리</span></div></div>'
+   + '<div style="display:grid;grid-template-columns:1fr 400px;gap:26px;margin-top:16px"><div style="border-radius:24px;box-shadow:var(--shadow);padding:18px 18px"><div style="display:flex;gap:16px;margin:0 12px 10px">' + src("jp18") + src("ao3") + '<span class="muted" style="margin-left:auto">자료 안에서 이 선택지가 붙은 작품의 비율</span></div>' + bars + '</div>'
+   + '<div><div style="background:var(--gray-bg-2);border-radius:22px;padding:18px 20px"><div style="display:flex;align-items:center"><b style="font-size:16px">오메가버스</b><span class="muted" style="margin-left:auto">희귀도 보통</span></div><div style="margin:12px 0 2px" class="seg2"><span class="on">성인 일본</span><span>일본</span><span>영어권 성인</span><span>영어권</span></div>' + ranks("오메가버스", "jp18") + '</div>'
+   + '<div style="margin-top:14px"><b style="font-size:13px">함께 자주 나오는 것</b><div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">' + withs("오메가버스").map(function(w){ return '<span class="gw-chip">' + w[0] + ' <i>' + w[1] + '배</i></span>'; }).join("") + '</div></div></div></div></main>';
+}
+/* D: 순위표 */
+function D(){
+  var lb = "넘을 수 없는 신분 차이";
+  var col = function(b){ return '<div style="background:var(--gray-bg-2);border-radius:22px;padding:16px 18px"><div style="display:flex;align-items:center">' + src(b) + '<span class="muted" style="margin-left:auto">' + ((O[lb].count[b] || 0).toLocaleString()) + '편</span></div>' + ranks(lb, b) + '</div>'; };
+  return '<main class="main" style="padding:36px 40px 0"><div class="kicker">유형별 인기작</div>'
+   + '<div style="display:flex;align-items:center;gap:12px"><div style="font-size:26px;font-weight:700;letter-spacing:-.02em">' + lb + '</div><span class="gw-chip">갈라놓는 것</span><span class="muted">희귀도 보통 · AO3에서는 ' + share(lb, "ao3") + '</span><span style="margin-left:auto;font-size:13.5px;font-weight:600;padding:8px 14px;border-radius:20px;box-shadow:inset 0 0 0 1px var(--line)">다른 유형 고르기 ▾</span></div>'
+   + '<div style="margin:14px 0 18px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="muted">함께 자주 나오는 유형으로 옮겨 가기 →</span>' + withs(lb, 6).map(function(w){ return '<span class="gw-chip">' + w[0] + ' <i>' + w[1] + '배 · ' + w[2] + '편</i></span>'; }).join("") + '</div>'
+   + '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px">' + ORDER.map(col).join("") + '</div>'
+   + '<p class="muted" style="margin-top:14px">AniList·MangaDex에는 이 유형으로 태그된 작품이 없습니다. 영어권 자료는 태그가 적어 빈 칸이 많을 수 있습니다.</p></main>';
+}
+/* E: 유형 카드 모음 */
+function E(){
+  var list = ["서양풍 판타지 왕국","오메가버스","왕자","집착한다","서로 싫어하는 사이","넘을 수 없는 신분 차이"];
+  var cards = list.map(function(lb){
+    var best = ORDER.map(function(b){ return [b, (O[lb].top[b] || [])[0]]; }).filter(function(x){ return x[1]; })[0];
+    return '<div style="border-radius:22px;box-shadow:0 2px 12px rgba(17,24,39,.08);padding:18px 20px;background:#fff"><div class="muted" style="font-size:12px">' + O[lb].slot.replace("special","특수 설정").replace("era","시대·장르 틀").replace("top_role","공의 신분·직업").replace("top_attitude","공의 태도").replace("start","출발점").replace("obstacle","갈라놓는 것") + '</div><div style="font-size:17px;font-weight:700;margin:2px 0 10px">' + lb + '</div>'
+      + '<div style="display:flex;gap:14px;font-size:12px;color:var(--text-2)"><span>성인 일본 <b>' + share(lb, "jp18") + '</b></span><span>일본 <b>' + share(lb, "jp") + '</b></span><span>AO3 <b>' + share(lb, "ao3") + '</b></span></div>'
+      + (best ? '<div style="margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--gray-bg-2)"><div style="display:flex;align-items:center;gap:8px"><b style="color:var(--green)">1위</b>' + hid() + '<span class="pop" style="margin-left:auto;font-size:13px;font-weight:700">' + best[1].score.toLocaleString() + '</span></div><div class="muted" style="margin-top:4px">' + SRC[best[0]][0] + ' · ' + (best[1].year || "") + '</div></div>' : '<div class="empty">인기작 없음</div>')
+      + '<div style="margin-top:10px;font-size:12.5px;color:var(--green);font-weight:600">5편 모두 보기 ›</div></div>';
+  }).join("");
+  return '<main class="main" style="padding:36px 40px 0"><div style="display:flex;align-items:center"><div class="kicker" style="margin:0">유형별 인기작 · 이번 조합의 선택지</div><div style="margin-left:auto" class="seg2"><span class="on">이번 조합</span><span>칸별로 보기</span></div></div>'
+   + '<p class="muted" style="margin:6px 0 18px">이번 조합에 들어 있는 선택지마다 수집 작품의 비율과 가장 인기 있는 작품을 보여 줍니다</p>'
+   + '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">' + cards + '</div></main>';
+}
+/* F: 진단 서랍의 두 번째 탭 */
+function F(){
+  var lb = "집착한다";
+  return '<main class="main">' + bg() + '<div style="position:absolute;right:12px;top:12px;bottom:12px;width:560px;background:#fff;border-radius:28px;box-shadow:0 12px 48px rgba(25,31,40,.22);z-index:3;padding:24px 28px;overflow:hidden">'
+   + '<div style="display:flex;align-items:center;gap:6px"><span style="font-size:18px;font-weight:600;color:var(--text-3);padding:4px 2px;margin-right:12px">내 소설 진단</span><span style="font-size:18px;font-weight:700;padding:4px 2px;border-bottom:2.5px solid var(--ink)">유형별 인기작</span><span style="margin-left:auto;color:var(--text-3)">' + I.x + '</span></div>'
+   + '<div style="margin-top:16px;display:flex;gap:8px;align-items:center"><span style="flex:1;height:42px;border-radius:21px;box-shadow:inset 0 0 0 1px var(--line);display:flex;align-items:center;padding:0 16px;color:var(--text-3);font-size:14px">선택지 이름으로 찾기 (예: 계약 결혼)</span></div>'
+   + '<div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap"><span class="muted" style="align-self:center;margin-right:4px">이번 조합</span>' + ["서양풍 판타지 왕국","오메가버스","왕자","집착한다","넘을 수 없는 신분 차이"].map(function(x){ return '<span class="gw-chip' + (x === lb ? ' on' : '') + '">' + x + '</span>'; }).join("") + '</div>'
+   + '<div style="margin-top:18px;display:flex;align-items:center"><b style="font-size:16px">' + lb + '</b><span class="muted" style="margin-left:8px">공의 태도</span><span style="margin-left:auto" class="seg2"><span class="on">성인 일본</span><span>일본</span></span></div>' + ranks(lb, "jp18")
+   + '<div style="margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px"><div style="background:var(--gray-bg-2);border-radius:14px;padding:12px 14px"><b style="font-size:12.5px">자료별 비율</b><div class="muted" style="margin-top:4px">성인 일본 ' + share(lb, "jp18") + ' · 일본 ' + share(lb, "jp") + '<br>AO3 ' + share(lb, "ao3") + ' · 성인 AO3 ' + share(lb, "ao3_18") + '</div></div><div style="background:var(--gray-bg-2);border-radius:14px;padding:12px 14px"><b style="font-size:12.5px">함께 자주 나오는 것</b><div class="muted" style="margin-top:4px">' + withs(lb, 3).map(function(w){ return w[0] + " " + w[1] + "배"; }).join("<br>") + '</div></div></div></div></main>';
+}
+var OPTS = [
+  ["A", "오른쪽 서랍", "진단 서랍과 같은 모양입니다. 위에서 칸을 고르면 그 칸의 선택지가 칩으로 나오고, 고른 선택지의 인기작 5편을 자료별 탭으로 보여 줍니다. 아래에 함께 자주 나오는 선택지와 자료별 비율을 둡니다.", A, "tile"],
+  ["B", "칸마다 인기작 버튼", "새 입구 없이, 이번 조합의 칸 옆에 '인기작' 버튼을 둡니다. 누르면 그 자리에 작은 창이 떠서 그 선택지의 인기작을 보여 줍니다. 조합을 보다가 바로 확인하기 좋습니다.", B, "none"],
+  ["C", "장르 지도 페이지", "본문 전체를 씁니다. 왼쪽에는 선택지마다 성인 일본 소설과 AO3의 비율 막대를, 오른쪽에는 고른 선택지의 인기작을 둡니다. 어느 유형이 흔하고 드문지 한눈에 비교합니다.", C, "tile"],
+  ["D", "순위표", "선택지 하나를 크게 두고 자료 네 곳의 인기작 5편을 네 줄로 나란히 보여 줍니다. 위의 '함께 자주 나오는 유형'을 누르면 그 유형으로 옮겨 가며 둘러봅니다.", D, "tile"],
+  ["E", "유형 카드 모음", "이번 조합에 들어 있는 선택지마다 카드 한 장을 만들어, 자료별 비율과 1위 작품을 보여 줍니다. 카드를 누르면 5편 전체를 봅니다.", E, "tile"],
+  ["F", "진단 서랍의 두 번째 탭", "새 입구를 만들지 않고 '내 소설 진단' 서랍에 '유형별 인기작' 탭을 더합니다. 이름으로 찾거나 이번 조합의 선택지를 눌러 봅니다.", F, "tab"]
+];
+document.getElementById("opts").innerHTML = OPTS.map(function(o){
+  return '<section class="opt-s"><h2><b>' + o[0] + '안</b>' + o[1] + '</h2><p class="why">' + o[2] + '</p><div class="frame"><div class="vp">' + side(o[4]) + o[3]() + '</div></div></section>';
+}).join("");
+function fit(){ [].forEach.call(document.querySelectorAll(".frame"), function(f){ f.firstChild.style.transform = "scale(" + (f.clientWidth / 1440) + ")"; }); }
+fit(); addEventListener("resize", fit);
+</script>
+</body>
+</html>

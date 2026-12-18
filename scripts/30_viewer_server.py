@@ -9,6 +9,7 @@
 - GET/POST /api/store           → 뷰어의 작업 내용 전체를 '작업/상태.json' 에서 읽고 쓴다(하루에 한 번 '작업/백업/'에 사본을 남긴다)
 - POST /api/file                → 저장한 조합이나 내보낸 글을 '작업/' 아래에 .md 파일로 쓴다
 - POST /api/diagnose {opts}     → 선택지 id 목록으로 수집 작품과의 겹침을 계산한다(33_diagnose.py, AI를 쓰지 않는다)
+- GET  /api/cards               → 선택지마다 자료별 비율(유형별 인기작 화면의 막대). ?id=선택지 를 붙이면 그 선택지의 인기작과 함께 나오는 선택지
 '작업/' 폴더는 깃에 올라가지 않는다. 뷰어를 새 버전으로 받아도 그대로 남는다.
 API 키는 쓰지 않는다. Claude Code 에 로그인된 계정을 그대로 쓴다.
 이 컴퓨터 안에서만 접속할 수 있고(127.0.0.1), 다른 웹사이트가 보낸 요청은 받지 않는다.
@@ -256,6 +257,41 @@ def diagnose(opts):
     return DIAG["mod"].diagnose(opts)
 
 
+CARDS = {"mtime": None, "data": None}
+
+
+def cards():
+    """data/index/cards.json(32_build_cards.py)을 읽어 둔다. 파일이 새로 만들어지면 다시 읽는다."""
+    f = ROOT / "data" / "index" / "cards.json"
+    m = f.stat().st_mtime
+    if CARDS["mtime"] != m:
+        CARDS["data"] = json.loads(f.read_text(encoding="utf-8"))
+        CARDS["mtime"] = m
+    return CARDS["data"]
+
+
+def cards_summary():
+    c = cards()
+    return {"totals": c["totals"], "canon": c.get("canon") or {}, "min_votes": c.get("min_votes"),
+            "options": {k: {"slot": v["slot"], "label": v["label"], "count": v["count"], "idf": v["idf"]} for k, v in c["options"].items()}}
+
+
+def cards_one(oid):
+    c = cards()
+    oid = (c.get("canon") or {}).get(oid, oid)
+    v = c["options"].get(oid)
+    if not v:
+        return None
+    best = {}
+    for w in v["with"]:   # 공의 '스파이'와 수의 '스파이'처럼 이름이 같은 것은 하나로 보여 준다
+        if w["label"] not in best or w["lift"] > best[w["label"]]["lift"]:
+            best[w["label"]] = w
+    out = dict(v)
+    out["id"] = oid
+    out["with"] = sorted(best.values(), key=lambda w: -w["lift"])
+    return out
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=str(VIEWER), **kw)
@@ -290,6 +326,16 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(403, {"error": "이 컴퓨터의 뷰어에서만 쓸 수 있습니다"})
             if self.path.startswith("/api/status"):
                 return self.send_json(200, {"ok": bool(CLAUDE), "token": TOKEN, "models": MODELS if CLAUDE else [], "error": None if CLAUDE else "Claude Code를 찾지 못했습니다"})
+            if self.path.startswith("/api/cards"):
+                try:
+                    m = re.search(r"[?&]id=([^&]{1,64})", self.path)
+                    if not m:
+                        return self.send_json(200, cards_summary())
+                    from urllib.parse import unquote
+                    one = cards_one(unquote(m.group(1)))
+                    return self.send_json(200, one) if one else self.send_json(404, {"error": "없는 선택지입니다"})
+                except (OSError, KeyError, ValueError) as e:
+                    return self.send_json(503, {"error": "유형별 인기작 자료를 읽지 못했습니다(%s). scripts/31_build_works_index.py 와 32_build_cards.py 를 먼저 실행해 주세요" % e.__class__.__name__, "code": "noindex"})
             if self.path.startswith("/api/usage"):
                 return self.send_json(200, usage_summary())
             if self.path.startswith("/api/store"):

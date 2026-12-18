@@ -464,6 +464,59 @@ body.dgopen .dg{transform:none}
 .dgw .vc{font-size:11.5px;font-weight:700;color:var(--amber);background:var(--amber-bg);padding:1px 7px;border-radius:8px}
 .dgw .dgchips{margin-top:7px}
 .dgnote{font-size:12.5px;color:var(--text-3);line-height:1.55;margin:10px 0 0}
+/* 유형별 인기작: 2026-12-19 C안 장르 지도 페이지(compare/good-works.html). 본문 전체를 덮는 화면 */
+body.gwopen #btnGw{background:var(--green-bg);box-shadow:inset 0 0 0 1.5px var(--green)}
+.gw{position:fixed;left:var(--side);right:0;top:0;bottom:0;background:#fff;overflow:auto;padding:36px 40px 48px;display:none;overscroll-behavior:contain}
+body.gwopen .gw{display:block}
+@media (max-width:820px){.gw{left:0;padding:24px 16px 40px}}
+.gwhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.gwhead .kicker{margin:0}
+.gwhead .gwsub{font-size:13px;color:var(--text-3)}
+.gwseg{display:inline-flex;flex-wrap:wrap;border-radius:11px;background:var(--gray-bg);padding:3px}
+.gwseg button{font-size:13px;padding:6px 12px;border-radius:9px;color:var(--text-2);font-weight:600}
+.gwseg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.gwseg button:disabled{color:var(--text-4);cursor:default}
+.gwtabs{margin-top:14px}
+.gwgrid{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:26px;margin-top:16px;align-items:start}
+@media (max-width:1100px){.gwgrid{grid-template-columns:1fr}}
+.gwlist{border-radius:24px;box-shadow:var(--shadow);padding:18px}
+.gwleg{display:flex;gap:16px;margin:0 12px 10px;font-size:12px;color:var(--text-2);font-weight:600;align-items:center;flex-wrap:wrap}
+.gwleg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.gwleg span.n{margin-left:auto;font-weight:500;color:var(--text-3)}
+.gwrow{display:grid;grid-template-columns:210px 1fr;gap:14px;align-items:center;padding:9px 12px;border-radius:12px;width:100%;text-align:left}
+.gwrow:hover{background:var(--gray-bg-2)}
+.gwrow[aria-pressed=true]{background:var(--green-bg)}
+.gwrow b{font-size:13.5px;line-height:1.4}
+.gwrow small{display:block;font-size:11.5px;color:var(--text-3);font-weight:500;margin-top:1px}
+.gwrow.none{opacity:.55}
+.gwbars{display:grid;gap:4px}
+.gwbar{display:flex;gap:8px;align-items:center}
+.gwbar span{flex:1;height:7px;border-radius:4px;background:var(--line-2);overflow:hidden}
+.gwbar span i{display:block;height:100%;border-radius:4px}
+.gwbar em{width:50px;font-style:normal;font-size:11px;color:var(--text-3);font-variant-numeric:tabular-nums}
+.gwempty{padding:24px 12px;font-size:14px;color:var(--text-2);line-height:1.6}
+.gwside{position:sticky;top:0}
+.gwcard{background:var(--gray-bg-2);border-radius:22px;padding:18px 20px}
+.gwcard .h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.gwcard .h b{font-size:17px}
+.gwcard .h span{font-size:12.5px;color:var(--text-3)}
+.gwcard .gwseg{margin:12px 0 4px;background:#fff}
+.gwcard .gwseg button[aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:none}
+.gwrk{display:flex;gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--line-2);flex-wrap:wrap}
+.gwrk b.n{width:20px;font-size:15px;color:var(--text-4)}
+.gwrk b.n.top{color:var(--green)}
+.gwrk .yr{font-size:12.5px;color:var(--text-3)}
+.gwrk .pop{margin-left:auto;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.gwrk .pop small{display:block;font-size:11px;color:var(--text-3);font-weight:500}
+.gwrk .tt{flex:1 1 100%;order:9;padding-left:30px;font-size:13.5px;font-weight:600}
+.gwrk .tt a{color:var(--green);font-weight:500;font-size:12.5px;margin-left:6px}
+.gwrk .rv{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--text-2);padding:3px 9px;border-radius:8px;background:#fff;white-space:nowrap}
+.gwrk .rv svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2}
+.gwwith{margin-top:16px}
+.gwwith b{font-size:13px}
+.gwwith .dgchips{margin-top:8px}
+.gwwith button.dgchip{background:#fff;box-shadow:inset 0 0 0 1px var(--line-2);color:var(--text-2);font-weight:500}
+.gwwith button.dgchip:hover{box-shadow:inset 0 0 0 1.5px var(--green-2);color:var(--ink)}
 .sitem .smemo{margin-top:4px;font-size:12.5px;color:var(--text-2);line-height:1.45;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .mefield{display:block;margin-top:12px} .mefield span{display:block;font-size:12.5px;font-weight:600;color:var(--text-3);margin-bottom:6px}
 .mefield input,.mefield textarea{display:block;width:100%;border:0;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);padding:10px 14px;font:inherit;font-size:15px;outline:none;background:#fff;color:var(--ink);resize:vertical}
@@ -524,7 +577,8 @@ body.dgopen .dg{transform:none}
     <div class="sec starts"><!-- 시작하기 버튼 두 개는 같은 무게의 타일로 나란히 둔다(2026-12-18 D안) -->
       <button class="tile" id="btnPreset" title="검증된 조합을 불러와 일부만 바꿉니다"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>인기작에서<br>시작하기</button>
       <button class="tile" id="btnImport2" title="써 둔 이야기를 넣으면 칸과 형식으로 정리합니다"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>내 이야기로<br>시작하기</button>
-      <button class="tile wide" id="btnDiag" title="써 둔 소설을 넣으면 수집한 작품 8만여 편 가운데 어디에 가까운지 알려 줍니다"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/><path d="M8 11h6M11 8v6"/></svg>내 소설 진단하기</button></div>
+      <button class="tile wide" id="btnDiag" title="써 둔 소설을 넣으면 수집한 작품 8만여 편 가운데 어디에 가까운지 알려 줍니다"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/><path d="M8 11h6M11 8v6"/></svg>내 소설 진단하기</button>
+      <button class="tile wide" id="btnGw" title="선택지(유형)마다 수집 작품의 비율과 인기작을 한눈에 봅니다"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/></svg>유형별 인기작</button></div>
     <!-- 2026-12-18 C안(한 줄 설정): 이름은 왼쪽, 버튼은 오른쪽. 설명은 ? 에 올리면 보인다(compare/left-panel.html) -->
     <div class="sec opts">
       <div class="orow"><h4>흔치 않은 설정<button type="button" class="q" aria-label="레이싱, 타임루프처럼 흔하지 않은 설정을 조합에 넣을지 정합니다. 누르면 바로 다시 뽑습니다." data-tip="레이싱, 타임루프처럼 흔하지 않은 설정을 조합에 넣을지 정합니다. 누르면 바로 다시 뽑습니다.">?</button></h4>
@@ -627,6 +681,11 @@ body.dgopen .dg{transform:none}
   </div>
   </div>
 </div>
+<section class="gw" id="gw" aria-hidden="true" aria-labelledby="gwTitle" inert>
+  <div class="gwhead"><div class="kicker" id="gwTitle">유형별 인기작</div><span class="gwsub" id="gwSub"></span><div class="spacer"></div><button class="btn" id="gwClose">이번 조합으로 돌아가기</button></div>
+  <div class="gwseg gwtabs" id="gwTabs" role="group" aria-label="볼 선택지 묶음"></div>
+  <div class="gwgrid"><div class="gwlist" id="gwList"></div><div class="gwside" id="gwSide"></div></div>
+</section>
 <aside class="dg" id="dg" aria-hidden="true" aria-labelledby="dgTitle" inert>
   <header><h3 id="dgTitle">내 소설 진단</h3><button class="ic" id="dgClose" title="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
   <p class="dgsub" id="dgSub"></p>
@@ -1987,6 +2046,94 @@ function dgSave(){
   if(!STORE) return toast("연결 프로그램이 꺼져 있어 저장하지 못했습니다");
   saveFile("내보내기", "내 소설 진단 " + localDay() + " " + pad2(new Date().getHours()) + pad2(new Date().getMinutes()), md.join("\n")).then(function(path){ toast(path + "에 저장했습니다"); }).catch(function(e){ toast(String(e.message || e)); });
 }
+/* ---------- 유형별 인기작(2026-12-19 C안 장르 지도 페이지, compare/good-works.html) ----------
+   왼쪽: 선택지마다 일본 소설과 AO3에서 그 선택지가 붙은 작품의 비율 막대. 오른쪽: 고른 선택지의 자료별 인기작 5편과 함께 자주 나오는 선택지.
+   자료는 연결 프로그램의 /api/cards(32_build_cards.py 의 cards.json). AI를 쓰지 않는다. 작품 제목은 기본으로 숨긴다. */
+var GW = { sum: null, tab: "now", sel: "", one: {}, bk: "", reveal: {} };
+var GW_BK = [["jp18", "일본 소설(성인)", "성인 일본"], ["jp", "일본 소설", "일본"], ["en18", "AniList·MangaDex(성인)", "영어권 성인"], ["en", "AniList·MangaDex", "영어권"]];
+function gwGet(url){
+  return fetch(url).then(function(r){ return r.json().then(function(j){ if(!r.ok) throw new Error(j.error || "자료를 불러오지 못했습니다"); return j; }, function(){ throw new Error("연결 프로그램의 응답을 읽지 못했습니다"); }); },
+    function(){ offline(true); throw new Error("연결 프로그램이 꺼져 있습니다. '뷰어 열기' 파일을 다시 실행해 주세요"); });
+}
+function gwOpen(){
+  closeDrawer(); document.body.classList.add("gwopen"); $("gw").setAttribute("aria-hidden", "false"); $("gw").inert = false; $("gw").scrollTop = 0;
+  if(GW.sum){ gwRender(); return; }
+  $("gwList").innerHTML = '<div class="gwempty">자료를 불러오는 중입니다</div>'; $("gwSide").innerHTML = ""; $("gwTabs").innerHTML = "";
+  gwGet("/api/cards").then(function(j){ GW.sum = j; gwRender(); }).catch(function(e){ $("gwList").innerHTML = '<div class="gwempty">' + esc(e.message) + '</div>'; });
+}
+function gwClose(){ document.body.classList.remove("gwopen"); $("gw").setAttribute("aria-hidden", "true"); $("gw").inert = true; }
+function gwCanon(id){ return (GW.sum.canon && GW.sum.canon[id]) || id; }
+function gwPct(c, a, b){ var t = (GW.sum.totals[a] || 0) + (GW.sum.totals[b] || 0); return t ? ((c[a] || 0) + (c[b] || 0)) * 100 / t : 0; }
+function gwFmt(v){ return v >= 10 ? v.toFixed(1) + "%" : v >= 0.1 ? v.toFixed(2) + "%" : v > 0 ? "0.1% 미만" : "0%"; }
+function gwItems(){
+  var O = GW.sum.options, seen = {}, out = [];
+  var add = function(id, slot){ var c = gwCanon(id); if(!O[c] || seen[c]) return; seen[c] = 1; out.push({ id: c, slot: slot, label: O[c].label, count: O[c].count }); };
+  if(GW.tab === "now") D.slots.forEach(function(s){ var o = s.byId && s.byId[S.pick[s.id]]; if(o && active(s) && !o.custom && !o.preset) add(o.id, s.id); });
+  else {
+    D.slots.filter(function(s){ return s.group === GW.tab; }).forEach(function(s){ s.options.forEach(function(o){ if(!o.custom && !o.preset) add(o.id, s.id); }); });
+    out.sort(function(a, b){ return gwPct(b.count, "jp", "jp18") - gwPct(a.count, "jp", "jp18") || gwPct(b.count, "ao3", "ao3_18") - gwPct(a.count, "ao3", "ao3_18"); });
+  }
+  return out;
+}
+function gwRender(){
+  var groups = (D.groups || []).filter(function(g){ return D.slots.some(function(s){ return s.group === g.id; }); });
+  $("gwTabs").innerHTML = [["now", "이번 조합"]].concat(groups.map(function(g){ return [g.id, g.name]; })).map(function(t){ return '<button type="button" data-gwtab="' + t[0] + '" aria-pressed="' + (GW.tab === t[0]) + '">' + esc(t[1]) + '</button>'; }).join("");
+  var items = gwItems(), T = GW.sum.totals;
+  $("gwSub").textContent = "일본 소설 " + num((T.jp || 0) + (T.jp18 || 0)) + "편 · AniList·MangaDex " + num((T.en || 0) + (T.en18 || 0)) + "편 · AO3 " + num((T.ao3 || 0) + (T.ao3_18 || 0)) + "편";
+  if(!items.length){
+    $("gwList").innerHTML = '<div class="gwempty">' + (GW.tab === "now" ? "이번 조합에 수집 자료와 연결된 선택지가 없습니다. 위에서 칸 묶음을 골라 둘러보세요." : "이 묶음에는 선택지가 없습니다.") + '</div>';
+  } else {
+    var mx = 0; items.forEach(function(it){ mx = Math.max(mx, gwPct(it.count, "jp", "jp18"), gwPct(it.count, "ao3", "ao3_18")); }); mx = mx || 1;
+    var bar = function(v, c){ return '<div class="gwbar"><span><i style="width:' + Math.max(v > 0 ? 1.5 : 0, v / mx * 100) + '%;background:' + c + '"></i></span><em>' + gwFmt(v) + '</em></div>'; };
+    if(!GW.sel || !items.some(function(it){ return it.id === GW.sel; })) GW.sel = (items.filter(function(it){ return Object.keys(it.count).length; })[0] || items[0]).id;
+    $("gwList").innerHTML = '<div class="gwleg"><span><i style="background:#0B7A59"></i>일본 소설(일반·성인)</span><span><i style="background:var(--text-4)"></i>AO3(일반·성인)</span><span class="n">자료 안에서 이 선택지가 붙은 작품의 비율</span></div>'
+      + items.map(function(it){ var sl = SLOT[it.slot], none = !Object.keys(it.count).length;
+          return '<button type="button" class="gwrow' + (none ? " none" : "") + '" data-gw="' + esc(it.id) + '" aria-pressed="' + (it.id === GW.sel) + '"><div><b>' + esc(it.label) + '</b><small>' + esc((sl ? sl.name : it.slot) + (none ? " · 수집 자료에 없음" : "")) + '</small></div><div class="gwbars">' + bar(gwPct(it.count, "jp", "jp18"), "#0B7A59") + bar(gwPct(it.count, "ao3", "ao3_18"), "var(--text-4)") + '</div></button>'; }).join("");
+  }
+  [].forEach.call(document.querySelectorAll("#gwTabs [data-gwtab]"), function(b){ b.onclick = function(){ GW.tab = b.getAttribute("data-gwtab"); GW.sel = ""; gwRender(); $("gw").scrollTop = 0; }; });
+  [].forEach.call(document.querySelectorAll("#gwList [data-gw]"), function(b){ b.onclick = function(){ gwSelect(b.getAttribute("data-gw")); }; });
+  gwSide();
+}
+function gwSelect(id){
+  GW.sel = gwCanon(id); GW.bk = "";
+  [].forEach.call(document.querySelectorAll("#gwList [data-gw]"), function(b){ b.setAttribute("aria-pressed", String(b.getAttribute("data-gw") === GW.sel)); });
+  gwSide();
+}
+function gwSide(){
+  var id = GW.sel, el = $("gwSide");
+  if(!id){ el.innerHTML = ""; return; }
+  var c = GW.one[id];
+  if(!c){
+    el.innerHTML = '<div class="gwcard"><div class="gwempty" style="padding:8px 0">불러오는 중입니다</div></div>';
+    gwGet("/api/cards?id=" + encodeURIComponent(id)).then(function(j){ GW.one[id] = j; if(GW.sel === id) gwSide(); }).catch(function(e){ if(GW.sel === id) el.innerHTML = '<div class="gwcard"><div class="gwempty" style="padding:8px 0">' + esc(e.message) + '</div></div>'; });
+    return;
+  }
+  var sl = SLOT[c.slot], g = sl && (D.groups || []).filter(function(x){ return x.id === sl.group; })[0];
+  var rare = !Object.keys(c.count).length ? "수집 자료에 없음" : c.idf >= 4.5 ? "드문 유형" : c.idf >= 3 ? "보통 유형" : "흔한 유형";
+  var bks = GW_BK.filter(function(b){ return c.top[b[0]] && c.top[b[0]].length; });
+  if(!GW.bk || !bks.some(function(b){ return b[0] === GW.bk; })) GW.bk = bks.length ? bks[0][0] : "";
+  var h = '<div class="gwcard"><div class="h"><b>' + esc(c.label) + '</b><span>' + esc((g ? g.name + " · " : "") + (sl ? sl.name : c.slot)) + ' · ' + rare + '</span></div>';
+  if(!bks.length) h += '<p class="dgnote">이 선택지가 붙은 수집 작품 가운데 인기 순위에 들 만한 작품(일본 소설은 평가 ' + (GW.sum.min_votes || 10) + '건 이상)이 없습니다.' + ((c.count.ao3 || c.count.ao3_18) ? ' AO3에는 ' + num((c.count.ao3 || 0) + (c.count.ao3_18 || 0)) + '편이 있지만 인기 지표가 없어 순위를 매기지 않습니다.' : '') + '</p>';
+  else {
+    h += '<div class="gwseg">' + GW_BK.map(function(b){ var on = c.top[b[0]] && c.top[b[0]].length; return '<button type="button" data-gwbk="' + b[0] + '" title="' + b[1] + '" aria-pressed="' + (GW.bk === b[0]) + '"' + (on ? '' : ' disabled') + '>' + b[2] + '</button>'; }).join("") + '</div>';
+    h += c.top[GW.bk].map(function(w, i){
+      var shown = GW.reveal[w.id];
+      return '<div class="gwrk"><b class="n' + (i === 0 ? ' top' : '') + '">' + (i + 1) + '</b>'
+        + (shown ? '' : '<button type="button" class="rv" data-gwrv="' + esc(w.id) + '">' + DG_EYE + '제목 보기</button>')
+        + '<span class="yr">' + (w.year || "") + '</span><span class="pop">' + num(w.score) + '<small>' + (/^jp/.test(GW.bk) ? "즐겨찾기" : "인기도") + '</small></span>'
+        + (shown ? '<span class="tt">' + esc(w.title || "(제목 없음)") + (w.url && /^https:\/\//.test(w.url) ? '<a href="' + esc(w.url) + '" target="_blank" rel="noopener">원문 보기</a>' : '') + '</span>' : '') + '</div>';
+    }).join("");
+  }
+  var with_ = (c.with || []).slice(0, 8);
+  if(with_.length) h += '<div class="gwwith"><b>' + esc(j(c.label, "과", "와")) + ' 함께 자주 나오는 것</b><div class="dgchips">' + with_.map(function(w){ return '<button type="button" class="dgchip" data-gwgo="' + esc(w.id) + '" title="' + esc((SLOT[w.slot] ? SLOT[w.slot].name : w.slot) + " · 함께 나온 작품 " + w.n + "편") + '">' + esc(w.label) + ' <i>' + w.lift + '배</i></button>'; }).join("") + '</div></div>';
+  h += '</div><p class="dgnote">비율은 출처마다 전체 작품 가운데 이 선택지가 붙은 작품의 비율입니다. 인기작은 일본 소설은 즐겨찾기 수, AniList·MangaDex는 인기도 순서입니다. 같은 작품(AniList·MangaDex)은 한 번만 셉니다.</p>';
+  el.innerHTML = h;
+  [].forEach.call(el.querySelectorAll("[data-gwbk]"), function(b){ b.onclick = function(){ GW.bk = b.getAttribute("data-gwbk"); gwSide(); }; });
+  [].forEach.call(el.querySelectorAll("[data-gwrv]"), function(b){ b.onclick = function(){ GW.reveal[b.getAttribute("data-gwrv")] = 1; gwSide(); }; });
+  [].forEach.call(el.querySelectorAll("[data-gwgo]"), function(b){ b.onclick = function(){ var to = b.getAttribute("data-gwgo"); if(!document.querySelector('#gwList [data-gw="' + to + '"]')){ var o = GW.sum.options[to]; var sl2 = o && SLOT[o.slot]; if(sl2){ GW.tab = sl2.group; GW.sel = to; gwRender(); } } else gwSelect(to); var row = document.querySelector('#gwList [data-gw="' + to + '"]'); if(row) row.scrollIntoView({ block: "center" }); }; });
+}
+$("btnGw").onclick = function(){ if(document.body.classList.contains("gwopen")) gwClose(); else gwOpen(); };
+$("gwClose").onclick = gwClose;
 var DG_DOWN = false;   // 마지막으로 누른 곳이 진단 서랍 안인가
 document.addEventListener("pointerdown", function(e){ DG_DOWN = !!(e.target.closest && e.target.closest("#dg")); }, true);
 $("btnDiag").onclick = function(){ if(document.body.classList.contains("dgopen")) dgClose(); else dgOpen(); };
@@ -2893,7 +3040,8 @@ document.addEventListener("keydown", function(e){
   if(e.key === "Escape" && RD){ closeReader(); return; }
   if(e.key === "Escape" && !$("cf").hidden){ cfClose(); return; }
   if(e.target.matches && e.target.matches("input,textarea,select")) return;
-  if(e.key === "Escape"){ if(!$("cf").hidden) cfClose(); else if(!document.body.classList.contains("open") && document.body.classList.contains("dgopen")) dgClose(); else closeDrawer(); return; }
+  if(e.key === "Escape"){ var bc = document.body.classList; if(!$("cf").hidden) cfClose(); else if(!bc.contains("open") && bc.contains("dgopen")) dgClose(); else if(!bc.contains("open") && bc.contains("gwopen")) gwClose(); else closeDrawer(); return; }
+  if(e.code === "Space" && document.body.classList.contains("gwopen")) return;   // 유형별 인기작 화면이 이번 조합을 가리고 있을 때는 다시 뽑지 않는다
   // 진단 서랍 안을 마지막으로 눌렀으면 스페이스로 조합을 다시 뽑지 않는다(서랍 내용을 새로 그리면 초점이 화면 전체로 빠지기 때문에 마지막으로 누른 곳으로 판단한다)
   if(e.code === "Space" && document.body.classList.contains("dgopen") && (DG_DOWN || (e.target.closest && e.target.closest("#dg")))) return;
   // 키보드로 버튼에 포커스를 옮긴 경우에는 스페이스가 그 버튼을 누르는 기본 동작을 그대로 둔다(마우스로 누른 뒤의 스페이스만 뽑기로 쓴다)
