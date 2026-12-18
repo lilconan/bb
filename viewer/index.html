@@ -2049,7 +2049,7 @@ function dgSave(){
   if((r.common_missing || []).length) md.push("## 가까운 작품들이 흔히 가진 것", r.common_missing.map(function(d){ return "- " + lab(d.id) + " (" + d.in_near + "/" + d.of + ")"; }).join("\n"), "");
   md.push(r.note || "");
   if(!STORE) return toast("연결 프로그램이 꺼져 있어 저장하지 못했습니다");
-  saveFile("내보내기", "내 소설 진단 " + localDay() + " " + pad2(new Date().getHours()) + pad2(new Date().getMinutes()), md.join("\n")).then(function(path){ toast(path + "에 저장했습니다"); }).catch(function(e){ toast(String(e.message || e)); });
+  saveFile("내보내기", (function(n){ return "내 소설 진단 " + localDay(n) + " " + pad2(n.getHours()) + pad2(n.getMinutes()) + pad2(n.getSeconds()); })(new Date()), md.join("\n")).then(function(path){ toast(path + "에 저장했습니다"); }).catch(function(e){ toast(String(e.message || e)); });
 }
 /* ---------- 유형별 인기작(2026-12-19 C안 장르 지도 페이지, compare/good-works.html) ----------
    왼쪽: 선택지마다 일본 소설과 AO3에서 그 선택지가 붙은 작품의 비율 막대. 오른쪽: 고른 선택지의 자료별 인기작 5편과 함께 자주 나오는 선택지.

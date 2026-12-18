@@ -244,17 +244,23 @@ def write_file(folder, name, text):
 
 
 DIAG = {}
+DIAG_LOCK = threading.Lock()
 
 
 def diagnose(opts):
-    """33_diagnose.py 를 처음 쓸 때 한 번만 불러온다(색인 읽기에 몇 초 걸린다)."""
-    if "mod" not in DIAG:
-        import importlib.util
-        spec = importlib.util.spec_from_file_location("diagnose", str(ROOT / "scripts" / "33_diagnose.py"))
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        DIAG["mod"] = mod
+    """33_diagnose.py 를 처음 쓸 때 한 번만 불러온다(색인 읽기에 몇 초 걸린다). 동시에 두 요청이 와도 한 번만 불러오게 잠근다."""
+    with DIAG_LOCK:
+        if "mod" not in DIAG:
+            _load_diag()
     return DIAG["mod"].diagnose(opts)
+
+
+def _load_diag():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("diagnose", str(ROOT / "scripts" / "33_diagnose.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    DIAG["mod"] = mod
 
 
 CARDS = {"mtime": None, "data": None}

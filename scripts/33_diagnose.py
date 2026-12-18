@@ -23,6 +23,7 @@ IDX = ROOT / "data" / "index"
 TOP_K = 10
 MIN_SHARED = 2
 THEIRS_W = 0.3   # 그 작품에만 있는 선택지를 얼마나 깎을지(1이면 Jaccard)
+MIN_POOL = 5      # 가까운 작품이 이보다 적으면 차별점·흔히 가진 것을 계산하지 않는다(한두 편으로는 '드물다·흔하다'를 말할 수 없다)
 VERY_CLOSE = 0.6     # 이 유사도 이상이고 겹친 선택지가 4개 이상이면 '매우 가까움'으로 표시한다(참고용)
 BUCKET_NAMES = {"jp": u"일본 소설", "jp18": u"일본 소설(성인)", "en": u"AniList·MangaDex", "en18": u"AniList·MangaDex(성인)"}
 
@@ -43,11 +44,17 @@ def _pop(w):
     return p.get("fav") if w["source"].startswith("syosetu") else (p.get("popularity") or 0)
 
 
+def _stamp():
+    return tuple((IDX / f).stat().st_mtime for f in ("cards.json", "works.jsonl"))
+
+
 def load():
-    """색인을 한 번만 읽어 둔다(처음 부를 때 몇 초 걸린다)."""
+    """색인을 읽어 둔다(처음 부를 때 몇 초 걸린다). 31·32번으로 색인을 다시 만들면 다음 요청에서 새로 읽는다."""
     with _LOCK:
-        if _DATA:
+        st = _stamp()
+        if _DATA and _DATA.get("stamp") == st:
             return _DATA
+        _DATA.clear()
         cards = json.load(io.open(IDX / "cards.json", encoding="utf-8"))
         groups = collections.OrderedDict()
         for line in io.open(IDX / "works.jsonl", encoding="utf-8"):
@@ -65,7 +72,7 @@ def load():
             units.append({"rep": rep, "opts": opts, "bucket": _bucket(rep), "also": [m["id"] for m in ms if m is not rep]})
             for o in opts:
                 inv[o].append(i)
-        _DATA.update(cards=cards, units=units, inv=inv, opt=cards["options"])
+        _DATA.update(cards=cards, units=units, inv=inv, opt=cards["options"], stamp=st)
         return _DATA
 
 
@@ -129,8 +136,8 @@ def diagnose(opt_ids):
     # 차별점: 내 선택지 중 가까운 작품들에 드문 것 / 가까운 작품들이 흔히 갖지만 나에게 없는 것
     n_pool = len(pool) or 1
     have = collections.Counter(o for u in pool for o in u["opts"])
-    distinct = [{"id": o, "in_near": have[o], "of": len(pool)} for o in sorted(mine, key=lambda o: (have[o], -idf(o))) if have[o] <= n_pool * 0.2]
-    common = [{"id": o, "in_near": c, "of": len(pool)} for o, c in have.most_common() if o not in mine and c >= n_pool * 0.3][:10]
+    distinct = [] if len(pool) < MIN_POOL else [{"id": o, "in_near": have[o], "of": len(pool)} for o in sorted(mine, key=lambda o: (have[o], -idf(o))) if have[o] <= n_pool * 0.2]
+    common = [] if len(pool) < MIN_POOL else [{"id": o, "in_near": c, "of": len(pool)} for o, c in have.most_common() if o not in mine and c >= n_pool * 0.3][:10]
 
     def card(o):
         v = opt[o]

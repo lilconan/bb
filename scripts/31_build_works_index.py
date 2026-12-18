@@ -263,7 +263,7 @@ ALIAS = {
     ("adhesion", u"2인 1조 임무"): u"한 조가 된 파트너",
 }
 # 공·수 표시가 없는 신분·성격·태도 태그는 반대쪽의 같은 이름 선택지에도 잇는다(예: 勇者 → 공의 용사, 수의 용사)
-SIDE_MARK = re.compile(u"攻|受|seme|uke|\\btop\\b|\\bbottom\\b", re.I)
+SIDE_MARK = re.compile(u"攻|受|\\bseme\\b|\\buke\\b|\\btop\\b|\\bbottom\\b", re.I)   # 영어는 낱말 단위로만 본다(Duke의 uke 등을 잘못 잡지 않게)
 # EXTRA_MAP에 있는 태그는 자동 대응(mapped.jsonl)을 쓰지 않고 이 표만 쓴다.
 # 잇지 않는 태그(성적 표현, 미성년 관련, 작품 형식, 너무 넓은 장르). 대응표에 있어도 건너뛴다.
 NO_MAP = set(t.lower() for t in u"""ボーイズラブ|ＢＬ|BL|R15|R18|R-18|Boys' Love|Romance|Drama|恋愛|冒険|ガールズラブ|残酷な描写あり|男主人公|女主人公|Male Protagonist
