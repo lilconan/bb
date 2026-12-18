@@ -449,6 +449,8 @@ body.dgopen .dg{transform:none}
 .dgchip.o{background:#fff;box-shadow:inset 0 0 0 1px var(--line-2);color:var(--text-2);font-weight:500}
 .dgchip.x{background:#fff;color:var(--text-4);box-shadow:inset 0 0 0 1px var(--line-2);font-weight:500}
 .dgchip i{font-style:normal;font-weight:500;opacity:.7;font-size:11.5px}
+button.dglink{cursor:pointer}
+button.dglink:hover{box-shadow:inset 0 0 0 1.5px var(--green-2)}
 .dgtabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:2px}
 .dgtabs button{padding:7px 12px;border-radius:10px;font-size:13px;font-weight:600;color:var(--text-2)}
 .dgtabs button[aria-pressed=true]{background:var(--ink);color:#fff}
@@ -1906,8 +1908,10 @@ function dgRender(){
   var h = DG.expl
     ? '<div class="dgai"><div class="t">Claude의 설명' + (DG.model ? ' · ' + esc(DG.model) : '') + '</div>' + esc(DG.expl).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\n+/g, "<br>") + '</div>'
     : '<div class="dgai err">' + esc(DG.explErr || "설명문은 없습니다. 아래 계산 결과만 보여 드립니다.") + '</div>';
-  h += '<div class="dgh">내 소설의 선택지 <small>' + (r.mine || []).length + '개 · 노란색은 가까운 작품에 드문 차별점</small></div><div class="dgchips">'
-    + (r.mine || []).map(function(m){ var slot = SLOT[m.slot]; return '<span class="dgchip ' + (absent[m.id] ? "x" : dist[m.id] ? "a" : "") + '" title="' + esc((slot ? slot.name : m.slot) + (absent[m.id] ? " · 수집 자료에 없는 선택지" : "")) + '">' + esc(lab(m.id)) + '</span>'; }).join("") + '</div>';
+  h += '<div class="dgh">내 소설의 선택지 <small>' + (r.mine || []).length + '개 · 노란색은 가까운 작품에 드문 차별점 · 누르면 유형별 인기작에서 봅니다</small></div><div class="dgchips">'
+    + (r.mine || []).map(function(m){ var slot = SLOT[m.slot]; return absent[m.id]
+      ? '<span class="dgchip x" title="' + esc((slot ? slot.name : m.slot) + " · 수집 자료에 없는 선택지") + '">' + esc(lab(m.id)) + '</span>'
+      : '<button type="button" class="dgchip dglink ' + (dist[m.id] ? "a" : "") + '" data-gwlink="' + esc(m.id) + '" title="' + esc((slot ? slot.name : m.slot) + " · 유형별 인기작에서 보기") + '">' + esc(lab(m.id)) + '</button>'; }).join("") + '</div>';
   var near = r.near || {}, tabs = DG_SRC.filter(function(x){ return near[x[0]] && near[x[0]].works.length; });
   if(!tabs.length) h += '<p class="dgnote">수집 작품 가운데 선택지가 두 개 이상 겹치는 작품이 없습니다.</p>';
   else {
@@ -1925,11 +1929,12 @@ function dgRender(){
     if(/^en/.test(DG.tab)) h += '<p class="dgnote">AniList·MangaDex는 작품마다 태그가 적어서 선택지가 2~3개만 겹치는 경우가 많습니다. 참고로만 보세요.</p>';
   }
   if((r.common_missing || []).length) h += '<div class="dgh">가까운 작품들이 흔히 가진 것 <small>내 소설에는 없는 선택지</small></div><div class="dgchips">'
-    + r.common_missing.map(function(d){ return '<span class="dgchip o">' + esc(lab(d.id)) + ' <i>' + d.in_near + '/' + d.of + '</i></span>'; }).join("") + '</div>';
+    + r.common_missing.map(function(d){ return '<button type="button" class="dgchip o dglink" data-gwlink="' + esc(d.id) + '" title="유형별 인기작에서 보기">' + esc(lab(d.id)) + ' <i>' + d.in_near + '/' + d.of + '</i></button>'; }).join("") + '</div>';
   h += '<p class="dgnote">' + esc(r.note || "") + '</p>';
   b.innerHTML = h;
   [].forEach.call(b.querySelectorAll("[data-tab]"), function(x){ x.onclick = function(){ DG.tab = x.getAttribute("data-tab"); dgRender(); }; });
   [].forEach.call(b.querySelectorAll("[data-reveal]"), function(x){ x.onclick = function(){ DG.reveal[x.getAttribute("data-reveal")] = 1; dgRender(); }; });
+  [].forEach.call(b.querySelectorAll("[data-gwlink]"), function(x){ x.onclick = function(){ gwShow(x.getAttribute("data-gwlink")); }; });
   btn.innerHTML = '<button class="btn" id="dgAgain">다시 진단</button> <button class="btn" id="dgSave">MD로 저장</button> <button class="btn primary" id="dgApply">이 선택지로 조합 채우기</button>';
   $("dgAgain").onclick = function(){ DG.step = "input"; $("dgState").textContent = ""; $("dgState").className = "aistate"; dgRender(); };
   $("dgSave").onclick = dgSave; $("dgApply").onclick = dgApply;
@@ -2131,6 +2136,17 @@ function gwSide(){
   [].forEach.call(el.querySelectorAll("[data-gwbk]"), function(b){ b.onclick = function(){ GW.bk = b.getAttribute("data-gwbk"); gwSide(); }; });
   [].forEach.call(el.querySelectorAll("[data-gwrv]"), function(b){ b.onclick = function(){ GW.reveal[b.getAttribute("data-gwrv")] = 1; gwSide(); }; });
   [].forEach.call(el.querySelectorAll("[data-gwgo]"), function(b){ b.onclick = function(){ var to = b.getAttribute("data-gwgo"); if(!document.querySelector('#gwList [data-gw="' + to + '"]')){ var o = GW.sum.options[to]; var sl2 = o && SLOT[o.slot]; if(sl2){ GW.tab = sl2.group; GW.sel = to; gwRender(); } } else gwSelect(to); var row = document.querySelector('#gwList [data-gw="' + to + '"]'); if(row) row.scrollIntoView({ block: "center" }); }; });
+}
+// 진단 결과의 선택지를 누르면 진단 서랍을 닫고 유형별 인기작에서 그 선택지를 골라 보여 준다(2026-12-19 사용자 요청)
+function gwShow(id){
+  var go = function(){
+    var c = gwCanon(id), o = GW.sum.options[c], sl = o && SLOT[o.slot];
+    if(!o) return toast("이 선택지는 수집 자료에 없습니다");
+    GW.tab = sl ? sl.group : "now"; GW.sel = c; GW.bk = "";
+    dgClose(); gwOpen();
+    var row = document.querySelector('#gwList [data-gw="' + c + '"]'); if(row) row.scrollIntoView({ block: "center" });
+  };
+  if(GW.sum) go(); else gwGet("/api/cards").then(function(j){ GW.sum = j; go(); }).catch(function(e){ toast(e.message); });
 }
 $("btnGw").onclick = function(){ if(document.body.classList.contains("gwopen")) gwClose(); else gwOpen(); };
 $("gwClose").onclick = gwClose;
