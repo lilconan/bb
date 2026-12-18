@@ -72,7 +72,7 @@ BL 스토리 유튜브 AI 영상을 기획하는 프로젝트다. 수집한 자�
 ## 작품 색인과 장르 통계 (진단 기능 준비, 2026-12-18)
 
 - 계획: `reports/BL 대량 자료 활용 설계 검증.md`(임베딩 대신 기존 태그를 선택지 id로 바꿔 겹침을 센다), 실측: `reports/0단계 실측 결과.md`.
-- `scripts/31_build_works_index.py`: 일본 소설·AniList·MangaDex 작품을 `data/index/works.jsonl`로 모으고 태그를 선택지 id로 바꾼다. 손으로 고친 태그 대응은 이 파일의 `EXTRA_MAP`(자동 대응을 덮어씀)과 `NO_MAP`(잇지 않음)에 적는다. 같은 작품(AniList↔MangaDex)은 `group`으로 묶는다.
+- `scripts/31_build_works_index.py`: 일본 소설·AniList·MangaDex 작품을 `data/index/works.jsonl`로 모으고 태그를 선택지 id로 바꾼다. 손으로 고친 태그 대응은 이 파일의 `EXTRA_MAP`(자동 대응을 덮어씀)과 `NO_MAP`(잇지 않음)에 적는다. 이름이 거의 같은 선택지(예: "오랜 라이벌"과 "오랜 라이벌 사이")는 `ALIAS`로 하나로 세고, 공·수 표시가 없는 신분·성격·태도 태그는 반대쪽의 같은 이름 선택지에도 잇는다. 태그 하나를 서로 다른 두 선택지에 이으면 겹침이 두 번 세어지므로 피한다. 같은 작품(AniList↔MangaDex)은 `group`으로 묶는다.
 - `scripts/32_build_cards.py`: 선택지별 출처 비율, 희귀도, 함께 나오는 선택지, 출처·등급별 인기 상위 5편을 `data/index/cards.json`·`cards.md`로 만든다. AO3는 여기서 빈도 통계로만 쓴다(약 4분).
 - 성적 표현, 미성년(학교) 관련 태그는 선택지에 잇지 않는다. 숫자는 스크립트가 계산한 값만 쓴다. 외부 API를 부르지 않는다.
 - `scripts/33_diagnose.py`: 소설에 붙인 선택지 id로 가까운 작품(출처·등급별 10편), 겹친 선택지, 차별점을 계산한다(IDF 가중 Jaccard, 2개 이상 겹친 작품만). 서버의 `POST /api/diagnose {opts}`가 이것을 쓰며 AI를 부르지 않는다. 소설 → 선택지 분류와 설명문은 뷰어가 기존 `/api/ai`로 요청한다(시험 때 가짜 응답으로 바꿀 수 있게).

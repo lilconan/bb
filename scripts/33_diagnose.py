@@ -87,8 +87,10 @@ def resolve(names):
 def diagnose(opt_ids):
     D = load()
     opt, units, inv = D["opt"], D["units"], D["inv"]
+    canon = D["cards"].get("canon") or {}
+    opt_ids = [canon.get(o, o) for o in opt_ids]   # 이름이 같거나 거의 같은 선택지는 하나로 센다
     mine_all = [o for o in dict.fromkeys(opt_ids) if o in opt]
-    unknown_ids = [o for o in opt_ids if o not in opt]
+    unknown_ids = [o for o in dict.fromkeys(opt_ids) if o not in opt]
     mine = frozenset(o for o in mine_all if opt[o]["count"])        # 수집 자료에 나오는 것만 점수에 쓴다
     absent = [o for o in mine_all if not opt[o]["count"]]
     idf = lambda o: opt[o]["idf"] if o in opt else 0.0   # noqa: E731

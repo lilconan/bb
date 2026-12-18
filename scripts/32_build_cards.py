@@ -48,7 +48,8 @@ def main():
     for slot, arr in opts.items():
         for o in arr:
             cid = canon.get(o["id"], o["id"])
-            info.setdefault(cid, {"slot": slot, "label": o["label"]})
+            if o["id"] == cid or cid not in info:   # 합친 선택지는 합친 쪽(대표 id)의 이름을 쓴다
+                info[cid] = {"slot": slot, "label": o["label"]}
 
     works = [json.loads(l) for l in io.open(IDX / "works.jsonl", encoding="utf-8")]
     by_id = {w["id"]: w for w in works}
@@ -139,7 +140,8 @@ def main():
         for o in u["opts"]:
             ranked[o][u["bucket"]].append((s, u))
 
-    cards = {"made_by": "scripts/32_build_cards.py", "totals": dict(total), "buckets": dict(BUCKETS), "min_votes": MIN_VOTES, "options": {}}
+    cards = {"made_by": "scripts/32_build_cards.py", "totals": dict(total), "buckets": dict(BUCKETS), "min_votes": MIN_VOTES, "options": {},
+             "canon": {k: v for k, v in canon.items() if k != v}}   # 뷰어의 선택지 id → 합쳐서 센 id(진단할 때 같은 선택지로 본다)
     idx_total = sum(total[b] for b in ("jp", "jp18", "en", "en18"))
     for oid, inf in info.items():
         c = count.get(oid, collections.Counter())

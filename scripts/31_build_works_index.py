@@ -91,7 +91,179 @@ EXTRA_MAP = {
     u"犬猿の仲": [("start", u"서로 싫어하는 사이")],
     u"rivals to lovers": [("start", u"오랜 라이벌 사이")],
     u"スクールラブ": [("tone", u"풋풋하고 설레게")],   # 학교 배경은 고등학생일 수 있어 시대(대학 캠퍼스)에 잇지 않는다
+    # --- 2026-12-19 보강: 자료에 한 번도 나오지 않던 선택지에 맞는 태그를 잇는다 ---
+    u"医者": [("top_role", u"의사")],
+    u"doctors": [("top_role", u"의사")],
+    u"外科医": [("top_role", u"외과 전문의")],
+    u"研修医": [("bot_role", u"병원 수련의")],
+    u"秘書": [("bot_role", u"수행 비서")],
+    u"secretary": [("bot_role", u"수행 비서")],
+    u"新人": [("bot_role", u"신입 사원")],
+    u"新入社員": [("bot_role", u"신입 사원")],
+    u"整備士": [("bot_role", u"정비사")],
+    u"mechanic": [("bot_role", u"정비사")],
+    u"没落貴族": [("bot_role", u"몰락한 가문의 도련님")],
+    u"人質": [("bot_role", u"볼모로 온 왕자")],
+    u"侍従": [("bot_role", u"황제의 시종")],
+    u"記者": [("top_role", u"기자")],
+    u"journalist": [("top_role", u"기자")],
+    u"配信者": [("top_role", u"인터넷 방송인")],
+    u"vtuber": [("top_role", u"인터넷 방송인")],
+    u"streamer": [("top_role", u"인터넷 방송인")],
+    u"将軍": [("top_role", u"젊은 장군")],
+    u"裏社会": [("era", u"현대 느와르(조직·암흑가)"), ("top_role", u"조직의 실세")],
+    u"criminal organization": [("era", u"현대 느와르(조직·암흑가)"), ("top_role", u"조직의 실세")],
+    u"gangs": [("era", u"현대 느와르(조직·암흑가)"), ("top_role", u"조직폭력배")],
+    u"マフィア": [("era", u"현대 느와르(조직·암흑가)"), ("top_role", u"마피아 간부")],
+    u"殺し屋": [("top_role", u"암살자"), ("bot_role", u"암살자")],
+    u"探偵": [("top_role", u"탐정"), ("bot_role", u"탐정"), ("motif", u"미스터리 추적")],
+    u"探偵小説": [("top_role", u"탐정"), ("motif", u"미스터리 추적")],
+    u"警察": [("top_role", u"경찰관"), ("bot_role", u"경찰관")],
+    u"宇宙人": [("bot_role", u"외계인")],
+    u"芸能界": [("stage", u"연예 기획사와 촬영장"), ("top_role", u"연예인")],
+    u"showbiz": [("stage", u"연예 기획사와 촬영장"), ("top_role", u"연예인")],
+    u"acting": [("stage", u"연예 기획사와 촬영장"), ("bot_role", u"배우")],
+    u"同居": [("adhesion", u"한집살이"), ("stage", u"한집(동거하게 된 집)")],
+    u"同棲": [("adhesion", u"한집살이"), ("stage", u"한집(동거하게 된 집)")],
+    u"cohabitation": [("adhesion", u"한집살이"), ("stage", u"한집(동거하게 된 집)")],
+    u"living together": [("adhesion", u"한집살이"), ("stage", u"한집(동거하게 된 집)")],
+    u"racing": [("stage", u"레이싱 서킷")],
+    u"cars": [("stage", u"레이싱 서킷")],
+    u"swimming": [("stage", u"수영장과 훈련 센터")],
+    u"水泳": [("stage", u"수영장과 훈련 센터")],
+    u"gambling": [("stage", u"카지노")],
+    u"カジノ": [("stage", u"카지노")],
+    u"band": [("era", u"밴드물"), ("stage", u"동아리방과 작업실")],
+    u"屋敷": [("stage", u"명문가의 저택")],
+    u"研究所": [("stage", u"기억을 다루는 연구소")],
+    u"space": [("era", u"근미래 SF"), ("stage", u"궤도 정거장")],
+    u"宇宙": [("era", u"근미래 SF"), ("stage", u"궤도 정거장")],
+    u"ゾンビ": [("era", u"아포칼립스(붕괴 이후)"), ("stage", u"폐허가 된 도심")],
+    u"zombie": [("era", u"아포칼립스(붕괴 이후)"), ("stage", u"폐허가 된 도심")],
+    u"zombies": [("era", u"아포칼립스(붕괴 이후)"), ("stage", u"폐허가 된 도심")],
+    u"パンデミック": [("era", u"아포칼립스(붕괴 이후)"), ("stage", u"봉쇄된 대피소")],
+    u"pandemic": [("era", u"아포칼립스(붕괴 이후)"), ("stage", u"봉쇄된 대피소")],
+    u"survival": [("era", u"아포칼립스(붕괴 이후)"), ("top_role", u"생존자 무리의 리더")],
+    u"憑依": [("special", u"빙의·영혼 바뀜")],
+    u"possession": [("special", u"빙의·영혼 바뀜")],
+    u"入れ替わり": [("special", u"빙의·영혼 바뀜"), ("special", u"몸이 바뀐 사이")],
+    u"body swap": [("special", u"빙의·영혼 바뀜"), ("special", u"몸이 바뀐 사이")],
+    u"time loop": [("special", u"같은 하루가 반복된다")],
+    u"タイムループ": [("special", u"같은 하루가 반복된다")],
+    u"ループ": [("special", u"같은 하루가 반복된다")],
+    u"sentinel/guide": [("special", u"가이드버스"), ("adhesion", u"오직 서로만 가능한 치료(진정)")],
+    u"センチネルバース": [("special", u"가이드버스"), ("adhesion", u"오직 서로만 가능한 치료(진정)")],
+    u"前世": [("special", u"환생")],
+    u"輪廻転生": [("special", u"환생")],
+    u"魔術": [("special", u"초능력")],
+    u"異能力": [("special", u"초능력")],
+    u"特殊能力": [("special", u"초능력")],
+    u"狐": [("special", u"수인")],
+    u"memory manipulation": [("special", u"기억 상실·기억 거래")],
+    u"age gap": [("start", u"나이 차이가 나는 사이")],
+    u"age difference": [("start", u"나이 차이가 나는 사이")],
+    u"年齢差": [("start", u"나이 차이가 나는 사이")],
+    u"年上受": [("start", u"나이 차이가 나는 사이"), ("bot_nature", u"연상의")],
+    u"first meetings": [("start", u"초면")],
+    u"strangers to lovers": [("start", u"초면")],
+    u"rivals": [("start", u"오랜 라이벌 사이")],
+    u"ライバル": [("start", u"오랜 라이벌 사이")],
+    u"love/hate": [("start", u"서로 싫어하는 사이")],
+    u"主従関係": [("start", u"주인과 아랫사람")],
+    u"夫婦": [("start", u"이미 부부인 사이")],
+    u"不良": [("start", u"모범적인 사람과 제멋대로인 사람")],
+    u"身分差": [("obstacle", u"넘을 수 없는 신분 차이"), ("start", u"신분이 다른 두 사람")],
+    u"政略結婚": [("adhesion", u"정략혼"), ("start", u"정략으로 맺어진 사이")],
+    u"相棒": [("adhesion", u"한 조가 된 파트너")],
+    u"バディ": [("adhesion", u"한 조가 된 파트너")],
+    u"partners": [("adhesion", u"한 조가 된 파트너")],
+    u"護衛": [("adhesion", u"경호와 감시")],
+    u"bodyguard": [("adhesion", u"경호와 감시")],
+    u"bodyguards": [("adhesion", u"경호와 감시")],
+    u"借金": [("adhesion", u"갚아야 할 빚")],
+    u"debt": [("adhesion", u"갚아야 할 빚")],
+    u"forced proximity": [("adhesion", u"함께 갇힌 고립 상황")],
+    u"trapped": [("adhesion", u"함께 갇힌 고립 상황")],
+    u"stuck together": [("adhesion", u"함께 갇힌 고립 상황")],
+    u"義兄弟": [("adhesion", u"부모의 재혼으로 한집에 살게 됨")],
+    u"stepbrothers": [("adhesion", u"부모의 재혼으로 한집에 살게 됨")],
+    u"secret identity": [("twist", u"정체 반전"), ("obstacle", u"숨기고 있는 정체")],
+    u"正体": [("twist", u"정체 반전"), ("obstacle", u"숨기고 있는 정체")],
+    u"forbidden love": [("obstacle", u"세계의 규칙이 금지한 결합")],
+    u"禁断": [("obstacle", u"세계의 규칙이 금지한 결합")],
+    u"余命": [("obstacle", u"시한부 설정")],
+    u"terminal illness": [("obstacle", u"시한부 설정")],
+    u"betrayal": [("obstacle", u"과거의 배신"), ("inner", u"배신의 기억")],
+    u"裏切り": [("obstacle", u"과거의 배신"), ("inner", u"배신의 기억")],
+    u"abandonment": [("inner", u"버려진 기억")],
+    u"abandonment issues": [("inner", u"버려진 기억")],
+    u"grief/mourning": [("motif", u"과거의 상실"), ("inner", u"지키지 못한 사람")],
+    u"トラウマ": [("top_nature", u"상처를 숨기고 사는"), ("bot_nature", u"상처가 많아 마음을 닫은")],
+    u"trauma": [("top_nature", u"상처를 숨기고 사는"), ("bot_nature", u"상처가 많아 마음을 닫은")],
+    u"出生の秘密": [("twist", u"출생의 비밀")],
+    u"下剋上": [("twist", u"지위 반전")],
+    u"成り上がり": [("twist", u"지위 반전")],
+    u"time skip": [("twist", u"시간 반전")],
+    u"kidnapping": [("motif", u"위기 속 구출")],
+    u"俺様": [("top_nature", u"오만하고 거침없는")],
+    u"俺様攻め": [("top_nature", u"오만하고 거침없는")],
+    u"ヤンデレ攻め": [("top_nature", u"집착하는")],
+    u"ワンコ攻め": [("top_nature", u"대형견처럼 솔직한")],
+    u"わんこ攻め": [("top_nature", u"대형견처럼 솔직한")],
+    u"ワンコ": [("top_nature", u"대형견처럼 솔직한")],
+    u"ヘタレ攻め": [("top_nature", u"서툴고 순진한")],
+    u"腹黒攻め": [("top_nature", u"속을 알 수 없는 계략가인")],
+    u"紳士": [("top_nature", u"다정하고 사려 깊은")],
+    u"クール受け": [("bot_nature", u"무심하고 담담한")],
+    u"強気受け": [("bot_nature", u"당당한"), ("bot_attitude", u"지지 않고 맞선다")],
+    u"襲い受け": [("bot_attitude", u"주도권을 쥐려 한다")],
+    u"流され受け": [("bot_attitude", u"마지못해 끌려간다")],
+    u"teasing": [("top_attitude", u"짓궂게 놀린다"), ("bot_attitude", u"짓궂게 놀린다")],
+    u"flirting": [("top_attitude", u"놀리며 떠본다"), ("bot_attitude", u"장난스럽게 유혹한다")],
+    u"protective": [("top_attitude", u"과보호한다")],
+    u"overprotective": [("top_attitude", u"과보호한다")],
+    u"protectiveness": [("top_attitude", u"과보호한다")],
+    u"過保護": [("top_attitude", u"과보호한다")],
+    u"possessive": [("top_attitude", u"집착한다")],
+    u"regret": [("top_attitude", u"뒤늦게 후회한다"), ("bot_attitude", u"뒤늦게 후회한다")],
+    u"後悔": [("top_attitude", u"뒤늦게 후회한다"), ("bot_attitude", u"뒤늦게 후회한다")],
+    u"one-sided attraction": [("motif", u"풋풋한 짝사랑"), ("top_attitude", u"남몰래 짝사랑한다"), ("bot_attitude", u"남몰래 짝사랑한다")],
+    u"denial of feelings": [("top_attitude", u"일부러 밀어낸다"), ("bot_attitude", u"예의 바르게 벽을 친다")],
+    u"manipulation": [("top_attitude", u"이용하려고 접근한다"), ("bot_attitude", u"속셈을 감추고 접근한다")],
+    u"emotional manipulation": [("top_attitude", u"이용하려고 접근한다")],
+    u"献身": [("top_attitude", u"말없이 헌신한다"), ("bot_attitude", u"묵묵히 헌신한다")],
+    u"past relationship(s)": [("rival", u"미련이 남은 전 연인")],
+    u"元カレ": [("rival", u"미련이 남은 전 연인")],
+    u"exes to lovers": [("start", u"헤어졌다 다시 만난 사이")],
+    u"婚約者": [("rival", u"집안이 정해 준 약혼자")],
+    u"ストーカー": [("rival", u"집착하는 추종자")],
+    u"stalking": [("rival", u"집착하는 추종자")],
+    u"執事": [("bot_role", u"집사"), ("ally", u"말없이 지켜보는 집사")],
+    u"blackmail": [("blocker", u"약점을 쥔 협박범")],
+    u"脅迫": [("blocker", u"약점을 쥔 협박범")],
 }
+# 이름이 거의 같은 선택지(손으로 만든 것과 수집 자료에서 뽑은 것)는 하나로 센다. (칸, 이름) → 합칠 대상 이름
+ALIAS = {
+    ("start", u"오랜 라이벌"): u"오랜 라이벌 사이",
+    ("start", u"소꿉친구"): u"소꿉친구 사이",
+    ("special", u"가이드버스(폭주하는 능력자와 진정시키는 가이드)"): u"가이드버스",
+    ("special", u"회귀(한 번 실패한 삶을 다시 산다)"): u"회귀",
+    ("special", u"인외존재(한쪽이 사람이 아니다)"): u"인외존재",
+    ("special", u"기억 상실·기억 거래"): u"기억 상실",
+    ("top_attitude", u"과하게 보호한다"): u"과보호한다",
+    ("top_attitude", u"뒤늦게 후회하며 매달린다"): u"뒤늦게 후회한다",
+    ("top_attitude", u"티 내지 못하고 짝사랑한다"): u"남몰래 짝사랑한다",
+    ("top_attitude", u"거침없이 직진한다"): u"숨김없이 직진한다",
+    ("bot_nature", u"자존심 강한"): u"자존심 강하고 도도한",
+    ("bot_nature", u"외유내강의"): u"겉은 유해도 속이 단단한",
+    ("obstacle", u"집안의 반대와 정해진 혼처"): u"집안의 반대",
+    ("obstacle", u"풀리지 않은 오해"): u"풀리지 않는 오해",
+    ("tone", u"달달하고 포근하게"): u"말랑말랑하고 달콤하게",
+    ("tone", u"아슬아슬한 긴장감으로"): u"아슬아슬하고 긴장감 있게",
+    ("adhesion", u"2인 1조 임무"): u"한 조가 된 파트너",
+}
+# 공·수 표시가 없는 신분·성격·태도 태그는 반대쪽의 같은 이름 선택지에도 잇는다(예: 勇者 → 공의 용사, 수의 용사)
+SIDE_MARK = re.compile(u"攻|受|seme|uke|\\btop\\b|\\bbottom\\b", re.I)
 # EXTRA_MAP에 있는 태그는 자동 대응(mapped.jsonl)을 쓰지 않고 이 표만 쓴다.
 # 잇지 않는 태그(성적 표현, 미성년 관련, 작품 형식, 너무 넓은 장르). 대응표에 있어도 건너뛴다.
 NO_MAP = set(t.lower() for t in u"""ボーイズラブ|ＢＬ|BL|R15|R18|R-18|Boys' Love|Romance|Drama|恋愛|冒険|ガールズラブ|残酷な描写あり|男主人公|女主人公|Male Protagonist
@@ -144,6 +316,14 @@ def build_tag_map(opts):
                 lab2id[k] = o["id"]
             canon[o["id"]] = lab2id[k]
 
+    for (slot, lab), tgt in ALIAS.items():
+        a, b = lab2id.get((slot, norm_label(lab))), lab2id.get((slot, norm_label(tgt)))
+        if not a or not b:
+            sys.exit("ALIAS의 선택지를 찾지 못했습니다: %s / %s" % (lab, tgt))
+        for k in list(canon):
+            if canon[k] == a:
+                canon[k] = b
+
     def find(slot, label, fuzzy=True):
         nl = norm_label(label)
         if (slot, nl) in lab2id:
@@ -179,6 +359,20 @@ def build_tag_map(opts):
                 if oid:
                     tag2ids[raw].add(oid)
                     break
+    side_of = {}
+    for slot, arr in opts.items():
+        for o in arr:
+            side_of[o["id"]] = (slot, o["label"])
+    for raw, ids in list(tag2ids.items()):
+        if SIDE_MARK.search(raw):
+            continue
+        for i in list(ids):
+            slot, label = side_of.get(i, ("", ""))
+            m = re.match(r"^(top|bot)_(role|nature|attitude)$", slot)
+            if m:
+                other = find(("bot_" if m.group(1) == "top" else "top_") + m.group(2), label, fuzzy=False)
+                if other:
+                    ids.add(other)
     missing = []
     for raw in EXTRA_MAP:
         tag2ids.pop(raw.lower(), None)
