@@ -12,7 +12,7 @@
 - 검색엔진에도 올리지 않는다(robots.txt, X-Robots-Tag).
 
 실행: python3 scripts/34_build_site.py
-올리기: npx wrangler pages deploy site --project-name bl-story-lab --branch main  (올리기 전에 사용자 승인)
+올리기: npx wrangler@latest pages deploy --branch main  (저장소 연결이 든 wrangler.toml 을 읽는다. 올리기 전에 사용자 승인)
 """
 import hashlib
 import json
@@ -94,6 +94,42 @@ async function passed(request, pw) {
   return same(m[2], await sign(pw, m[1]));
 }
 const NOSTORE = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer" };
+// 웹사이트 저장소(2026-12-20): 사람마다 정한 '작업 이름'(브라우저에서 해시로 바꿔 보냄)별로 작업 내용을 D1(binding DB)에 둔다.
+// 요청과 응답은 연결 프로그램의 /api/store 와 같다: GET → {data}, POST {base, data} → 200, 다른 곳에서 먼저 저장했으면 409.
+let ready = false;
+async function setup(db) {
+  if (ready) return;
+  await db.batch([
+    db.prepare("CREATE TABLE IF NOT EXISTS work (k TEXT PRIMARY KEY, updated TEXT, parts INTEGER)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS part (k TEXT, i INTEGER, chunk TEXT, PRIMARY KEY (k, i))"),
+  ]);
+  ready = true;
+}
+function json(o, status) { return new Response(JSON.stringify(o), { status: status || 200, headers: { "Content-Type": "application/json; charset=utf-8", ...NOSTORE } }); }
+async function store(request, env, url) {
+  if (!env.DB) return json({ error: "웹사이트 저장소가 연결되지 않았습니다" }, 503);
+  const k = url.searchParams.get("k") || "";
+  if (!/^[0-9a-f]{64}$/.test(k)) return json({ error: "작업 이름이 올바르지 않습니다" }, 400);
+  await setup(env.DB);
+  const cur = await env.DB.prepare("SELECT updated FROM work WHERE k = ?").bind(k).first();
+  if (request.method === "GET") {
+    if (!cur) return json({ data: null });
+    const rows = await env.DB.prepare("SELECT chunk FROM part WHERE k = ? ORDER BY i").bind(k).all();
+    return new Response('{"data":' + rows.results.map((r) => r.chunk).join("") + "}", { headers: { "Content-Type": "application/json; charset=utf-8", ...NOSTORE } });
+  }
+  if (request.method !== "POST") return json({ error: "없는 요청입니다" }, 405);
+  if (+(request.headers.get("Content-Length") || 0) > 25e6) return json({ error: "작업 내용이 너무 큽니다(25MB 넘음)" }, 413);
+  let req;
+  try { req = await request.json(); } catch (e) { return json({ error: "요청 형식이 올바르지 않습니다" }, 400); }
+  if (!req || typeof req !== "object" || !req.data || typeof req.data !== "object" || Array.isArray(req.data)) return json({ error: "요청 형식이 올바르지 않습니다" }, 400);
+  if (cur && String(cur.updated || "") !== String(req.base || "")) return json({ error: "다른 창이나 컴퓨터에서 먼저 저장했습니다", code: "stale" }, 409);
+  const text = JSON.stringify(req.data), size = 400000, st = [env.DB.prepare("DELETE FROM part WHERE k = ?").bind(k)];
+  let n = 0;
+  for (let i = 0; i < text.length; i += size) st.push(env.DB.prepare("INSERT INTO part (k, i, chunk) VALUES (?, ?, ?)").bind(k, n++, text.slice(i, i + size)));
+  st.push(env.DB.prepare("INSERT INTO work (k, updated, parts) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET updated = excluded.updated, parts = excluded.parts").bind(k, String(req.data.updated || ""), n));
+  await env.DB.batch(st);   // 한 번에(트랜잭션) 바꾼다. 중간에 실패하면 예전 내용이 그대로 남는다
+  return json({ ok: true });
+}
 function page(msg, status) {
   const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>디자인 레퍼런스 분석</title>
 <style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#F5F6F8;color:#191F28;font:15px/1.5 Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;word-break:keep-all}
@@ -124,6 +160,7 @@ export default {
       // 화면을 여는 요청에는 비밀번호 화면을, 파일 요청(색인, zip 등)에는 401 만 돌려준다
       return (request.headers.get("Accept") || "").includes("text/html") ? page("", 401) : new Response("비밀번호가 필요합니다.", { status: 401, headers: { "Content-Type": "text/plain; charset=utf-8", ...NOSTORE } });
     }
+    if (url.pathname === "/__store") return store(request, env, url);
     const res = await env.ASSETS.fetch(request);
     const out = new Response(res.body, res);
     const p = url.pathname;

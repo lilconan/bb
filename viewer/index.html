@@ -374,6 +374,12 @@ html.noscroll{overflow:hidden}
 .gdbody code{display:block;margin:6px 0;padding:9px 12px;border-radius:10px;background:var(--gray-bg);font-size:13px;overflow-x:auto;white-space:nowrap;user-select:all}
 .gdbody a{color:var(--green);font-weight:600}
 .gdnote{font-size:13px;color:var(--text-2)}
+.modal.cw{width:min(480px,calc(100vw - 32px))}
+.cwp{margin:6px 0 4px;font-size:14.5px;line-height:1.65}
+.cwnote{margin:8px 0 0;font-size:13px;color:var(--text-3);line-height:1.6}
+.cwerr{margin:6px 0 0;font-size:13px;color:#E5484D;min-height:18px}
+.cwbtns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px}
+.cwlink{display:inline;padding:0;border:0;background:none;font:inherit;color:var(--green);font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .gdbody code.in{display:inline;margin:0;padding:1px 6px;border-radius:6px;white-space:nowrap}
 .gdfix{margin-top:10px;padding:12px 14px;border-radius:14px;background:var(--amber-bg);font-size:13.5px;line-height:1.6}
 .gdfix>b{display:block;color:var(--amber);margin-bottom:4px}
@@ -552,10 +558,10 @@ button.dglink:hover{box-shadow:inset 0 0 0 1.5px var(--green-2)}
 .dgghelp tr.on{background:var(--green-bg)}
 .dgghelp b{color:var(--ink)}
 .dgcrit{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
-.dgcrit div{background:#fff;border-radius:14px;padding:10px 12px}
-.dgcrit .k{font-size:12px;color:var(--text-3)}
-.dgcrit .v{font-size:19px;font-weight:800;margin-top:1px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.dgcrit .d{font-size:11.5px;color:var(--text-3);line-height:1.45;margin-top:3px}
+.dgcrit>div{background:#fff;border-radius:14px;padding:10px 12px}
+.dgcrit .k{font-size:12px;color:var(--text-3);line-height:1.3}
+.dgcrit .v{font-size:19px;font-weight:800;line-height:1.25;margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dgcrit .d{font-size:11.5px;color:var(--text-3);line-height:1.45;margin-top:7px}
 .dgpill{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:8px;white-space:nowrap}
 .dgpill.ok{background:var(--green-bg);color:#0B7A59}.dgpill.mid{background:var(--gray-bg);color:var(--text-2)}.dgpill.warn{background:var(--amber-bg);color:var(--amber)}
 .dgwk{padding:9px 0;border-top:1px solid var(--line-2);font-size:12.5px;line-height:1.5}
@@ -800,6 +806,15 @@ body.gwopen .gw{display:flex}
   <footer class="dgfoot"><span class="aistate" id="dgState"></span><button class="btn stop" id="dgStop" hidden>중단</button><div class="spacer"></div><span id="dgBtns"></span></footer>
 </aside>
 <div class="scrim" id="scrim"></div>
+<div class="mscrim" id="cwScrim" hidden></div>
+<form class="modal cw" id="cw" role="dialog" aria-modal="true" aria-labelledby="cwTitle" hidden>
+  <div class="gdhead"><h3 id="cwTitle">작업 이름 정하기</h3><button type="button" class="ic" id="cwClose" title="닫기 (Esc)" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <p class="cwp">작업 이름을 정하면 조합, 저장한 조합, AI가 쓴 글이 <b>웹사이트에 자동 저장</b>됩니다. 다른 컴퓨터에서도 같은 이름을 넣으면 하던 작업을 이어서 씁니다.</p>
+  <label class="mefield"><span>작업 이름</span><input id="cwName" autocomplete="off" maxlength="60" placeholder="예: 지민의작업-4827"></label>
+  <p class="cwnote">이름을 아는 사람은 같은 작업을 열 수 있습니다. 남이 짐작하기 어렵게, 숫자를 섞어 6자 이상으로 정해 주세요. 이름은 잊지 않게 따로 적어 두세요.</p>
+  <p class="cwerr" id="cwErr"></p>
+  <div class="cwbtns"><button type="button" class="btn" id="cwLater">나중에(이 브라우저에만 저장)</button><button type="submit" class="btn primary">이 이름으로 저장</button></div>
+</form>
 <div class="mscrim" id="gdScrim" hidden></div>
 <div class="modal gd" id="gd" role="dialog" aria-modal="true" aria-labelledby="gdTitle" hidden>
   <div class="gdhead"><h3 id="gdTitle">연결 프로그램 켜는 법</h3><button class="ic" id="gdClose" title="닫기 (Esc)" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -965,6 +980,10 @@ var KEY = "bl-viewer-state-v1";
 var WEB = /^https?:$/.test(location.protocol) && (!/^(127\.0\.0\.1|localhost)$/.test(location.hostname) || /[?&]web=1\b/.test(location.search));
 var API = WEB ? "http://127.0.0.1:" + ((location.search.match(/[?&]api=(\d{4,5})\b/) || [])[1] || "8791") : "";
 var RUNHINT = WEB ? "이 컴퓨터의 연결 프로그램을 켠 뒤 위쪽 띠의 '다시 확인'을 눌러 주세요(켜는 법은 띠의 '켜는 법')" : "'뷰어 열기' 파일을 다시 실행해 주세요";
+// 웹사이트 저장: 웹 버전에서 '작업 이름'을 정하면 작업 내용을 웹사이트(Cloudflare D1)에 저장해, 다른 컴퓨터에서도 같은 이름으로 이어서 쓴다
+var CLOUD = null; try{ CLOUD = WEB ? JSON.parse(localStorage.getItem(KEY + "-cloud") || "null") : null; }catch(e){}
+if(!(CLOUD && /^[0-9a-f]{64}$/.test(CLOUD.k || ""))) CLOUD = null;
+function storeURL(){ return CLOUD ? "/__store?k=" + CLOUD.k : API + "/api/store"; }
 var CONN = null;   // 연결 프로그램의 상태(/api/status). 웹 버전에서는 색인 버전과 원자료 폴더도 알려 준다
 /* 작업 내용은 브라우저에 두고, 연결 프로그램이 켜져 있으면 프로젝트의 '작업' 폴더에도 자동으로 저장한다(브라우저 자료를 지워도 남는다). */
 var UK = KEY + "-updated", CK = KEY + "-conflict", HAD_LOCAL = false, UPD0 = "", STORE = false, storeT = 0, BASE = "", storeRetry = 0;
@@ -1055,15 +1074,16 @@ function pushStore(){
   var upd = ""; try{ upd = localStorage.getItem(UK) || ""; }catch(e){}
   upd = upd || new Date().toISOString();
   if(LOCAL_FULL) upd = new Date().toISOString();   // 브라우저에 시각을 못 남기는 동안에도 폴더 쪽 시각은 늘 새로 쓴다
-  fetch(API + "/api/store", { method: "POST", headers: { "Content-Type": "application/json", "X-Viewer-Token": TOKEN }, body: JSON.stringify({ base: BASE, data: { v: 1, updated: upd, state: S, ai: AI } }) })
+  fetch(storeURL(), { method: "POST", headers: { "Content-Type": "application/json", "X-Viewer-Token": TOKEN }, body: JSON.stringify({ base: BASE, data: { v: 1, updated: upd, state: S, ai: AI } }) })
   .then(function(r){
     pushing = false;
+    if(r.status === 401){ storeMsg(false, "비밀번호 확인 기간이 끝나 저장하지 못했습니다. 화면을 새로 고쳐 비밀번호를 다시 넣어 주세요."); pushAgain = false; return; }
     if(r.status === 403 && storeRetry < 2){ storeRetry++; pushAgain = false; return refreshToken().then(function(){ storeT = setTimeout(pushStore, 300); }); }
     if(r.status === 409){
       // 다른 창이 먼저 저장했다. 이 창은 폴더에 쓰지 않고, 다음에 열 때 폴더의 내용을 불러오도록 표시해 둔다.
       STORE = false; STORE_LOST = true; pushAgain = false; try{ localStorage.setItem(CK, "1"); }catch(e){}
       $("conflictBar").hidden = false;
-      storeMsg(false, "다른 창에서 작업 내용이 바뀌었습니다. 이 창의 내용은 폴더에 저장하지 않습니다. 새로 고치면 폴더의 최신 내용을 불러옵니다(이 창의 내용은 '작업/백업'에 사본으로 남깁니다)."); return;
+      storeMsg(false, CLOUD ? "다른 창이나 컴퓨터에서 작업 내용이 바뀌었습니다. 이 창의 내용은 웹사이트에 저장하지 않습니다. 새로 고치면 최신 내용을 불러옵니다." : "다른 창에서 작업 내용이 바뀌었습니다. 이 창의 내용은 폴더에 저장하지 않습니다. 새로 고치면 폴더의 최신 내용을 불러옵니다(이 창의 내용은 '작업/백업'에 사본으로 남깁니다)."); return;
     }
     if(r.ok){ BASE = upd; storeRetry = 0; storeMsg(true); }
     else r.json().then(function(j){ storeMsg(false, "'작업' 폴더에 저장하지 못했습니다. " + ((j && j.error) || ("오류 " + r.status))); }, function(){ storeMsg(false); });   // 연결은 됐지만 쓰기가 실패한 경우(디스크, 크기 초과)를 '꺼져 있음'과 구분한다
@@ -1081,16 +1101,23 @@ function offline(on){
 }
 function storeMsg(ok, msg){
   var el = $("storeState");
-  if(ok === false && !msg) offline(true); else if(ok) offline(false);
+  if(!CLOUD){ if(ok === false && !msg) offline(true); else if(ok) offline(false); }   // 웹사이트 저장은 연결 프로그램과 따로다
+  if(CLOUD){
+    el.className = "storestate" + (ok && !msg ? " on" : "");
+    el.innerHTML = esc(msg || (ok ? "작업 내용이 웹사이트에 자동으로 저장됩니다. 다른 컴퓨터에서도 같은 작업 이름을 넣으면 이어서 씁니다." : ok === false ? "웹사이트에 저장하지 못했습니다. 인터넷 연결을 확인해 주세요." : "웹사이트의 작업 내용을 불러오는 중입니다"))
+      + ' <button type="button" class="cwlink" data-cw="1">작업 이름: ' + esc(CLOUD.name) + ' · 바꾸기</button>';
+    el.querySelector("[data-cw]").onclick = cwOpen; return;
+  }
   if(msg){ el.className = "storestate"; el.textContent = msg; return; }
+  if(WEB && !STORE && ok === undefined){ el.className = "storestate"; el.innerHTML = '작업 내용이 이 브라우저에만 저장됩니다. <button type="button" class="cwlink" data-cw="1">작업 이름을 정하면 다른 컴퓨터에서도 이어서 씁니다</button>'; el.querySelector("[data-cw]").onclick = cwOpen; return; }
   if(!/^https?:$/.test(location.protocol) || !STORE && ok === undefined){ el.className = "storestate"; el.textContent = WEB ? "작업 내용이 이 브라우저에만 저장됩니다. 연결 프로그램을 켜면 이 컴퓨터의 '작업' 폴더에도 저장됩니다." : "작업 내용이 이 브라우저에만 저장됩니다. '뷰어 열기' 파일로 열면 프로젝트의 '작업' 폴더에도 저장됩니다."; return; }
   el.className = "storestate" + (ok ? " on" : ""); el.textContent = ok ? (WEB ? "작업 내용이 이 컴퓨터의 연결 프로그램 폴더 안 '작업' 폴더에 자동으로 저장됩니다." : "작업 내용이 프로젝트의 '작업' 폴더에 자동으로 저장됩니다.") : "'작업' 폴더에 저장하지 못했습니다. 연결 프로그램이 켜져 있는지 확인해 주세요.";
 }
 var STORE_READY = false;   // initStore가 한 번이라도 폴더 내용을 받아 왔는지
 function initStore(){
   // 시작할 때 '작업' 폴더의 내용과 브라우저의 내용 가운데 더 새로운 쪽을 쓴다. 브라우저가 비어 있으면 폴더의 내용을 불러온다.
-  return fetch(API + "/api/store").then(function(r){ return r.json().then(function(j){ j.httpOk = r.ok; return j; }); }).then(function(res){
-    if(!res.httpOk){ storeMsg(false, res.error || "'작업' 폴더의 파일을 열 수 없습니다. 브라우저에만 저장됩니다."); return; }
+  return fetch(storeURL()).then(function(r){ return r.json().then(function(j){ j.httpOk = r.ok; return j; }); }).then(function(res){
+    if(!res.httpOk){ storeMsg(false, res.error || (CLOUD ? "웹사이트의 작업 내용을 불러오지 못했습니다. 브라우저에만 저장됩니다." : "'작업' 폴더의 파일을 열 수 없습니다. 브라우저에만 저장됩니다.")); return; }
     STORE_READY = true;
     if(res.corrupt) setTimeout(function(){ toast("'작업/상태.json'을 읽지 못해 '작업/백업' 폴더로 옮겨 두었습니다"); }, 600);
     var d = res.data;
@@ -1111,7 +1138,7 @@ function initStore(){
       AI = sanitizeAI(d.ai); mergeCustom(); CHANGED = {};
       if(lsSet(KEY, JSON.stringify(S)) && lsSet(KEY + "-ai", JSON.stringify(AI))){ try{ localStorage.setItem(UK, d.updated || ""); localStorage.removeItem(PK); }catch(e){} }
       if(S.hist && S.hist.length){ HIST = S.hist.slice(-60); HI = HIST.length - 1; } else { HIST = [histEntry()]; HI = 0; } render();
-      if(!HAD_LOCAL || CONFLICT) toast("'작업' 폴더에 저장해 둔 내용을 불러왔습니다");
+      if(!HAD_LOCAL || CONFLICT) toast(CLOUD ? "웹사이트에 저장된 '" + CLOUD.name + "' 작업을 불러왔습니다" : "'작업' 폴더에 저장해 둔 내용을 불러왔습니다");
       STORE = true; storeMsg(true);
     } else {
       // 폴더와 브라우저의 내용이 같으면 다시 올리지 않는다. 올리면 저장 시각만 바뀌어, 먼저 열려 있던 다른 창이 '다른 창에서 바뀜'으로 잘못 멈춘다.
@@ -2772,7 +2799,8 @@ function loadUsage(){ fetch(API + "/api/usage").then(function(r){ return r.json(
 function initAI(){
   renderModels(); storeMsg();
   if(!/^https?:$/.test(location.protocol)) return;
-  fetch(API + "/api/status").then(function(r){ return r.ok ? r.json() : null; }).then(function(s){ if(!s) return; CONN = s; TOKEN = s.token || ""; if(s.ok && s.models && s.models.length){ CLAUDE_MODELS = s.models; renderModels(); loadUsage(); } return initStore(); }).catch(function(){ offline(true); storeMsg(); });   // 연결 프로그램이 꺼진 채로 열리면 바로 알린다
+  fetch(API + "/api/status").then(function(r){ return r.ok ? r.json() : null; }).then(function(s){ if(!s) return; CONN = s; TOKEN = s.token || ""; if(s.ok && s.models && s.models.length){ CLAUDE_MODELS = s.models; renderModels(); loadUsage(); } return CLOUD ? null : initStore(); }).catch(function(){ offline(true); storeMsg(); });
+  if(CLOUD) initStore(); else if(WEB && !localStorage.getItem(KEY + "-cloud-skip")) setTimeout(cwOpen, 900);   // 연결 프로그램이 꺼진 채로 열리면 바로 알린다
 }
 function refreshToken(){ return fetch(API + "/api/status").then(function(r){ return r.json(); }).then(function(s){ CONN = s; TOKEN = (s && s.token) || ""; }); }
 /* 쓰는 중인 요청을 중단한다. 연결 프로그램에는 Claude 프로세스를 끝내라고 알리고, 기다리던 요청은 끊는다. */
@@ -2907,6 +2935,26 @@ window.addEventListener("beforeunload", function(e){
   if(busy || (RD && RD.editing)){ e.preventDefault(); e.returnValue = ""; return ""; }
 });
 // 충돌 띠: 최신 내용 불러오기(이 창의 내용은 백업 사본으로 남는다) 또는 이 창의 내용으로 덮어쓰기
+// 작업 이름 창(웹 버전): 이름을 해시로 바꿔 웹사이트 저장 열쇠로 쓴다. 이름 자체는 이 브라우저에만 둔다
+function cwOpen(){ $("cwName").value = CLOUD ? CLOUD.name : ""; $("cwErr").textContent = ""; $("cw").hidden = false; $("cwScrim").hidden = false; $("cwName").focus(); }
+function cwClose(){ $("cw").hidden = true; $("cwScrim").hidden = true; }
+$("cwClose").onclick = cwClose; $("cwScrim").onclick = cwClose;
+$("cwLater").onclick = function(){ try{ localStorage.setItem(KEY + "-cloud-skip", "1"); }catch(e){} cwClose(); };
+$("cw").addEventListener("keydown", function(e){ if(e.key === "Escape"){ e.stopPropagation(); cwClose(); } });
+$("cw").onsubmit = function(e){
+  e.preventDefault();
+  var name = $("cwName").value.trim();
+  if(name.length < 6) return void ($("cwErr").textContent = "6자 이상으로 정해 주세요");
+  if(CLOUD && CLOUD.name === name) return cwClose();
+  if(busy) return void ($("cwErr").textContent = "AI가 글을 쓰는 중입니다. 끝난 뒤에 바꿔 주세요");
+  if(!(window.crypto && crypto.subtle)) return void ($("cwErr").textContent = "이 브라우저에서는 쓸 수 없습니다");
+  if(HAD_LOCAL && !confirm("'" + name + "' 작업으로 바꿉니다. 웹사이트에 이 이름의 작업이 있으면 그 내용을 불러오고, 없으면 지금 이 브라우저의 작업을 이 이름으로 저장합니다. 계속할까요?")) return;
+  crypto.subtle.digest("SHA-256", new TextEncoder().encode("bl-viewer|" + name)).then(function(buf){
+    var k = [].map.call(new Uint8Array(buf), function(b){ return ("0" + b.toString(16)).slice(-2); }).join("");
+    try{ localStorage.setItem(KEY + "-cloud", JSON.stringify({ name: name, k: k })); localStorage.removeItem(KEY + "-cloud-skip"); localStorage.setItem(CK, "1"); }catch(er){}   // CK: 다음에 열 때 웹사이트에 있는 내용을 먼저 쓴다
+    location.reload();
+  });
+};
 // 켜는 법 창(웹 버전)
 function gdOpen(){ $("gd").hidden = false; $("gdScrim").hidden = false; $("gdClose").focus(); }
 function gdClose(){ $("gd").hidden = true; $("gdScrim").hidden = true; }
@@ -2924,7 +2972,7 @@ $("offRetry").onclick = function(){
 $("cfLoad").onclick = function(){ location.reload(); };
 $("cfMine").onclick = function(){
   if(!confirm("다른 창에서 바꾼 내용 대신 이 창의 내용을 '작업' 폴더에 저장합니다. 다른 창의 내용은 '작업/백업'에 사본으로 남깁니다. 계속할까요?")) return;
-  fetch(API + "/api/store").then(function(r){ return r.json(); }).then(function(res){
+  fetch(storeURL()).then(function(r){ return r.json(); }).then(function(res){
     if(res.data) saveFile("백업", "다른 창 사본 " + fileStamp(), JSON.stringify(res.data)).catch(function(){});   // 덮어쓰기 전에 다른 창의 내용을 사본으로 남긴다
     BASE = (res.data && res.data.updated) || ""; STORE = true; STORE_LOST = false; pushing = false; try{ localStorage.removeItem(CK); }catch(e){}
     $("conflictBar").hidden = true; touch(); pushStore(); toast("이 창의 내용으로 저장했습니다");
@@ -3567,7 +3615,7 @@ $("file").onchange = function(e){
 };
 // 창(또는 서랍)이 열려 있으면 Tab 이동을 그 창 안에서만 돌린다. 겹쳐 있으면 맨 위 창을 쓴다.
 function topLayer(){
-  var open = ["rd","im","me","sv","wc","sp","cf","gd"].map(function(id){ return $(id); }).filter(function(m){ return m && !m.hidden; });
+  var open = ["rd","im","me","sv","wc","sp","cf","gd","cw"].map(function(id){ return $(id); }).filter(function(m){ return m && !m.hidden; });
   if(document.body.classList.contains("open")) open.push($("drawer"));
   if(document.body.classList.contains("dgopen")) open.push($("dg"));
   if(document.body.classList.contains("gwopen")) open.push($("gw"));

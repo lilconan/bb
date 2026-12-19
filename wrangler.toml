@@ -1,0 +1,10 @@
+# 웹 버전(Cloudflare Pages, 직접 업로드) 설정. scripts/34_build_site.py 가 만든 site/ 를 올린다.
+# DB: 사람마다 '작업 이름'별 작업 내용을 두는 D1 저장소(2026-12-20). 비밀번호는 비밀 값 SITE_PASSWORD 로 따로 둔다.
+name = "bl-story-lab"
+pages_build_output_dir = "site"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "bl-work"
+database_id = "00000000-0000-0000-0000-000000000000"
