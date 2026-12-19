@@ -143,6 +143,7 @@ def main():
     cards = {"made_by": "scripts/32_build_cards.py", "totals": dict(total), "buckets": dict(BUCKETS), "min_votes": MIN_VOTES, "options": {},
              "canon": {k: v for k, v in canon.items() if k != v}}   # 뷰어의 선택지 id → 합쳐서 센 id(진단할 때 같은 선택지로 본다)
     idx_total = sum(total[b] for b in ("jp", "jp18", "en", "en18"))
+    n_tagged = sum(1 for u in units if u["opts"]) or 1   # 33_diagnose.py 와 같은 분모(선택지가 하나라도 붙은 작품)
     for oid, inf in info.items():
         c = count.get(oid, collections.Counter())
         idx_n = sum(c[b] for b in ("jp", "jp18", "en", "en18"))
@@ -156,6 +157,7 @@ def main():
             "count": {b: c[b] for b, _ in BUCKETS if c[b]},
             "share": {b: round(c[b] * 100.0 / total[b], 2) for b, _ in BUCKETS if c[b] and total[b]},
             "idf": round(math.log((idx_total + 1.0) / (idx_n + 1.0)), 3),   # 클수록 희귀하다(작품 색인 기준)
+            "share_all": round(idx_n * 100.0 / n_tagged, 3),   # 진단의 익숙함·차별점과 같은 값(유형별 인기작이 진단과 같은 말을 하도록, 2026-12-20)
             "with": [{"id": b, "label": info[b]["label"], "slot": info[b]["slot"], "n": n, "lift": round(l, 2)}
                      for b, n, l in sorted(co.get(oid, []), key=lambda x: -x[2])[:8] if b in info],
             "top": top,

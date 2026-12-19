@@ -120,7 +120,7 @@ def resolve(names):
     return out
 
 
-def diagnose(opt_ids):
+def diagnose(opt_ids, verify=True):
     D = load()
     opt, units, inv = D["opt"], D["units"], D["inv"]
     canon = D["cards"].get("canon") or {}
@@ -174,7 +174,13 @@ def diagnose(opt_ids):
         return {"id": o, "label": v["label"], "slot": v["slot"], "share": v["share"], "idf": v["idf"], "with": v["with"][:5],
                 "in_near": have.get(o, 0), "of": len(pool)}   # 가까운 작품 몇 편이 이 선택지를 가졌는지(화면의 묶음과 설명에 쓴다)
     judge = _judge(D, mine_all, absent, near, have, len(pool))
-    sug = _suggest(D, mine_all, judge)
+    # 추천마다 바꾼 뒤의 판단을 실제로 다시 계산해, 판단이 나빠지는 추천(예: 겹침 위험이 '높음'이 됨)은 내지 않는다(2026-12-20)
+    def ok(frm, to):
+        if not verify:
+            return True
+        after = diagnose([o for o in mine_all if o != frm] + [to], verify=False)["judge"]
+        return _rank(after) >= _rank(judge)
+    sug = _suggest(D, mine_all, judge, ok=ok)
     labels = {o: {"label": opt[o]["label"], "slot": opt[o]["slot"]} for o in set(mine_all) | set(have) | {x["to"] for x in sug if x.get("to")} if o in opt}
     return {"judge": judge, "suggest": sug, "mine": [card(o) for o in mine_all], "absent": absent, "unknown": unknown_ids, "near": near,
             "distinct": distinct, "common_missing": common, "labels": labels,
@@ -242,7 +248,12 @@ def _judge(D, mine_all, absent, near, have, n_pool):
     }
 
 
-def _suggest(D, mine_all, J, limit=4):
+def _rank(J):
+    """판단의 좋고 나쁨: 적당함 2, 적당함(낯선 쪽·익숙한 쪽) 1, 너무 닮음·너무 낯섦·흔함 0."""
+    return 2 if J["verdict"] == "적당함" and not J["lean"] else 1 if J["verdict"] == "적당함" else 0
+
+
+def _suggest(D, mine_all, J, limit=4, ok=None):
     """같은 칸의 다른 설정으로 바꿨을 때 판단이 좋아지는 것을 고른다(AI 없이 계산)."""
     opt, ost, inv = D["opt"], D["ostat"], D["inv"]
     mine = set(mine_all)
@@ -285,6 +296,13 @@ def _suggest(D, mine_all, J, limit=4):
                 continue
             if want_rare and fam_c:
                 continue
+            # 반응이 좋다는 이유만으로 판단을 거꾸로 밀지 않는다(2026-12-20): 익숙한 설정을 드문 설정으로 바꿔 차별점을 늘리거나,
+            # 알맞은 수(1~2개)의 차별점을 익숙한 설정으로 바꿔 줄이지 않는다. 성격·태도는 판단에 세지 않으므로 상관없다
+            if not r["trait"] and not (want_familiar or want_rare):
+                if r["familiar"] and not fam_c:
+                    continue
+                if r["rare"] and fam_c and J["rare"]["n"] < RARE_MANY:
+                    continue
             gain = st["pop"] - base
             if gain < 8 and not (want_familiar or want_rare or want_break):
                 continue
@@ -293,15 +311,18 @@ def _suggest(D, mine_all, J, limit=4):
                 continue
             cands.append((f, gain, c))
         cands.sort(key=lambda x: -x[1])
-        for f, gain, c in cands[:1]:
+        for f, gain, c in cands[:3]:   # 앞 후보가 판단을 나쁘게 하면 다음 후보를 본다
+            if ok and not ok(o, c):
+                continue
             why = ("드문 설정이 많아 하나를 익숙한 설정으로 바꿉니다" if want_soft else "익숙한 설정을 늘립니다" if want_familiar else "차별점을 하나 만듭니다" if want_rare
                    else "가장 닮은 작품과 겹치는 설정을 바꿉니다" if want_break else "독자 반응이 더 좋은 설정입니다")
             out.append({"from": o, "to": c, "slot": slot, "pop_from": r["pop"], "pop_to": ost[c]["pop"], "fits": f, "why": why})
+            break
     # 흔한 조합이면 아직 비어 있는 칸에 인기 있는 드문 설정을 더해 보기
     if verdict == "흔함":
         extra = [(ost[c]["pop"], c) for s, lst in by_slot.items() if s not in slots_used for c in lst
                  if ost[c]["share"] < COMMON_SHARE and ost[c]["pop"] >= POP_HIGH and era_ok(c) and fit(c) >= 2]
-        for p, c in sorted(extra, reverse=True)[:2]:
+        for p, c in [x for x in sorted(extra, reverse=True)[:4] if not ok or ok(None, x[1])][:2]:
             out.append({"from": None, "to": c, "slot": opt[c]["slot"], "pop_from": None, "pop_to": p, "fits": fit(c), "why": "비어 있는 칸에 드물지만 반응이 좋은 설정을 더합니다"})
     out.sort(key=lambda x: -((x["pop_to"] or 0) - (x["pop_from"] or 50)))
     return out[:limit]
