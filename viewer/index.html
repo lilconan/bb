@@ -699,14 +699,14 @@ body.gwopen .gw{display:flex}
       <button class="tile" id="btnPreset" title="검증된 조합을 불러와 일부만 바꿉니다"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>인기작에서<br>시작하기</button>
       <button class="tile" id="btnImport2" title="써 둔 이야기를 넣으면 칸과 형식으로 정리합니다"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>내 이야기로<br>시작하기</button>
       <button class="tile wide" id="btnDiag" title="써 둔 소설을 넣으면 수집한 작품 8만여 편 가운데 어디에 가까운지 알려 줍니다"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/><path d="M8 11h6M11 8v6"/></svg>내 소설 진단하기</button>
-      <button class="tile wide" id="btnGw" title="선택지(유형)마다 수집 작품의 비율과 인기작을 한눈에 봅니다"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/></svg>유형별 인기작</button></div>
+      <button class="tile wide" id="btnGw" title="선택지 유형마다 수집한 작품의 비율과 인기작을 한눈에 봅니다"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/></svg>유형별 인기작</button></div>
     <!-- 2026-12-18 C안(한 줄 설정): 이름은 왼쪽, 버튼은 오른쪽. 설명은 ? 에 올리면 보인다(compare/left-panel.html) -->
     <div class="sec opts">
-      <div class="orow"><h4>흔치 않은 설정<button type="button" class="q" aria-label="레이싱, 타임루프처럼 흔하지 않은 설정을 조합에 넣을지 정합니다. 누르면 바로 다시 뽑습니다." data-tip="레이싱, 타임루프처럼 흔하지 않은 설정을 조합에 넣을지 정합니다. 누르면 바로 다시 뽑습니다.">?</button></h4>
+      <div class="orow"><h4>흔치 않은 설정<button type="button" class="q" aria-label="레이싱, 타임루프처럼 흔치 않은 설정을 조합에 넣을지 정합니다. 누르면 바로 다시 뽑습니다." data-tip="레이싱, 타임루프처럼 흔치 않은 설정을 조합에 넣을지 정합니다. 누르면 바로 다시 뽑습니다.">?</button></h4>
         <div class="seg" id="segWild"><button data-v="0">안 섞기</button><button data-v="1">하나만</button><button data-v="9">마음껏</button></div></div>
       <div class="orow"><h4>조합 맞추기<button type="button" class="q" aria-label="다시 뽑을 때 시대와 세계관이 맞지 않는 설정이 함께 나오지 않게 합니다. 예를 들어 사극에 재벌 회장, 다크 판타지에 스포츠 브랜드 본사 같은 조합을 막습니다. &#39;아무거나&#39;를 고르면 엉뚱한 조합도 나옵니다." data-tip="다시 뽑을 때 시대와 세계관이 맞지 않는 설정이 함께 나오지 않게 합니다. 예를 들어 사극에 재벌 회장, 다크 판타지에 스포츠 브랜드 본사 같은 조합을 막습니다. &#39;아무거나&#39;를 고르면 엉뚱한 조합도 나옵니다.">?</button></h4>
         <div class="seg" id="segStrict"><button data-v="1">시대에 맞게</button><button data-v="0">아무거나</button></div></div>
-      <div class="orow model"><h4>AI 모델<button type="button" class="q" id="modelHelp" data-tip="기획 쓰기, 인물 시트, 내 이야기 나누기에 이 모델을 씁니다. 내 소설 진단은 진단 서랍에서 따로 고릅니다(기본 Sonnet).">?</button></h4>
+      <div class="orow model"><h4>AI 모델<button type="button" class="q" id="modelHelp" data-tip="기획 쓰기, 인물 시트, 내 이야기 나누기에 이 모델을 씁니다. 내 소설 진단은 진단 서랍에서 따로 고릅니다. 기본 모델은 Sonnet입니다.">?</button></h4>
         <select class="aisel" id="aiModel" aria-label="글을 쓸 AI 모델"></select></div>
     </div>
     <div class="sec saved">
@@ -744,7 +744,7 @@ body.gwopen .gw{display:flex}
       </section>
       <main class="grid" id="grid"></main>
 
-      <p class="makewait" id="makeWait" hidden>칸을 모두 채우면 이 아래에 트레일러·단편·시리즈 구성과 인물이 나타납니다.</p>
+      <p class="makewait" id="makeWait" hidden>칸을 모두 채우면 이 아래에 트레일러, 단편, 시리즈 구성과 인물이 나타납니다.</p>
       <section class="make" id="make">
         <div class="makehead">
           <h2>이 조합으로 만들기</h2>
@@ -756,7 +756,7 @@ body.gwopen .gw{display:flex}
         <div class="airow">
           <button class="btn primary" id="btnAI">기획 쓰기</button>
           <button class="btn stop" id="btnStop" hidden>중단</button>
-          <button class="btn" id="btnPrompt"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2.5"/><path d="M5 15V7a2 2 0 0 1 2-2h8"/></svg>프롬프트 복사</button>
+          <button class="btn" id="btnPrompt"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2.5"/><path d="M5 15V7a2 2 0 0 1 2-2h8"/></svg>의뢰 글 복사</button>
           <span class="aistate" id="aiState"></span>
           <div class="spacer"></div>
           <button class="link" id="btnKey">Gemini 키 설정</button>
@@ -769,7 +769,7 @@ body.gwopen .gw{display:flex}
         <div class="rcards" id="aiOut" hidden></div>
         <div class="eps" id="eps" hidden>
           <h3>화별로 펼치기</h3>
-          <p class="h">한 화씩 쓰고 확인하면서 넘어가는 것을 권합니다. 1화를 먼저 써 보고 방향이 맞으면 나머지를 한꺼번에 써도 됩니다. 다 쓴 화는 눌러서 크게 보고 고칠 수 있습니다. 위의 시리즈 전체 구성을 바탕으로 쓰므로, 먼저 위의 '전체 구성 쓰기'로 시리즈 전체 구성을 받아 두세요.</p>
+          <p class="h">한 화씩 쓰고 확인하며 넘어가기를 권합니다. 1화를 먼저 써 보고 방향이 맞으면 나머지를 한꺼번에 써도 됩니다. 다 쓴 화는 눌러서 크게 보고 고칠 수 있습니다. 위의 시리즈 전체 구성을 따라 쓰므로, 먼저 '전체 구성 쓰기'로 받아 두세요.</p>
           <div class="castbtns" id="epBtns"></div>
           <div class="castrow"><button class="btn" id="epNext"></button><button class="btn" id="epAll"></button><button class="btn stop" id="epStop" hidden>중단</button><span class="aistate" id="epState"></span></div>
         </div>
@@ -790,8 +790,8 @@ body.gwopen .gw{display:flex}
 <div class="dock" id="dock" role="toolbar" aria-label="저장과 내보내기">
   <span class="dockhint" id="dockHint" hidden>칸을 모두 채우면 저장하고 내보낼 수 있습니다</span>
   <button class="btn" id="btnSave" title="지금 조합을 왼쪽 '저장한 조합' 목록에 넣습니다. 작업 내용은 따로 누르지 않아도 '작업' 폴더에 자동으로 저장됩니다">목록에 넣기</button>
-  <button class="btn" id="btnMD" title="지금 조합과 AI가 쓴 내용 전체를 마크다운 파일 하나로 프로젝트의 작업 폴더에 저장합니다">MD 파일로 저장</button>
-  <button class="btn round" id="btnMDdown" title="MD 파일을 내 컴퓨터의 다운로드 폴더로 내려받기" aria-label="MD 파일 내려받기"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button>
+  <button class="btn" id="btnMD" title="지금 조합과 AI가 쓴 내용 전체를 마크다운 파일 하나로 프로젝트의 '작업' 폴더에 저장합니다">MD 파일로 저장</button>
+  <button class="btn round" id="btnMDdown" title="MD 파일을 내 컴퓨터의 다운로드 폴더로 내려받습니다" aria-label="MD 파일 내려받기"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button>
   <div class="hand" id="hand">
   <button class="btn" id="btnHandoff" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2.5"/><path d="M5 15V7a2 2 0 0 1 2-2h8"/></svg>다른 AI에게 넘기기</button>
   <div class="handmenu" id="handMenu" role="menu">
@@ -831,18 +831,18 @@ body.gwopen .gw{display:flex}
   <div class="gdbody">
   <p>AI 기능은 <b>이 컴퓨터의 Claude Code</b>로 동작합니다. 사용량은 이 컴퓨터에서 로그인한 Claude 계정의 구독에서 쓰입니다. 처음 한 번만 준비하면 됩니다.</p>
   <ol>
-    <li><b>Claude Code 설치</b><br>맥은 '터미널' 앱(Spotlight에서 '터미널' 검색)을 열고 아래 줄을 붙여 넣은 뒤 Enter를 누릅니다.<code>curl -fsSL https://claude.ai/install.sh | bash</code>윈도우는 'PowerShell'에서 아래 줄을 실행합니다.<code>irm https://claude.ai/install.ps1 | iex</code>Claude Code는 <b>Pro 또는 Max 구독</b>에 들어 있습니다. 무료 계정으로는 쓸 수 없습니다.</li>
+    <li><b>Claude Code 설치</b><br>맥은 Spotlight에서 '터미널' 앱을 찾아 열고, 아래 줄을 붙여 넣은 뒤 Enter를 누릅니다.<code>curl -fsSL https://claude.ai/install.sh | bash</code>윈도우는 'PowerShell'에서 아래 줄을 실행합니다.<code>irm https://claude.ai/install.ps1 | iex</code>Claude Code는 <b>Pro 또는 Max 구독</b>에 들어 있습니다. 무료 계정으로는 쓸 수 없습니다.</li>
     <li><b>로그인</b><br>설치가 끝나면 <b>터미널 창을 완전히 닫았다가(⌘Q) 다시 열고</b> 아래를 실행합니다.<code>claude</code>
-      ① 처음에는 로그인보다 먼저 <b>화면 스타일(테마)을 고르는 화면</b>이 나옵니다. 아무거나 고르고 Enter를 누릅니다.<br>
+      ① 처음에는 로그인보다 먼저 <b>테마를 고르는 화면</b>이 나옵니다. 아무거나 고르고 Enter를 누릅니다.<br>
       ② 로그인 방법을 고르는 화면에서 <b>Claude account with subscription</b>(구독 계정)을 고릅니다.<br>
       ③ 브라우저가 열리면 claude.ai 계정으로 로그인하고 허용을 누릅니다. 브라우저가 안 열리면 터미널에 나온 긴 주소를 복사해 브라우저에 붙여 넣고, 브라우저에 나온 코드를 터미널에 붙여 넣습니다.<br>
       ④ 로그인이 끝나고 <code class="in">&gt;</code> 입력 칸이 보이면 <code class="in">/exit</code>를 쳐서 나옵니다. 한 번만 하면 됩니다.
       <div class="gdfix"><b>로그인이 안 될 때</b>
         <span><b>command not found: claude</b>가 뜨면: 터미널을 완전히 닫았다가 다시 엽니다. 그래도 같으면 아래 줄을 실행한 뒤 <code class="in">claude</code>를 다시 칩니다.<code>echo 'export PATH="$HOME/.local/bin:$PATH"' &gt;&gt; ~/.zshrc &amp;&amp; source ~/.zshrc</code></span>
         <span>바로 <b>&gt; 입력 칸</b>이 나오고 로그인 화면이 없으면: 그 칸에 <code class="in">/login</code>을 치고 Enter를 누릅니다.</span>
-        <span>로그인 뒤 <b>구독 관련 오류</b>가 뜨면: 그 계정이 Pro·Max 구독인지 확인합니다.</span>
+        <span>로그인 뒤 <b>구독 오류</b>가 뜨면: 그 계정이 Pro나 Max 구독인지 확인합니다.</span>
       </div></li>
-    <li><b>연결 프로그램 받기</b><br><a id="gdZip" href="download/BL-connector.zip" download>BL 연결 프로그램 받기(zip)</a> · 받은 파일의 압축을 풉니다.</li>
+    <li><b>연결 프로그램 받기</b><br><a id="gdZip" href="download/BL-connector.zip" download>BL 연결 프로그램 받기(zip)</a> 먼저 받은 파일의 압축을 풉니다.</li>
     <li><b>켜기</b><br>맥: '연결 프로그램 켜기.command'를 더블 클릭합니다. 처음에 '확인되지 않은 개발자' 경고가 뜨면, 파일을 오른쪽 클릭 → 열기를 누릅니다.<br>윈도우: '연결 프로그램 켜기.bat'을 더블 클릭합니다(파이썬이 필요합니다).<br>검은 창이 뜨면 <b>켜 둔 채로</b> 이 페이지로 돌아옵니다.</li>
     <li><b>다시 확인</b><br>위쪽 띠의 '다시 확인'을 누릅니다. 브라우저가 '로컬 네트워크의 기기에 접근'을 허용할지 물으면 <b>허용</b>을 누릅니다.</li>
   </ol>
@@ -875,19 +875,19 @@ body.gwopen .gw{display:flex}
       <div class="imnow"><span class="rdk">지금 화면에 하던 작업</span><p id="imNow"></p></div>
       <p class="imq">새 이야기로 시작하기 전에, 지금 작업을 어떻게 할까요?</p>
       <div class="imopts">
-        <button class="imopt rec" data-im0="save"><b>저장하고 새로 시작</b><span>지금 작업을 왼쪽 '저장한 조합'에 넣어 두고, 빈 상태에서 시작합니다. 나중에 목록에서 누르면 그대로 이어서 할 수 있습니다.</span><em>추천</em></button>
+        <button class="imopt rec" data-im0="save"><b>저장하고 새로 시작</b><span>지금 작업을 왼쪽 '저장한 조합'에 넣어 두고, 빈 상태에서 시작합니다. 나중에 목록에서 누르면 그 상태로 이어서 작업할 수 있습니다.</span><em>추천</em></button>
         <button class="imopt" data-im0="drop"><b>저장하지 않고 새로 시작</b><span>지금 화면의 조합과 잠금을 지우고 빈 상태에서 시작합니다. 이미 '저장한 조합'에 있는 것은 그대로 남습니다.</span></button>
         <button class="imopt" data-im0="cancel"><b>취소</b><span>아무것도 바꾸지 않고 창을 닫습니다.</span></button>
       </div>
     </div>
     <div id="imS1">
-      <label class="imdrop" id="imDrop"><textarea id="imText" spellcheck="false" placeholder="이야기를 붙여 넣으세요. 메모처럼 짧아도 되고, 긴 줄거리여도 됩니다.&#10;&#10;예) 강력계 형사 도현은 잠입 수사 중에 10년 전 사라진 첫사랑 서윤을 조직의 회계사로 다시 만난다…"></textarea>
-        <span class="imfile">.md · .txt 파일을 여기에 끌어다 놓거나 <u>파일 고르기</u><input type="file" id="imFile" accept=".md,.txt,.json,text/plain,text/markdown"> <b id="imFileName"></b></span></label>
+      <label class="imdrop" id="imDrop"><textarea id="imText" spellcheck="false" placeholder="이야기를 붙여 넣으세요. 메모처럼 짧아도 되고, 긴 줄거리여도 됩니다.&#10;&#10;예: 강력계 형사 도현은 잠입 수사 중에 10년 전 사라진 첫사랑 서윤을 조직의 회계사로 다시 만난다…"></textarea>
+        <span class="imfile">.md, .txt 파일을 여기에 끌어다 놓거나 <u>파일 고르기</u><input type="file" id="imFile" accept=".md,.txt,.json,text/plain,text/markdown"> <b id="imFileName"></b></span></label>
       <div class="imscope"><b>무엇까지 만들까요?</b>
         <label><input type="checkbox" checked disabled> 설정 칸 채우기</label>
-        <label><input type="checkbox" id="imCast" checked> 인물 시트(공·수)</label>
+        <label><input type="checkbox" id="imCast" checked> 인물 시트(공과 수)</label>
         <span class="imf" id="imFormats">기획: <label><input type="checkbox" value="trailer"> 트레일러</label><label><input type="checkbox" value="single"> 단편</label><label><input type="checkbox" value="series5"> 시리즈 5화(1화까지)</label><label><input type="checkbox" value="series10"> 시리즈 10화(1화까지)</label></span>
-        <small>형식은 다듬을 것 하나만 고르는 것을 권합니다. 나머지는 나중에 '이 조합으로 만들기'에서 쓸 수 있습니다.</small>
+        <small>형식은 하나만 골라 다듬기를 권합니다. 나머지는 나중에 '이 조합으로 만들기'에서 쓸 수 있습니다.</small>
         <small class="immodel" id="imModel"></small></div>
     </div>
     <div id="imS2" hidden></div>
@@ -898,13 +898,13 @@ body.gwopen .gw{display:flex}
 <div class="modal" id="me" role="dialog" aria-modal="true" aria-labelledby="meTitle" hidden>
   <h3 id="meTitle">메모</h3>
   <p class="mdesc" id="meSub"></p>
-  <label class="mefield" id="meNameRow"><span>작품 이름</span><input id="meName" maxlength="60" placeholder="예: 다크 판타지 · 기사단장과 마법사"></label>
+  <label class="mefield" id="meNameRow"><span>작품 이름</span><input id="meName" maxlength="60" placeholder="예: 다크 판타지, 기사단장과 마법사"></label>
   <label class="mefield"><span>메모</span><textarea id="meText" maxlength="500" rows="4" placeholder="왜 저장했는지, 다음에 할 일 등을 적어 두세요. 예: 트레일러용으로 좋음, 수의 말투를 더 다듬기"></textarea></label>
   <div class="cfbtns"><div class="spacer"></div><button class="btn" id="meCancel">취소</button><button class="btn primary" id="meSave">저장</button></div>
 </div>
 <div class="mscrim" id="svScrim" hidden></div>
 <div class="modal" id="sv" role="dialog" aria-modal="true" aria-labelledby="svTitle" hidden>
-  <h3 id="svTitle">지금 작업이 저장되어 있지 않습니다</h3>
+  <h3 id="svTitle">지금 작업이 저장되지 않았습니다</h3>
   <p class="mdesc">계속하면 지금 화면의 조합이 바뀝니다.</p>
   <div class="imnow"><span class="rdk">지금 화면</span><p id="svNow"></p></div>
   <div class="imnow" style="margin-top:8px;background:#fff;box-shadow:inset 0 0 0 1px var(--line-2)"><span class="rdk" id="svNextK">열려는 조합</span><p id="svNext"></p></div>
@@ -921,7 +921,7 @@ body.gwopen .gw{display:flex}
 <div class="mscrim top" id="spScrim" hidden></div>
 <div class="modal top" id="sp" role="dialog" aria-modal="true" aria-labelledby="spTitle" hidden>
   <h3 id="spTitle">설정 칸도 바꿀까요?</h3>
-  <p class="mdesc">요청에 설정을 바꾸는 내용이 있어서, AI가 글과 함께 아래 칸을 바꾸자고 제안했습니다. 설정 칸까지 바꾸면 이 설정을 기준으로 쓴 다른 글(인물 시트, 다른 화 등)에 '기준이 바뀜'이 표시됩니다.</p>
+  <p class="mdesc">요청에 설정을 바꾸는 내용이 있어, AI가 글과 함께 아래 칸을 바꾸자고 제안했습니다. 설정 칸까지 바꾸면 이 설정을 기준으로 쓴 다른 글(인물 시트, 다른 화 등)에 '기준이 바뀜'이 표시됩니다.</p>
   <div class="cflist" id="spList"></div>
   <div class="cfbtns"><div class="spacer"></div><button class="btn" id="spSkip">글만 고치기</button><button class="btn primary" id="spApply">설정 칸도 바꾸기</button></div>
 </div>
@@ -953,7 +953,7 @@ body.gwopen .gw{display:flex}
 (function(){
 "use strict";
 var D = window.DATA;
-if(!D){ document.body.innerHTML = '<p style="padding:40px">data.js 를 불러오지 못했습니다. index.html 과 같은 폴더에 data.js 가 있는지 확인해 주세요.</p>'; return; }
+if(!D){ document.body.innerHTML = '<p style="padding:40px">data.js를 불러오지 못했습니다. index.html과 같은 폴더에 data.js가 있는지 확인해 주세요.</p>'; return; }
 var SLOT = {}; D.slots.forEach(function(s){ SLOT[s.id] = s; s.byId = {}; s.options.forEach(function(o){ s.byId[o.id] = o; }); });
 // 수집 자료에서 뽑은 선택지(options.js)를 더한다. 이름이 같은 선택지에는 근거만 붙인다.
 (function(){
@@ -989,7 +989,7 @@ var KEY = "bl-viewer-state-v1";
    연결 프로그램이 직접 띄운 화면(127.0.0.1:8791)이면 지금처럼 같은 주소로 보낸다. ?web=1 은 이 컴퓨터에서 웹 버전을 시험할 때 쓴다(?api=포트 로 연결 프로그램 포트를 바꾼다). */
 var WEB = /^https?:$/.test(location.protocol) && (!/^(127\.0\.0\.1|localhost)$/.test(location.hostname) || /[?&]web=1\b/.test(location.search));
 var API = WEB ? "http://127.0.0.1:" + ((location.search.match(/[?&]api=(\d{4,5})\b/) || [])[1] || "8791") : "";
-var RUNHINT = WEB ? "이 컴퓨터의 연결 프로그램을 켠 뒤 위쪽 띠의 '다시 확인'을 눌러 주세요(켜는 법은 띠의 '켜는 법')" : "'뷰어 열기' 파일을 다시 실행해 주세요";
+var RUNHINT = WEB ? "이 컴퓨터의 연결 프로그램을 켠 뒤 위쪽 띠의 '다시 확인'을 눌러 주세요. 켜는 법은 띠의 '켜는 법'을 누르면 나옵니다." : "'뷰어 열기' 파일을 다시 실행해 주세요";
 // 웹사이트 저장: 웹 버전에서 '작업 이름'을 정하면 작업 내용을 웹사이트(Cloudflare D1)에 저장해, 다른 컴퓨터에서도 같은 이름으로 이어서 쓴다
 var CLOUD = null; try{ CLOUD = WEB ? JSON.parse(localStorage.getItem(KEY + "-cloud") || "null") : null; }catch(e){}
 if(!(CLOUD && /^[0-9a-f]{64}$/.test(CLOUD.k || ""))) CLOUD = null;
@@ -1093,7 +1093,7 @@ function pushStore(){
       // 다른 창이 먼저 저장했다. 이 창은 폴더에 쓰지 않고, 다음에 열 때 폴더의 내용을 불러오도록 표시해 둔다.
       STORE = false; STORE_LOST = true; pushAgain = false; try{ localStorage.setItem(CK, "1"); }catch(e){}
       $("conflictBar").hidden = false;
-      storeMsg(false, CLOUD ? "다른 창이나 컴퓨터에서 작업 내용이 바뀌었습니다. 이 창의 내용은 웹사이트에 저장하지 않습니다. 새로 고치면 최신 내용을 불러옵니다." : "다른 창에서 작업 내용이 바뀌었습니다. 이 창의 내용은 폴더에 저장하지 않습니다. 새로 고치면 폴더의 최신 내용을 불러옵니다(이 창의 내용은 '작업/백업'에 사본으로 남깁니다)."); return;
+      storeMsg(false, CLOUD ? "다른 창이나 컴퓨터에서 작업 내용이 바뀌었습니다. 이 창의 내용은 웹사이트에 저장하지 않습니다. 새로 고치면 최신 내용을 불러옵니다." : "다른 창에서 작업 내용이 바뀌었습니다. 이 창의 내용은 폴더에 저장하지 않습니다. 새로 고침하면 폴더의 최신 내용을 불러옵니다(이 창의 내용은 '작업/백업'에 사본으로 남깁니다)."); return;
     }
     if(r.ok){ BASE = upd; storeRetry = 0; storeMsg(true); }
     else r.json().then(function(j){ storeMsg(false, "'작업' 폴더에 저장하지 못했습니다. " + ((j && j.error) || ("오류 " + r.status))); }, function(){ storeMsg(false); });   // 연결은 됐지만 쓰기가 실패한 경우(디스크, 크기 초과)를 '꺼져 있음'과 구분한다
@@ -1178,7 +1178,7 @@ function eraBase(id){
 function eraTag(slotId, eraId){ var e = eraId && eraBase(eraId); return ["top_role", "bot_role", "stage", "special", "adhesion"].indexOf(slotId) >= 0 && e ? [e] : null; }
 function reason(slot, opt, pick){
   var era = eraBase(pick.era);
-  if(slot.id !== "era" && opt.era && era && opt.era.indexOf(era) < 0) return "지금의 시대·장르 틀과 맞지 않음";
+  if(slot.id !== "era" && opt.era && era && opt.era.indexOf(era) < 0) return "지금의 시대와 장르에 맞지 않음";
   if(opt.needs){ for(var k in opt.needs){ if(pick[k] && opt.needs[k].indexOf(pick[k]) < 0) return "지금의 " + SLOT[k].name + "와(과) 맞지 않음"; } }
   var me = slot.id+":"+opt.id, ts = tokens(pick, slot.id);
   for(var i=0;i<ts.length;i++){ if(FORBID[pairKey(me, ts[i])]) return "함께 쓰지 않기로 한 조합"; }
@@ -1289,7 +1289,7 @@ function logline(pick, plain){
     + X(j(L("start",pick),"인","인"))+" 두 사람이 "+E(ro(L("adhesion",pick)))+" 묶이지만, "
     + E(j(L("obstacle",pick),"이","가"))+" 둘을 가로막는다.";
 }
-function subline(pick){ pick = pick || S.pick; return "공의 태도: "+L("top_attitude",pick)+"  ·  수의 태도: "+L("bot_attitude",pick)+"  ·  분위기: "+L("tone",pick); }
+function subline(pick){ pick = pick || S.pick; return "공의 태도: "+L("top_attitude",pick)+"  / 수의 태도: "+L("bot_attitude",pick)+"  / 분위기: "+L("tone",pick); }
 function fullText(pick){
   pick = pick || S.pick; var out = [logline(pick,true), subline(pick), ""];
   D.groups.forEach(function(g){
@@ -1324,7 +1324,7 @@ function render(){
   tagPendingCustom();
   var any = anyPick(), full = filled();
   $("logline").innerHTML = any ? logline() : '<span class="blank">아직 아무것도 고르지 않았습니다.</span>';
-  $("sub2").textContent = any ? subline() : "아래의 칸을 눌러 하나씩 고르거나, '다시 뽑기'로 한꺼번에 채울 수 있습니다.";
+  $("sub2").textContent = any ? subline() : "아래 칸을 눌러 하나씩 고르거나, '다시 뽑기'로 한꺼번에 채울 수 있습니다.";
   // 칸이 다 차기 전에는 구성과 내보내기를 쓰지 않는다.
   $("make").hidden = !full; $("castSec").hidden = !full; $("makeWait").hidden = full; $("btnGoMake").hidden = !full;
   ["btnSave","btnMD","btnMDdown","btnHandoff"].forEach(function(id){ $(id).disabled = !full; });
@@ -1333,7 +1333,7 @@ function render(){
   D.slots.forEach(function(s){ if(!active(s)) return; var o = s.byId[S.pick[s.id]]; if(!o) return; if(o.rare) rares.push(s.name); if(reason(s,o,S.pick)) clashes.push(s.name); });
   var pr = (D.presets || []).filter(function(p){ return p.id === S.origin; })[0];
   $("origin").innerHTML = (S.work ? '<span class="origin work" title="AI로 쓴 글이 이 작품에 묶여 있습니다. 설정 칸을 바꾸면 어떻게 할지 묻습니다. 이름은 왼쪽 목록에서 바꿀 수 있습니다">작품' + (S.work.title ? " · " + esc(S.work.title) : "") + '</span> ' : "") + (pr ? '<span class="origin">출발점: ' + esc(pr.title) + '</span>' : "");
-  $("flags").innerHTML = (rares.length ? '<span class="flag rare">뻔하지 않은 설정: '+esc(rares.join(", "))+'</span> ' : "") + (clashes.length ? '<span class="flag clash">안 어울림: '+esc(clashes.join(", "))+'</span>' : "");
+  $("flags").innerHTML = (rares.length ? '<span class="flag rare">흔치 않은 설정: '+esc(rares.join(", "))+'</span> ' : "") + (clashes.length ? '<span class="flag clash">안 어울림: '+esc(clashes.join(", "))+'</span>' : "");
   $("grid").innerHTML = D.groups.map(function(g){
     var rows = D.slots.filter(function(s){ return s.group === g.id; }).map(function(s){
       var o = s.byId[S.pick[s.id]] || {label:"—"}, on = active(s), lk = !!S.lock[s.id];
@@ -1431,16 +1431,16 @@ function skeleton(){
   var world = short(L("era")) + "의 " + L("stage") + (sp && sp.id !== "none" ? ", " + (sp.short || short(sp.label)) : "");
   var adh = L("adhesion"), obs = L("obstacle"), rows = [], head, note;
   if(f.id === "trailer"){
-    head = ["시간", "컷", "내용"]; note = "목적은 본편을 당장 보고 싶게 만드는 것 하나입니다. 가장 센 장면부터 던지고, 컷은 1~3초로 빠르게 넘기며, 가장 궁금한 질문의 답은 끝까지 숨깁니다.";
+    head = ["시간", "컷", "내용"]; note = "목적은 본편을 당장 보고 싶게 만드는 것입니다. 가장 센 장면부터 던지고, 컷은 1~3초로 빠르게 넘기며, 가장 궁금한 질문의 답은 끝까지 숨깁니다.";
     rows = [
-      ["0–3초", "훅", "이야기에서 가장 센 한 컷을 맨 앞에. " + j(w.top,"과","와") + " " + w.bot + "의 거리가 가장 가까운 순간, 또는 가장 위험한 한마디"],
-      ["3–10초", "세계관", world + ". 이 세계에서 금지된 것 한 문장: " + obs],
-      ["10–20초", "감정이 쌓임", j(L("start"),"인","인") + " 두 사람이 " + ro(adh) + " 묶인다. 가까운 거리, 시선, 손이 닿는 컷 3~4개. 공은 " + L("top_attitude") + ", 수는 " + L("bot_attitude")],
-      ["20–27초", "반전의 질문", tw ? eul(tw.label) + " 암시한다. 답은 보여 주지 않는다" : j(obs,"이","가") + " 둘 앞에 나타난다. 결과는 보여 주지 않는다"],
-      ["27–30초", "제목", "작품 제목과 공개일"]
+      ["0~3초", "훅", "이야기에서 가장 센 한 컷을 맨 앞에. " + j(w.top,"과","와") + " " + w.bot + "의 거리가 가장 가까운 순간, 또는 가장 위험한 한마디"],
+      ["3~10초", "세계관", world + ". 이 세계에서 금지된 것 한 문장: " + obs],
+      ["10~20초", "감정이 쌓임", j(L("start"),"인","인") + " 두 사람이 " + ro(adh) + " 묶인다. 가까운 거리, 시선, 손이 닿는 컷 3~4개. 공은 " + L("top_attitude") + ", 수는 " + L("bot_attitude")],
+      ["20~27초", "반전의 질문", tw ? eul(tw.label) + " 암시한다. 답은 보여 주지 않는다" : j(obs,"이","가") + " 둘 앞에 나타난다. 결과는 보여 주지 않는다"],
+      ["27~30초", "제목", "작품 제목과 공개일"]
     ];
   } else if(f.id === "single"){
-    head = ["시간", "장면", "내용"]; note = "한 편 안에서 관계가 한 단계만 움직입니다. 반전은 한 번, 전체의 60~85% 지점에 둡니다.";
+    head = ["시간", "장면", "내용"]; note = "한 편에서는 관계가 한 단계만 움직입니다. 반전은 한 번, 전체의 60~85% 지점에 둡니다.";
     rows = [
       ["0:00–0:15", "첫 3초 훅", (p[0] || "두 사람이 마주치는 가장 긴장된 순간") + ". 설명 없이 장면부터 보여 준다"],
       ["0:15–1:00", "상황", world + ". " + w.top + ", 그리고 " + w.bot + ". 둘은 " + L("start")],
@@ -1832,13 +1832,13 @@ function openImport(){
   // 하던 작업이 있으면 먼저 어떻게 할지 묻는다(섞이지 않게 빈 상태에서 시작한다).
   if(anyPick() || S.work){
     var n = aiCount();
-    $("imNow").textContent = (anyPick() ? logline(S.pick, true) : "(빈 칸이 있는 조합)") + (S.work ? " · 작품" : "") + (n ? " · AI가 쓴 글 " + n + "개" : "") + (S.origin ? " · 인기작에서 시작함" : "");
+    $("imNow").textContent = (anyPick() ? logline(S.pick, true) : "(빈 칸이 있는 조합)") + (S.work ? " / 작품" : "") + (n ? " / AI가 쓴 글 " + n + "개" : "") + (S.origin ? " / 인기작에서 시작함" : "");
     imStep(0);
   } else imStep(1);
   $("im").hidden = false; $("imScrim").hidden = false; lockScroll(true); closeDrawer(); $("imText").focus();
 }
 function closeImport(force){
-  if(busy && IM && IM.running && !force){ toast("이야기를 나누는 중입니다. 아래의 '중단'을 누른 뒤에 닫아 주세요"); return; }
+  if(busy && IM && IM.running && !force){ toast("이야기를 나누는 중입니다. 아래 '중단'을 누른 뒤에 닫아 주세요"); return; }
   if(!force && IM && IM.step === 2 && !confirm("확인 중인 내용을 버리고 닫을까요?")) return;
   $("im").hidden = true; $("imScrim").hidden = true; lockScroll(false); IM = null;
 }
@@ -1881,7 +1881,7 @@ function analyze(){
   if(text.length < 20) return imErr("이야기를 조금 더 적어 주세요(20자 이상)");
   if(busy) return imErr((BUSY_LABEL ? BUSY_LABEL.replace(/ 중입니다$/, " 중") : "AI가 다른 글을 쓰는 중") + "입니다. 끝난 뒤에 다시 눌러 주세요");
   if(!isClaude() && !getKey()) return imErr(CLAUDE_MODELS.length
-    ? "Gemini는 키가 있어야 쓸 수 있습니다. 왼쪽 바의 'AI 모델'에서 Claude를 골라 주세요."
+    ? "Gemini는 키가 있어야 쓸 수 있습니다. 왼쪽 'AI 모델'에서 Claude를 골라 주세요."
     : "Claude 연결 프로그램이 꺼져 있어 나눌 수 없습니다. " + RUNHINT + ". 적은 이야기는 남아 있습니다.");
   busy = true; IM.running = true; $("imGo").disabled = true;
   var pg = startProg($("imState"), "analyze", "이야기를 칸으로 나누는 중입니다");
@@ -1916,7 +1916,7 @@ function renderReview(){
   setTimeout(refreshClash, 0);
   var n = { src: 0, guess: 0 }; [].forEach.call($("imS2").querySelectorAll(".imrow"), function(r){ if(r.classList.contains("src")) n.src++; if(r.classList.contains("guess")) n.guess++; });
   var ne = IM.edits ? Object.keys(IM.edits).length : 0;
-  $("imSum").textContent = "원문에 있음 " + n.src + "칸 · AI가 추측함 " + n.guess + "칸" + (ne ? " · 직접 고친 " + ne + "칸은 그대로 둠" : "") + ". 값을 고치거나 비울 수 있습니다. 주황색 칸은 원문에 없던 내용입니다.";
+  $("imSum").textContent = "원문에 있음 " + n.src + "칸 / AI가 추측함 " + n.guess + "칸" + (ne ? " / 직접 고친 " + ne + "칸은 그대로 둠" : "") + ". 값을 고치거나 비울 수 있습니다. 주황색 칸은 원문에 없던 내용입니다.";
 }
 /* 확인 화면: 칸마다 ▾ 버튼을 누르면 그 칸의 기존 항목을 검색하며 고를 수 있다. */
 function closeImPick(){ var p = $("imPop"); if(p){ p.remove(); } }
@@ -1971,7 +1971,7 @@ function refreshClash(){
 function updateImSum(){
   var n = { src: 0, guess: 0 }; [].forEach.call($("imS2").querySelectorAll(".imrow"), function(r){ if(r.classList.contains("src")) n.src++; if(r.classList.contains("guess")) n.guess++; });
   var ne = IM.edits ? Object.keys(IM.edits).length : 0;
-  $("imSum").textContent = "원문에 있음 " + n.src + "칸 · AI가 추측함 " + n.guess + "칸" + (ne ? " · 직접 고친 " + ne + "칸은 다시 나눠도 그대로 둠" : "") + ". 값을 고치거나 비울 수 있습니다. 주황색 칸은 원문에 없던 내용입니다.";
+  $("imSum").textContent = "원문에 있음 " + n.src + "칸 / AI가 추측함 " + n.guess + "칸" + (ne ? " / 직접 고친 " + ne + "칸은 다시 나눠도 그대로 둠" : "") + ". 값을 고치거나 비울 수 있습니다. 주황색 칸은 원문에 없던 내용입니다.";
 }
 $("imS2").addEventListener("click", function(e){
   var b = e.target.closest("[data-reset]"); if(!b) return;
@@ -2016,7 +2016,7 @@ function applyImport(){
     (function next(){
       if(!steps.length){ toast("고른 범위를 모두 썼습니다"); return; }
       if(CHAIN_STOP || !S.work || S.work.id !== wid) return;
-      steps.shift()().then(function(ok){ if(ok){ done++; next(); } else toast("이어서 쓰기가 멈췄습니다 · " + total + "단계 가운데 " + done + "단계를 마쳤습니다. 남은 것은 각 영역의 버튼으로 이어서 쓸 수 있습니다"); });
+      steps.shift()().then(function(ok){ if(ok){ done++; next(); } else toast("이어서 쓰기가 멈췄습니다 · " + total + "단계 가운데 " + done + "단계를 마쳤습니다. 나머지는 각 영역의 버튼으로 이어서 쓸 수 있습니다"); });
     })(); }
 }
 $("btnImport2").onclick = openImport;
@@ -2057,7 +2057,7 @@ function dgModel(){
   if(ok("sonnet")) return "sonnet";
   return aiModel();
 }
-var DG_SRC = [["jp18", "일본 소설(성인)"], ["jp", "일본 소설"], ["en18", "AniList·MangaDex(성인)"], ["en", "AniList·MangaDex"]];
+var DG_SRC = [["jp18", "일본 소설(성인)"], ["jp", "일본 소설"], ["en18", "AniList, MangaDex(성인)"], ["en", "AniList·MangaDex"]];
 var DG_EYE = '<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 // 칸만 다르고 이름이 같은 선택지(공의 '집착한다'와 수의 '집착한다')는 구역 이름을 붙여 구별한다
 function dgLabeler(r){
@@ -2352,7 +2352,7 @@ function dgAskAI(text){
   if(!text) return;
   if(DG.running || busy) return dgErr((BUSY_LABEL ? BUSY_LABEL.replace(/ 중입니다$/, " 중") : "AI가 다른 글을 쓰는 중") + "입니다. 끝난 뒤에 다시 보내 주세요");
   var dm = dgModel();
-  if(dm === "gemini" && !getKey()) return dgErr("Gemini는 키가 있어야 쓸 수 있습니다. '다시 진단'에서 진단에 쓸 모델을 Claude로 골라 주세요");
+  if(dm === "gemini" && !getKey()) return dgErr("Gemini는 키가 있어야 쓸 수 있습니다. 위의 '진단에 쓸 모델'에서 Claude를 골라 주세요.");
   $("dgAsk").value = ""; dgPush({ ai: false, text: text });
   busy = true; DG.running = true; $("dgSend").disabled = true;
   var pg = startProg(dgS(), "diagChat", "Claude가 답하는 중입니다", dm), valid = dgIds();
@@ -2366,7 +2366,7 @@ function dgAskAI(text){
     var rm = q(c.remove), add = q(c.add);
     var next = DG.opts.filter(function(o){ return rm.indexOf(o) < 0; }); add.forEach(function(o){ if(next.indexOf(o) < 0) next.push(o); });
     var same = next.length === DG.opts.length && next.every(function(o){ return DG.opts.indexOf(o) >= 0; });
-    if(same || next.length < 2){ dgPush({ ai: true, html: dgMd(say) + (next.length < 2 && !same ? '<div class="ex">설정이 두 개보다 적어지면 비교할 수 없어서 바꾸지 않았습니다.</div>' : '') }); return; }
+    if(same || next.length < 2){ dgPush({ ai: true, html: dgMd(say) + (next.length < 2 && !same ? '<div class="ex">설정이 두 개보다 적으면 비교할 수 없어 바꾸지 않았습니다.</div>' : '') }); return; }
     dgChange(next, say);
   }).catch(function(err){ if(pg) pg.done(false); end(); dgErr(err && err.stopped ? "중단했습니다" : String((err && err.message) || err)); });
 }
@@ -2387,9 +2387,9 @@ function dgPlag(){
   .then(function(q){ return q.json().then(function(j){ if(!q.ok){ var er = new Error(j.error || "줄거리를 읽지 못했습니다"); er.code = j.code; throw er; } return j.synopsis || {}; }); }, function(){ throw new Error("연결 프로그램이 꺼져 있습니다"); })
   .then(function(syn){
     var got = pick.filter(function(x){ return (syn[x.w.id] || "").length >= 40; }).slice(0, 4);
-    if(!got.length) throw new Error("가까운 작품들의 원자료에 줄거리가 없어 비교하지 못했습니다");
+    if(!got.length) throw new Error("가까운 작품의 원자료에 줄거리가 없어 비교하지 못했습니다");
     var nm = "ABCD", src = text.length > 14000 ? text.slice(0, 10000) + "\n\n…(중간 생략)…\n\n" + text.slice(-4000) : text;
-    DG.plagMap = got.map(function(x, i){ return "작품 " + nm[i] + " = " + x.name + (x.w.year ? " · " + x.w.year : "") + " · 설정 " + x.w.shared.length + "개 겹침"; });
+    DG.plagMap = got.map(function(x, i){ return "작품 " + nm[i] + " = " + x.name + (x.w.year ? " · " + x.w.year : "") + " / 설정 " + x.w.shared.length + "개 겹침"; });
     var prompt = ["아래는 사용자가 쓴 BL 소설과, 설정이 많이 겹치는 수집 작품들의 공개 줄거리다. 사용자는 자기 소설이 기존 작품을 베낀 것처럼 보이지 않는지 점검하고 싶어 한다.", "",
       "[사용자의 소설]", src, "",
       got.map(function(x, i){ return "[작품 " + nm[i] + "] 겹친 설정: " + x.w.shared.map(lab).join(", ") + "\n" + syn[x.w.id]; }).join("\n\n"), "",
@@ -2403,10 +2403,10 @@ function dgPlag(){
     return callAI(prompt, dm);
   }).then(function(v){
     if(pg){ pg.done(true); pg = null; } end(); dgSDone();
-    dgPush({ ai: true, html: '<div class="mh">줄거리 비교 · 설정이 가장 많이 겹치는 작품 ' + DG.plagMap.length + '편</div><div style="font-size:12.5px;color:var(--text-3);margin-bottom:6px">' + esc(DG.plagMap.join(" / ")) + '</div>' + dgMd(String(v.text || "").trim()) });
+    dgPush({ ai: true, html: '<div class="mh">줄거리 비교: 설정이 가장 많이 겹치는 작품 ' + DG.plagMap.length + '편</div><div style="font-size:12.5px;color:var(--text-3);margin-bottom:6px">' + esc(DG.plagMap.join(" / ")) + '</div>' + dgMd(String(v.text || "").trim()) });
   }).catch(function(err){
     if(pg) pg.done(false); end();
-    if(err && err.code === "nodata"){ dgSDone(); dgPush({ ai: true, html: '<div class="mh">원자료 폴더가 필요합니다</div>줄거리 비교는 수집한 원자료(data 폴더)에서 작품 소개글을 꺼내 씁니다. 받아 둔 원자료 폴더를 한 번 연결해 주세요. <button type="button" class="lnk" data-pickdata="1">원자료 폴더 고르기</button>' }); return; }
+    if(err && err.code === "nodata"){ dgSDone(); dgPush({ ai: true, html: '<div class="mh">원자료 폴더가 필요합니다</div>줄거리 비교는 수집한 원자료(data) 폴더에서 작품 소개글을 꺼내 씁니다. 받아 둔 원자료 폴더를 한 번 연결해 주세요. <button type="button" class="lnk" data-pickdata="1">원자료 폴더 고르기</button>' }); return; }
     dgErr(err && err.stopped ? "중단했습니다" : String((err && err.message) || err));
   });
 }
@@ -2446,7 +2446,7 @@ $("dg").addEventListener("dragleave", function(e){ if(!this.contains(e.relatedTa
 $("dg").addEventListener("drop", function(e){ if(!dgDragHas(e)) return; e.preventDefault(); if($("dgText")) $("dgText").classList.remove("over"); dgReadFile(e.dataTransfer.files[0]); });
 function dgCount(){
   var n = ($("dgText").value || "").trim().length, el = $("dgCount");
-  el.textContent = num(n) + "자" + (n > DG_MAX ? " · 길어서 앞부분 2만 4천 자와 뒷부분 1만 자만 보냅니다" : "");
+  el.textContent = num(n) + "자" + (n > DG_MAX ? " / 길어서 앞부분 2만 4천 자와 뒷부분 1만 자만 보냅니다" : "");
   el.className = "dgcount" + (n > DG_MAX ? " over" : "");
 }
 function dgTagPrompt(text){
@@ -2533,8 +2533,8 @@ function dgRun(){
     else ids = dgQualify(Array.isArray(r.opts) ? r.opts : [], valid);   // 칸 없이 목록으로 답한 경우
     if(ids.length < 2) throw new Error("소설에서 선택지를 거의 찾지 못했습니다. 줄거리를 더 자세히 붙여 넣어 주세요");
     DG.opts = ids; DG.chars = text.length; DG.text = text; DG.tagNote = typeof r.note === "string" ? r.note : "";
-    $("dgState").className = "aistate"; $("dgState").textContent = "수집 작품과 겹침을 계산하는 중입니다(2/3)";
-    var run = newRun(false); $("dgStop").hidden = false; BUSY_LABEL = "수집 작품과 겹침을 계산하는 중입니다";   // 계산 단계에서도 중단할 수 있게 한다(처음에는 색인을 읽느라 몇 초 걸린다)
+    $("dgState").className = "aistate"; $("dgState").textContent = "수집한 작품과 겹침을 계산하는 중입니다(2/3)";
+    var run = newRun(false); $("dgStop").hidden = false; BUSY_LABEL = "수집한 작품과 겹침을 계산하는 중입니다";   // 계산 단계에서도 중단할 수 있게 한다(처음에는 색인을 읽느라 몇 초 걸린다)
     var off = function(){ $("dgStop").hidden = true; if(RUN === run) RUN = null; BUSY_LABEL = ""; };
     return dgFetch(ids, false, run.ctl.signal).then(function(res){ off(); if(run.stopped) throw stoppedErr(); return res; }, function(e){ off(); throw run.stopped ? stoppedErr() : e; });
   }).then(function(res){
@@ -2545,7 +2545,7 @@ function dgRun(){
   }).then(function(v){
     finish(); DG.at = new Date().toISOString(); DG.step = "result"; DG.chat = []; DG.hist = []; DG.more = false;
     DG.last = { opts: DG.opts, expl: DG.expl || "", model: DG.model || "", at: DG.at, chars: DG.chars }; lsSet(DGR, JSON.stringify(DG.last));
-    $("dgState").className = "aistate"; $("dgState").textContent = Math.round((Date.now() - t0) / 1000) + "초 걸렸습니다" + (v && v.usage ? " · " + usageText(v.usage) : "") + (DG.tagNote ? " · 분류 메모: " + DG.tagNote : "");
+    $("dgState").className = "aistate"; $("dgState").textContent = Math.round((Date.now() - t0) / 1000) + "초 걸렸습니다" + (v && v.usage ? " · " + usageText(v.usage) : "") + (DG.tagNote ? " / 분류 메모: " + DG.tagNote : "");
     dgRender();
   }).catch(function(err){
     if(pg) pg.done(false); finish();
@@ -2586,9 +2586,9 @@ function dgSave(){
     "## 내 소설의 선택지", (r.mine || []).map(function(m){ return "- " + lab(m.id); }).join("\n"), ""];
   DG_SRC.forEach(function(x){ var v = r.near && r.near[x[0]]; if(!v) return;
     md.push("## " + x[1] + " (후보 " + v.candidates + "편)");
-    v.works.forEach(function(w){ md.push("- " + w.shared.length + "개 겹침 · " + (w.title || "") + " (" + (w.year || "") + ") " + (w.url || "") + " · 겹침: " + w.shared.map(lab).join(", ")); });
+    v.works.forEach(function(w){ md.push("- " + w.shared.length + "개 겹침 · " + (w.title || "") + " (" + (w.year || "") + ") " + (w.url || "") + " / 겹침: " + w.shared.map(lab).join(", ")); });
     md.push(""); });
-  if((r.common_missing || []).length) md.push("## 가까운 작품들이 흔히 가진 것", r.common_missing.map(function(d){ return "- " + lab(d.id) + " (" + d.in_near + "/" + d.of + ")"; }).join("\n"), "");
+  if((r.common_missing || []).length) md.push("## 가까운 작품이 흔히 가진 것", r.common_missing.map(function(d){ return "- " + lab(d.id) + " (" + d.in_near + "/" + d.of + ")"; }).join("\n"), "");
   md.push(r.note || "");
   if(!STORE) return toast("연결 프로그램이 꺼져 있어 저장하지 못했습니다");
   saveFile("내보내기", (function(n){ return "내 소설 진단 " + localDay(n) + " " + pad2(n.getHours()) + pad2(n.getMinutes()) + pad2(n.getSeconds()); })(new Date()), md.join("\n")).then(function(path){ toast(path + "에 저장했습니다"); }).catch(function(e){ toast(String(e.message || e)); });
@@ -2597,7 +2597,7 @@ function dgSave(){
    왼쪽: 선택지마다 일본 소설과 AO3에서 그 선택지가 붙은 작품의 비율 막대. 오른쪽: 고른 선택지의 자료별 인기작 5편과 함께 자주 나오는 선택지.
    자료는 연결 프로그램의 /api/cards(32_build_cards.py 의 cards.json). AI를 쓰지 않는다. 작품 제목은 기본으로 숨긴다. */
 var GW = { sum: null, tab: "now", sel: "", one: {}, bk: "", reveal: {} };
-var GW_BK = [["jp18", "일본 소설(성인)", "일본 소설(성인)"], ["jp", "일본 소설", "일본 소설"], ["en18", "AniList·MangaDex 만화(성인)", "만화(성인)"], ["en", "AniList·MangaDex 만화", "만화"]];
+var GW_BK = [["jp18", "일본 소설(성인)", "일본 소설(성인)"], ["jp", "일본 소설", "일본 소설"], ["en18", "AniList, MangaDex 만화(성인)", "만화(성인)"], ["en", "AniList, MangaDex 만화", "만화"]];
 var SITEIDX = null, SITECARDS = null;
 function siteIndex(){
   if(SITEIDX) return Promise.resolve(SITEIDX);
@@ -3150,7 +3150,7 @@ $("castAll").onclick = function(){
   (function next(){
     if(!todo.length){ if(total > 1) castState(total + "명을 모두 썼습니다"); return; }
     if(CHAIN_STOP){ castState("중단했습니다 · " + total + "명 가운데 " + done + "명을 썼습니다", true); return; }
-    if(changed()){ castState("조합이 바뀌어서 남은 인물은 쓰지 않고 멈췄습니다", true); return; }
+    if(changed()){ castState("조합이 바뀌어 남은 인물은 쓰지 않고 멈췄습니다", true); return; }
     writeCast(todo.shift()).then(function(ok){ if(ok){ done++; next(); } else chainFail($("castState"), total, done, "'남은 인물 " + (total - done) + "명 쓰기'"); });
   })();
 };
@@ -3168,7 +3168,7 @@ function preview(text){
 function rdItems(kind){
   var f = fmt(S.format);
   // 기획과 화별 내용은 한 묶음이다. 시리즈라면 창 안에서 기획 → 1화 → 2화 … 로 옮겨 다닌다.
-  if(kind === "src") return [{ id: "src", label: "원작 메모", hit: AI[srcKey()] }];
+  if(kind === "src") return [{ id: "src", label: "원문", hit: AI[srcKey()] }];
   if(kind === "plan" || kind === "ep"){
     var a = [{ id: "plan", label: planName(f), hit: AI[sig()] }];
     for(var i = 1; i <= (f.episodes || 0); i++) a.push({ id: String(i), label: i + "화", hit: AI[sig() + "|ep" + i] });
@@ -3179,7 +3179,7 @@ function rdItems(kind){
 function rcard(kind, id, kicker, title, hit){
   var st = staleOf(kind, id);
   return '<button class="rcard' + (st ? " stale" : "") + '" data-open="' + kind + '" data-id="' + esc(id) + '"><span class="rk">' + esc(kicker) + (st ? ' <span class="st warn">기준이 바뀜</span>' : "") + '</span><b>' + esc(title) + '</b>'
-    + '<span class="rp">' + esc(preview(hit.text)) + '</span><span class="rm">' + esc(hit.model) + (hit.edited ? " · 직접 고침" : hit.revised ? " · AI가 고쳐 씀" : "") + " · " + num(hit.text.length) + '자</span><span class="go">크게 보기<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></button>';
+    + '<span class="rp">' + esc(preview(hit.text)) + '</span><span class="rm">' + esc(hit.model) + (hit.edited ? " / 직접 고침" : hit.revised ? " / AI가 고쳐 씀" : "") + " · " + num(hit.text.length) + '자</span><span class="go">크게 보기<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></button>';
 }
 function openReader(kind, id){
   RD = { kind: kind, id: String(id), focus: document.activeElement };
@@ -3195,7 +3195,7 @@ function renderReader(){
   var items = rdItems(RD.kind), i = Math.max(0, items.map(function(x){ return x.id; }).indexOf(RD.id)), cur = items[i];
   if(!cur){ closeReader(); return; }
   RD.id = cur.id;
-  var kindName = RD.kind === "src" ? "사용자가 쓴 원문 · 이 글이 모든 글의 기준입니다" : RD.kind === "cast" ? "인물 시트" : fmt(S.format).episodes ? fmt(S.format).label + " · 기획과 화별 내용" : fmt(S.format).label + " · 이야기 기획";
+  var kindName = RD.kind === "src" ? "내가 쓴 원문. 이 글이 모든 글의 기준입니다" : RD.kind === "cast" ? "인물 시트" : fmt(S.format).episodes ? fmt(S.format).label + " / 기획과 화별 내용" : fmt(S.format).label + " / 이야기 기획";
   renderRdTop();
   $("rdKicker").textContent = kindName + (items.length > 1 ? " · " + (i + 1) + " / " + items.length : "");
   $("rdTitle").textContent = cur.label + (cur.sub ? " · " + cur.sub : "");
@@ -3205,7 +3205,7 @@ function renderReader(){
   }).join("");
   var body = $("rdBody");
   var why = cur.hit && staleOf(RD.kind, cur.id);
-  if(cur.hit){ body.innerHTML = (why ? '<div class="rstale"><b>이 글을 쓴 뒤에 바뀐 것이 있습니다</b><ul>' + why.map(function(w){ return "<li><em>" + esc(w.t) + "</em> " + esc(w.d.join(", ")) + "</li>"; }).join("") + '</ul><div class="rsbtn"><button class="btn primary" data-sync="1"' + (busy ? " disabled" : "") + '>새 기준에 맞추기</button><button class="btn" data-ack="1">이대로 두기</button></div></div>' : "") + '<p class="rmeta">' + (cur.hit.revised ? "<b>AI가 고쳐 씀: “" + esc(cur.hit.revised.slice(0, 80)) + "”</b> · " : "") + esc(cur.hit.model) + (cur.hit.edited ? " · 직접 고침" : "") + " · " + num(cur.hit.text.length) + "자" + (cur.hit.at ? " · " + esc(localStamp(cur.hit.at)) : "") + '</p>' + md(cur.hit.text); }
+  if(cur.hit){ body.innerHTML = (why ? '<div class="rstale"><b>이 글을 쓴 뒤에 바뀐 것이 있습니다</b><ul>' + why.map(function(w){ return "<li><em>" + esc(w.t) + "</em> " + esc(w.d.join(", ")) + "</li>"; }).join("") + '</ul><div class="rsbtn"><button class="btn primary" data-sync="1"' + (busy ? " disabled" : "") + '>새 기준에 맞추기</button><button class="btn" data-ack="1">이대로 두기</button></div></div>' : "") + '<p class="rmeta">' + (cur.hit.revised ? "<b>AI가 고쳐 씀: “" + esc(cur.hit.revised.slice(0, 80)) + "”</b> · " : "") + esc(cur.hit.model) + (cur.hit.edited ? " / 직접 고침" : "") + " · " + num(cur.hit.text.length) + "자" + (cur.hit.at ? " · " + esc(localStamp(cur.hit.at)) : "") + '</p>' + md(cur.hit.text); }
   else body.innerHTML = '<div class="rempty"><b>아직 쓰지 않았습니다.</b><span>' + esc(RD.kind === "cast" ? "이 인물의 시트를 쓰면 여기에 나타납니다." : cur.id === "plan" ? "'기획 쓰기'로 기획을 쓰면 여기에 나타납니다." : "이 화를 쓰면 여기에 나타납니다." + (AI[sig()] ? "" : " 먼저 기획을 써 주세요.")) + '</span><button class="btn primary" data-rwrite="1">' + esc(RD.kind === "cast" ? cur.label + " 시트 쓰기" : cur.id === "plan" ? "기획 쓰기" : cur.label + " 쓰기") + '</button></div>';
   body.scrollTop = 0;
   $("rdCopy").hidden = $("rdEdit").hidden = !cur.hit || busy; $("rdUndo").hidden = !cur.hit || !cur.hit.prev || busy;
@@ -3223,7 +3223,7 @@ function rdEditing(on){
 }
 function rdStartEdit(){
   var hit = AI[rdKey(RD.kind, RD.id)]; if(!hit) return;
-  $("rdBody").innerHTML = '<p class="rmeta">마크다운으로 고칩니다. ## 는 제목, | 로 나눈 줄은 표, - 는 목록입니다. 저장하면 이 글이 이후의 화별 작성과 다른 AI에게 넘기기에 그대로 쓰입니다.</p><textarea class="rdedit" id="rdText" spellcheck="false"></textarea>';
+  $("rdBody").innerHTML = '<p class="rmeta">마크다운으로 고칩니다. ##는 제목, |로 나눈 줄은 표, -는 목록입니다. 저장하면 이 글이 이후 화별 작성과 다른 AI에게 넘기기에 그대로 쓰입니다.</p><textarea class="rdedit" id="rdText" spellcheck="false"></textarea>';
   $("rdText").value = hit.text; rdEditing(true); $("rdText").focus();
 }
 function rdSave(){
@@ -3246,7 +3246,7 @@ function renderRdTop(){
     return '<button role="tab" data-top="' + f.id + '" aria-selected="' + (RD.kind !== "cast" && S.format === f.id) + '" class="' + (has ? "done" : "todo") + '">' + (has ? CKI : "") + esc(f.label) + (f.episodes && n ? "<em>" + n + "/" + f.episodes + "</em>" : "") + "</button>";
   }).join("");
   var cl = castList(), cn = cl.filter(function(c){ return AI[castKey(c.id)]; }).length;
-  if(AI[srcKey()]) h = '<button role="tab" data-top="src" aria-selected="' + (RD.kind === "src") + '" class="done">' + CKI + '원작 메모</button><span class="sep"></span>' + h;
+  if(AI[srcKey()]) h = '<button role="tab" data-top="src" aria-selected="' + (RD.kind === "src") + '" class="done">' + CKI + '원문</button><span class="sep"></span>' + h;
   $("rdTop").innerHTML = h + '<span class="sep"></span><button role="tab" data-top="cast" aria-selected="' + (RD.kind === "cast") + '" class="' + (cn ? "done" : "todo") + '">' + (cn ? CKI : "") + "인물<em>" + cn + "/" + cl.length + "</em></button>";
 }
 $("rdTop").addEventListener("click", function(e){
@@ -3304,7 +3304,7 @@ $("eps").addEventListener("click", function(e){
 var openSlot = null;
 function openDrawer(id){
   var s = SLOT[id]; openSlot = id;
-  $("dTitle").textContent = s.name; $("dSrc").textContent = "선택지의 바탕: " + (s.source || "직접 작성");
+  $("dTitle").textContent = s.name; $("dSrc").textContent = "선택지 출처: " + (s.source || "직접 작성");
   // 문제없는 것 → 드문 것 → 안 어울리는 것 → 드물면서 안 어울리는 것 순서. 같은 묶음 안에서는 많이 쓰인 순서.
   function rank(o){ return (o.rare ? 1 : 0) + (reason(s, o, S.pick) ? 2 : 0); }
   var sorted = s.options.slice().sort(function(a, b){ return rank(a) - rank(b) || (b.count || 0) - (a.count || 0); });
@@ -3358,7 +3358,7 @@ function startEdit(slotId){
   var btn = document.querySelector('.row [data-act="pick"][data-slot="' + slotId + '"]'); if(!btn) return;
   var s = SLOT[slotId], cur = active(s) && s.byId[S.pick[slotId]] ? s.byId[S.pick[slotId]].label : "";
   var box = document.createElement("div"); box.className = "main";
-  box.innerHTML = '<span class="name">' + esc(s.name) + '</span><input class="edit" maxlength="60"><span class="edithelp">Enter로 넣기 · Esc로 취소</span>';
+  box.innerHTML = '<span class="name">' + esc(s.name) + '</span><input class="edit" maxlength="60"><span class="edithelp">Enter로 넣기, Esc로 취소</span>';
   btn.parentNode.replaceChild(box, btn);
   var inp = box.querySelector("input"); inp.value = cur; inp.focus(); inp.select();
   var done = false;
@@ -3373,7 +3373,7 @@ $("dList").addEventListener("click", function(e){
   if(d && openSlot){
     var sid = openSlot, oid = d.dataset.del, lab = (SLOT[sid].byId[oid] || {}).label || "";
     var used = S.saved.filter(function(it){ return it.pick && it.pick[sid] === oid; }).length + (S.pick[sid] === oid ? 1 : 0);
-    if(!confirm("'" + lab + "' 선택지를 지웁니다." + (used ? "\n지금 화면과 저장한 조합 가운데 " + used + "곳에서 이 값을 쓰고 있어서, 그곳의 이 칸은 '(미정)'으로 보이게 됩니다." : "") + "\n계속할까요?")) return;
+    if(!confirm("'" + lab + "' 선택지를 지웁니다." + (used ? "\n지금 화면과 저장한 조합 가운데 " + used + "곳에서 이 값을 쓰고 있어, 그곳에서는 이 칸이 '(미정)'으로 보입니다." : "") + "\n계속할까요?")) return;
     S.custom[sid] = (S.custom[sid] || []).filter(function(c){ return c.id !== oid; }); mergeCustom();
     if(S.pick[sid] === oid){ S.pick[sid] = null; S.pick[sid] = draw(SLOT[sid], S.pick); S.lock[sid] = false; pushHist(); }
     persist(); render(); openDrawer(sid); return;
@@ -3393,7 +3393,7 @@ function openPanel(title, sub, html){ openSlot = null; $("dTitle").textContent =
 $("btnPreset").onclick = function(){
   var groups = {}, order = [];
   (D.presets || []).forEach(function(p){ if(!groups[p.source]){ groups[p.source] = []; order.push(p.source); } groups[p.source].push(p); });
-  openPanel("인기작에서 시작하기", "작품의 이름이나 대사가 아니라, 그 작품이 쓴 유형의 조합을 불러옵니다. 불러온 뒤에 칸을 하나씩 바꿔 보세요.",
+  openPanel("인기작에서 시작하기", "작품 이름이나 대사는 가져오지 않고, 그 작품과 같은 유형의 조합을 불러옵니다. 불러온 뒤에 칸을 하나씩 바꿔 보세요.",
     order.map(function(g){ return '<div class="pgroup">' + esc(g) + '</div>' + groups[g].map(function(p){
       return '<button class="pre" data-preset="' + p.id + '"><b>' + esc(p.title) + '</b><em>' + esc(p.by) + (p.views ? " · " + esc(p.views) : "") + '</em><span>' + esc(p.summary) + '</span></button>'; }).join(""); }).join(""));
 };
@@ -3421,16 +3421,16 @@ $("btnLog").onclick = function(){
     } else if(!v.changes.length){
       body = '<div class="sum">선택지의 변화는 없습니다.</div>';
     } else {
-      body = '<div class="sum">선택지 ' + (v.added_total || 0) + "개 추가" + (v.removed_total ? ", " + v.removed_total + "개 제외" : "") + " · 전체 " + v.total + "개</div>"
+      body = '<div class="sum">선택지 ' + (v.added_total || 0) + "개 추가" + (v.removed_total ? ", " + v.removed_total + "개 제외" : "") + " / 전체 " + v.total + "개</div>"
         + v.changes.map(function(c){
             return "<h5>" + esc(c.slot) + (c.new_slot ? "<em>새 칸</em>" : c.gone_slot ? "<em>없앤 칸</em>" : "") + "<em>" + (c.added.length ? "+" + c.added.length : "") + (c.removed.length ? " −" + c.removed.length : "") + '</em></h5><div class="chips">'
               + c.added.map(function(x){ return "<span>" + esc(x) + "</span>"; }).join("") + c.removed.map(function(x){ return '<span class="rm">' + esc(x) + "</span>"; }).join("") + "</div>"; }).join("");
     }
     return '<div class="logitem"><b>버전 ' + esc(v.v) + "</b><em>" + esc(v.date) + "</em>" + (v.note ? '<div class="sum">' + esc(v.note) + "</div>" : "") + body + "</div>";
   }).join("");
-  if(!VERS.length) html = '<div class="logitem"><div class="sum">아직 정해진 버전이 없습니다. 버전 번호를 정해 주시면, 그 시점의 선택지가 기준으로 저장되고 다음 버전부터는 칸마다 추가된 선택지가 여기에 표시됩니다.</div></div>';
+  if(!VERS.length) html = '<div class="logitem"><div class="sum">아직 정해진 버전이 없습니다. 버전 번호를 정하면 그 시점의 선택지가 기준으로 저장되고, 다음 버전부터 칸마다 추가된 선택지가 여기에 표시됩니다.</div></div>';
   html += '<div class="logsec">작업 기록 (기능과 화면의 변화)</div>' + (D.changelog || []).map(function(c){ return '<div class="logitem"><em style="margin-left:0">' + esc(c.date) + '</em><ul>' + c.items.map(function(x){ return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>"; }).join("");
-  openPanel("업데이트 내역", VERS.length ? "버전마다 어느 칸에 어떤 선택지가 추가되었는지를 보여 줍니다." : "버전은 직접 정해 주실 때 기록됩니다.", html);
+  openPanel("업데이트 내역", VERS.length ? "버전마다 어느 칸에 어떤 선택지가 추가됐는지 보여 줍니다." : "버전은 직접 정할 때 기록됩니다.", html);
 };
 $("dInput").addEventListener("input", function(){
   var q = this.value.trim().toLowerCase();
@@ -3467,7 +3467,7 @@ $("btnFresh").onclick = function(){
   S.lock = {}; S.origin = ""; S.pick = {}; CH = ""; EP = 0; CHANGED = {};
   pushHist(); render();
   window.scrollTo({ top: 0, behavior: "smooth" });
-  toast("모두 비웠습니다. 이전 조합은 ← 버튼으로 돌아갈 수 있습니다");
+  toast("모두 비웠습니다. 이전 조합은 ← 버튼을 누르면 돌아갈 수 있습니다");
 };
 $("btnUnlock").onclick = function(){ S.lock = {}; S.origin = ""; persist(); render(); };
 $("btnHandoff").onclick = function(e){ e.stopPropagation(); var on = $("hand").classList.toggle("open"); this.setAttribute("aria-expanded", on); };
@@ -3492,9 +3492,9 @@ $("btnSave").onclick = function(){ if(S.work){ stashWork(); if(STORE) saveFile("
     ex.format = S.format; ex.ai = ai0; ex.extra = aiExtra(); persist(); renderSaved(); toast("이미 저장한 조합이라 쓴 글만 갱신했습니다"); return; }
   S.saved.unshift({ at:new Date().toISOString(), pick:JSON.parse(JSON.stringify(S.pick)), on:JSON.parse(JSON.stringify(S.on)), format:S.format, memo:"", ai:(AI[sig()] || null), extra:aiExtra() }); persist(); renderSaved();
   if(STORE) saveFile("저장한 조합", fileName(), exportMD()).then(function(p){ toast("저장했습니다. 파일로도 남겼습니다: " + p); }, function(){ toast("저장했습니다(파일로는 남기지 못했습니다)"); });
-  else toast(STORE_LOST ? "이 브라우저에만 저장했습니다. 이 창은 폴더 저장이 꺼져 있으니 새로 고친 뒤에 다시 저장해 주세요" : "저장했습니다"); };
-$("btnPrompt").onclick = function(){ copy(aiPrompt(), fmt(S.format).label + " 프롬프트를 복사했습니다. Claude에 붙여 넣으세요"); };
-$("segWild").onclick = function(e){ var b = e.target.closest("button"); if(b && +b.dataset.v !== +S.wild) confirmSetting("wild", +b.dataset.v, "뻔하지 않은 설정 섞기", b.textContent); };
+  else toast(STORE_LOST ? "이 브라우저에만 저장했습니다. 이 창은 폴더 저장이 꺼져 있으니 새로 고침한 뒤에 다시 저장해 주세요" : "저장했습니다"); };
+$("btnPrompt").onclick = function(){ copy(aiPrompt(), fmt(S.format).label + " 의뢰 글을 복사했습니다. Claude에 붙여 넣으세요"); };
+$("segWild").onclick = function(e){ var b = e.target.closest("button"); if(b && +b.dataset.v !== +S.wild) confirmSetting("wild", +b.dataset.v, "흔치 않은 설정 섞기", b.textContent); };
 $("segFormat").onclick = function(e){ var b = e.target.closest("button"); if(!b) return;
   var was = !!fmt(S.format).episodes; S.format = b.dataset.v; var now = !!fmt(S.format).episodes;
   // 켜는 주변 인물 칸이 비어 있으면 바로 뽑는다. 비워 두면 조합이 덜 찬 것으로 보여 '이 조합으로 만들기'가 통째로 사라진다.
@@ -3505,7 +3505,7 @@ $("segStrict").onclick = function(e){ var b = e.target.closest("button"); if(b &
 var CF = null;
 function confirmSetting(key, val, title, label){
   // 빈 칸이 있는 상태(새로 시작 직후 등)에서는 칸을 건드리지 않고 설정만 바꾼다.
-  if(!filled()){ S[key] = val; persist(); render(); toast(title + ": " + label + " · 빈 칸은 그대로 두었습니다"); return; }
+  if(!filled()){ S[key] = val; persist(); render(); toast(title + ": " + label + " / 빈 칸은 그대로 두었습니다"); return; }
   CF = { key: key, val: val, title: title, label: label, focus: document.activeElement };
   cfDraw(); $("cf").hidden = false; $("cfScrim").hidden = false; lockScroll(true); $("cfOk").focus();
 }
@@ -3554,7 +3554,7 @@ $("savedList").addEventListener("click", function(e){
   else if(b.dataset.act === "del"){
     if(it.work){
       var keep = S.work, nb; S.work = it.work; nb = aiCount(); S.work = keep;
-      if(!confirm("이 작품을 목록에서 지웁니다." + (nb ? "\n이 작품에 AI가 쓴 글 " + nb + "개도 더 이상 열 수 없게 됩니다." : "") + "\n지운 직후에는 되돌릴 수 있습니다. 계속할까요?")) return;
+      if(!confirm("이 작품을 목록에서 지웁니다." + (nb ? "\n이 작품에 AI가 쓴 글 " + nb + "개도 더 이상 열 수 없습니다." : "") + "\n지운 직후에는 되돌릴 수 있습니다. 계속할까요?")) return;
     }
     S.saved.splice(i,1); persist(); renderSaved();
     toastUndo((it.work ? "작품을" : "조합을") + " 목록에서 지웠습니다", "되돌리기", function(){ S.saved.splice(Math.min(i, S.saved.length), 0, it); persist(); renderSaved(); toast("되돌렸습니다"); });
@@ -3584,7 +3584,7 @@ function askBefore(o){
 function askOpen(it){ askBefore({ next: logline(it.pick, true) + (it.memo ? " · " + it.memo : ""), verb: "열기", memo: "다른 조합을 열기 전에 저장", go: function(){ openSaved(it); } }); }
 function closeAskOpen(){ $("sv").hidden = true; $("svScrim").hidden = true; lockScroll(false); SV = null; }
 $("svSave").onclick = function(){ var o = SV; closeAskOpen(); saveCurrent(o.memo); o.go(); toast("지금 작업을 왼쪽 '저장한 조합'에 넣어 두었습니다"); };
-$("svDrop").onclick = function(){ var o = SV; closeAskOpen(); o.go(); toast("이전 조합은 ← 버튼으로 돌아갈 수 있습니다"); };
+$("svDrop").onclick = function(){ var o = SV; closeAskOpen(); o.go(); toast("이전 조합은 ← 버튼을 누르면 돌아갈 수 있습니다"); };
 $("svCancel").onclick = closeAskOpen; $("svScrim").onclick = closeAskOpen;
 $("sv").addEventListener("keydown", function(e){ if(e.key === "Escape"){ e.stopPropagation(); closeAskOpen(); } });
 function openSaved(it){

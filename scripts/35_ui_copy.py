@@ -9,6 +9,7 @@
   python3 scripts/35_ui_copy.py apply <고친 MD>    → 번호대로 viewer/index.html 에 넣는다(바뀐 것만, 바꾸기 전 확인)
   python3 scripts/35_ui_copy.py apply <고친 MD> --dry  → 넣지 않고 무엇이 바뀌는지만 보여 준다
 """
+import difflib
 import json
 import re
 import sys
@@ -196,6 +197,14 @@ def apply(path, dry):
     new = parse_md(Path(path).read_text(encoding="utf-8"))
     missing = [it["id"] for it in meta["items"] if it["id"] not in new]
     changes, problems = [], []
+    # 꺼낸 뒤에 화면 파일이 바뀌었으면, 지금 파일에서 문구를 다시 꺼내 꺼냈던 순서와 맞춰 본다(같은 글이 지시문 등 다른 곳에 있어도 화면 문구 자리만 찾는다)
+    _s, cur, _sk = collect()
+    old_keys = [(it["kind"], it["orig"]) for it in meta["items"]]
+    cur_keys = [(it["kind"], it["orig"]) for it in cur]
+    aligned = {}
+    for a, b, n in difflib.SequenceMatcher(None, old_keys, cur_keys, autojunk=False).get_matching_blocks():
+        for k in range(n):
+            aligned[meta["items"][a + k]["id"]] = cur[b + k]
     for it in meta["items"]:
         if it["id"] not in new:
             continue
@@ -211,12 +220,12 @@ def apply(path, dry):
             continue
         raw = encode(body, it["quote"]) if it["kind"] == "js" else body.replace('"', "&quot;") if it["kind"].startswith("attr") else body
         start, end = it["start"], it["end"]
-        if s[start:end] != it["orig"]:   # 꺼낸 뒤에 파일이 바뀌었으면 같은 원문을 찾아 넣는다(하나일 때만)
-            hits = [m.start() for m in re.finditer(re.escape(it["orig"]), s)]
-            if len(hits) != 1:
-                problems.append(f"{it['id']}: 꺼낸 뒤 화면 파일이 바뀌어 자리를 찾지 못했습니다")
+        if s[start:end] != it["orig"]:   # 꺼낸 뒤에 파일이 바뀌었으면 맞춰 본 자리를 쓴다
+            a = aligned.get(it["id"])
+            if not a or s[a["start"]:a["end"]] != it["orig"]:
+                problems.append(f"{it['id']}: 꺼낸 뒤 화면 파일에서 이 문구가 바뀌거나 없어져 넣지 않았습니다")
                 continue
-            start, end = hits[0], hits[0] + len(it["orig"])
+            start, end = a["start"], a["end"]
         changes.append((start, end, raw, it))
     for st, en, raw, it in sorted(changes, key=lambda x: -x[0]):
         s = s[:st] + raw + s[en:]
