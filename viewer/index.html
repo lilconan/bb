@@ -444,7 +444,7 @@ svg.ck{width:13px;height:13px;flex:none;stroke:var(--green);fill:none;stroke-wid
 .tile.wide{flex:1 1 100%;flex-direction:row;align-items:center;padding:12px 14px}
 body.dgopen #btnDiag{background:var(--green-bg);box-shadow:inset 0 0 0 1.5px var(--green)}
 /* 2026-12-19: 서랍 대신 '내 이야기로 시작하기'처럼 큰 창. 위쪽 탭으로 유형별 인기작과 오간다 */
-.dg,.gw{position:fixed;z-index:50;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1180px,calc(100vw - 40px));height:min(900px,calc(100vh - 40px));background:#fff;border-radius:28px;box-shadow:0 24px 70px rgba(17,24,39,.28);overflow:hidden}
+.dg,.gw{position:fixed;z-index:50;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1680px,calc(100vw - 64px));height:min(1000px,calc(100vh - 48px));background:#fff;border-radius:28px;box-shadow:0 24px 70px rgba(17,24,39,.28);overflow:hidden}
 .dg{display:none;flex-direction:column}
 body.dgopen .dg{display:flex}
 .dxscrim{position:fixed;inset:0;z-index:49;background:rgba(25,31,40,.42);display:none}
@@ -456,7 +456,7 @@ body.dgopen .dxscrim,body.gwopen .dxscrim{display:block}
 .dxhead .dxsub{font-size:12.5px;color:var(--text-3);padding-bottom:14px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dxhead .ic{margin-bottom:8px}
 .dgbody{flex:1;overflow:auto;padding:18px 28px;overscroll-behavior:contain}
-.dgbody.res{padding:0;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) 390px}
+.dgbody.res{padding:0;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) clamp(390px,30%,480px)}
 @media (max-width:900px){.dgbody.res{grid-template-columns:1fr;grid-template-rows:minmax(0,42%) minmax(0,1fr)}.dgbody.res .dgpanel{order:-1;border-bottom:1px solid var(--line-2)}.dgbody.res .dgleft{border-right:0}}
 .dgfoot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px 20px 18px 28px;border-top:1px solid var(--line-2)}
 .dgfoot .aistate{flex:1 1 100%;margin:0 0 4px}
