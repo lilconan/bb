@@ -142,7 +142,8 @@ def diagnose(opt_ids):
 
     def card(o):
         v = opt[o]
-        return {"id": o, "label": v["label"], "slot": v["slot"], "share": v["share"], "idf": v["idf"], "with": v["with"][:5]}
+        return {"id": o, "label": v["label"], "slot": v["slot"], "share": v["share"], "idf": v["idf"], "with": v["with"][:5],
+                "in_near": have.get(o, 0), "of": len(pool)}   # 가까운 작품 몇 편이 이 선택지를 가졌는지(화면의 묶음과 설명에 쓴다)
     labels = {o: {"label": opt[o]["label"], "slot": opt[o]["slot"]} for o in set(mine_all) | set(have) if o in opt}
     return {"mine": [card(o) for o in mine_all], "absent": absent, "unknown": unknown_ids, "near": near,
             "distinct": distinct, "common_missing": common, "labels": labels,
