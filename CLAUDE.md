@@ -31,8 +31,8 @@ BL 스토리 유튜브 AI 영상을 기획하는 프로젝트다. 수집한 자�
 
 ## 뷰어 켜기
 
-- 사용자가 **"작업 시작"**이라고 하면 묻지 않고 뷰어 서버를 켜서 사용자 브라우저로 연다.
-  1. `lsof -nP -iTCP:8791 -sTCP:LISTEN`으로 이미 켜져 있는지 본다.
+- 사용자가 **"작업 시작"**이나 "뷰어 열어 줘"라고 하면 묻지 않고 뷰어 서버를 켜서 사용자 브라우저로 연다. 웨일로 열어 달라고 하면 `open -a Whale` 로 연다. `뷰어 열기.command` 를 쓰지 않아도 결과가 같다.
+  1. `lsof -nP -iTCP:8791 -sTCP:LISTEN`으로 이미 켜져 있는지 본다. 켜져 있으면 그 프로세스의 작업 폴더(`lsof -a -p <PID> -d cwd -Fn`)가 **지금 연 프로젝트 폴더와 같은지** 확인한다. 다르면(예: BL 폴더를 외장 드라이브로 옮겨 다니며 쓰는데 다른 위치의 BL 서버가 켜져 있음) 진행 중인 AI 요청이 없을 때 끄고 이 폴더에서 다시 켠다. 그래야 이 폴더의 `작업/` 을 쓴다(2026-12-20 사용자: 외장 드라이브에 BL 폴더를 넣고 여러 컴퓨터에서 쓴다).
   2. 꺼져 있으면 BL 폴더에서 PATH에 `$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin`을 더한 뒤 **이 세션의 내부 설정을 뺀 깨끗한 환경으로** 켠다: `env -i HOME="$HOME" PATH="$PATH" USER="$USER" LANG=ko_KR.UTF-8 TMPDIR="$TMPDIR" nohup python3 scripts/30_viewer_server.py >> data/logs/viewer_server.log 2>&1 & disown`.
      - 그냥 켜면 Claude Code 세션의 `CLAUDECODE`, `CLAUDE_CODE_*`, `ANTHROPIC_BASE_URL`을 물려받아, 세션이 쉬는 동안 뷰어의 AI 요청이 7분 제한까지 멈춘다(2026-12-19, 진단이 한 번도 끝나지 않던 원인). 서버도 자식 claude 를 실행할 때 이 값들을 빼지만, 켤 때부터 깨끗하게 둔다. 미리보기(preview_start)로 8791을 켜지 않는다. 미리보기 서버는 앱을 닫으면 같이 꺼진다.
   3. `/api/status`에 Claude 모델 목록이 오는지 확인하고 `open "http://127.0.0.1:8791"`로 연다.
