@@ -60,7 +60,7 @@ class QuickSession:
 
 
 def log(*a):
-    print("[{}]".format(datetime.now().strftime("%m-%d %H:%M:%S")), *a, flush=True)
+    print("[{}]".format(datetime.now().astimezone().strftime("%m-%d %H:%M:%S")), *a, flush=True)
 
 
 def pt_day():

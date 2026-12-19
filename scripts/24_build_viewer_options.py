@@ -82,7 +82,7 @@ for key, items in cur.items():
             continue
         seen.add(label)
         srcs = sorted(x["sources"].items(), key=lambda kv: -kv[1])
-        o = {"id": "x" + hashlib.md5((slot + label).encode("utf-8")).hexdigest()[:7], "label": label, "count": x["count"],
+        o = {"id": "x" + hashlib.md5((slot + label).encode("utf-8"), usedforsecurity=False).hexdigest()[:7], "label": label, "count": x["count"],
              "src": [SRC_NAME.get(s, s) for s, _ in srcs][:3]}
         era = era_for(slot, label, x.get("era_fit") or [])
         if era:

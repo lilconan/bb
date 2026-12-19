@@ -10,7 +10,7 @@
 import json
 import subprocess
 import sys
-from datetime import date
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -41,7 +41,7 @@ def main():
     versions = [x for x in versions if x["v"] != ver]
     prev = versions[0] if versions else None
     gname = {g["id"]: g["name"] for g in cur["groups"]}
-    entry = {"v": ver, "date": date.today().isoformat(), "note": note, "total": sum(len(s["options"]) for s in cur["slots"]),
+    entry = {"v": ver, "date": datetime.now().astimezone().date().isoformat(), "note": note, "total": sum(len(s["options"]) for s in cur["slots"]),
              "counts": [{"slot": gname[s["group"]] + " · " + s["name"], "n": len(s["options"])} for s in cur["slots"]], "changes": []}
     if prev:
         with open(SNAP / ("v{}.json".format(prev["v"])), encoding="utf-8") as fh:

@@ -216,8 +216,8 @@ class Api:
                 raise StopCollection(f"HTTP {resp.status_code} 응답을 받아 멈춥니다: {resp.url}")
             try:
                 data = resp.json()
-            except ValueError:
-                raise StopCollection(f"JSON이 아닌 응답을 받아 멈춥니다: {resp.url}")
+            except ValueError as e:
+                raise StopCollection(f"JSON이 아닌 응답을 받아 멈춥니다: {resp.url}") from e
             error = data.get("error")
             if not error:
                 return data, resp
@@ -239,7 +239,7 @@ class Api:
 
 def cat_slug(lang, category):
     """원문 보관 파일 이름에 쓸 짧은 식별자."""
-    return "{}_{}".format(lang, hashlib.md5(category.encode("utf-8")).hexdigest()[:10])
+    return "{}_{}".format(lang, hashlib.md5(category.encode("utf-8"), usedforsecurity=False).hexdigest()[:10])
 
 
 def list_category(api, lang, category):
@@ -535,7 +535,7 @@ def main():
                 counters["API 오류"] = counters.get("API 오류", 0) + 1
                 outcome = f"오류 — {exc}"
                 if api_errors >= 5:
-                    raise StopCollection(f"API 오류가 {int(api_errors):d}회 이어져 멈춥니다: {exc}")
+                    raise StopCollection(f"API 오류가 {api_errors}회 이어져 멈춥니다: {exc}") from exc
             fetched += 1
             print("[{:d}/{:d}] {} {} — {}".format(int(i), len(todo), sid, target["title"], outcome), flush=True)
     except StopCollection as exc:

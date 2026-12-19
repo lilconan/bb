@@ -280,8 +280,8 @@ def search_page(session, topics, page, nsfw, page_size, inclusive_or=False):
         raise StopCollection(f"검색 요청이 HTTP {resp.status_code} 응답을 받았습니다.")
     try:
         body = resp.json()
-    except ValueError:
-        raise StopCollection("검색 응답이 JSON이 아닙니다.")
+    except ValueError as e:
+        raise StopCollection("검색 응답이 JSON이 아닙니다.") from e
     data = body.get("data", body) if isinstance(body, dict) else {}
     return data.get("count"), data.get("nodes") or []
 

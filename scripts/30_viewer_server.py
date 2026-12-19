@@ -117,11 +117,11 @@ def ask_claude(prompt, model, rid="", conn=None):
                 if rid in CANCELLED or (conn is not None and client_gone(conn)):
                     p.kill()
                     p.communicate()
-                    raise Cancelled()
+                    raise Cancelled() from None
                 if time.time() > deadline:
                     p.kill()
                     p.communicate()
-                    raise subprocess.TimeoutExpired(cmd, TIMEOUT)
+                    raise subprocess.TimeoutExpired(cmd, TIMEOUT) from None
     finally:
         RUNNING.pop(rid, None)
         CANCELLED.discard(rid)
@@ -129,8 +129,8 @@ def ask_claude(prompt, model, rid="", conn=None):
     out = so.decode("utf-8", "replace").strip()
     try:
         d = json.loads(out)
-    except ValueError:
-        raise RuntimeError((se.decode("utf-8", "replace").strip() or out or "Claude가 응답하지 않았습니다")[:400])
+    except ValueError as e:
+        raise RuntimeError((se.decode("utf-8", "replace").strip() or out or "Claude가 응답하지 않았습니다")[:400]) from e
     if d.get("is_error") or not d.get("result"):
         raise RuntimeError(str(d.get("result") or d.get("subtype") or "Claude가 내용을 돌려주지 않았습니다")[:400])
     u = d.get("usage") or {}
@@ -147,17 +147,17 @@ def log_cancel(model):
     """중단한 요청은 사용량을 알 수 없다. 횟수만 남긴다."""
     USAGE.parent.mkdir(parents=True, exist_ok=True)
     with LOCK, open(USAGE, "a", encoding="utf-8") as f:
-        f.write(json.dumps({"at": datetime.now().isoformat(timespec="seconds"), "model": model, "cancelled": True}, ensure_ascii=False) + "\n")
+        f.write(json.dumps({"at": datetime.now().astimezone().isoformat(timespec="seconds"), "model": model, "cancelled": True}, ensure_ascii=False) + "\n")
 
 
 def log_usage(model, usage):
     USAGE.parent.mkdir(parents=True, exist_ok=True)
     with LOCK, open(USAGE, "a", encoding="utf-8") as f:
-        f.write(json.dumps({"at": datetime.now().isoformat(timespec="seconds"), "model": model, **usage}, ensure_ascii=False) + "\n")
+        f.write(json.dumps({"at": datetime.now().astimezone().isoformat(timespec="seconds"), "model": model, **usage}, ensure_ascii=False) + "\n")
 
 
 def usage_summary():
-    today = datetime.now().strftime("%Y-%m-%d")
+    today = datetime.now().astimezone().strftime("%Y-%m-%d")
     zero = lambda: {"calls": 0, "input": 0, "output": 0, "cost_usd": 0.0, "cancelled": 0}
     s = {"today": zero(), "all": zero(), "date": today}
     if USAGE.exists():
@@ -193,7 +193,7 @@ def read_state():
         # 읽을 수 없는 파일은 덮어쓰지 않고 백업 폴더로 옮겨 둔다(사람이 열어서 고쳐 볼 수 있게).
         try:
             (WORK / "백업").mkdir(exist_ok=True)
-            os.replace(str(STATE), str(WORK / "백업" / ("상태 손상 {}.json".format(datetime.now().strftime("%Y-%m-%d %H%M%S")))))
+            os.replace(str(STATE), str(WORK / "백업" / ("상태 손상 {}.json".format(datetime.now().astimezone().strftime("%Y-%m-%d %H%M%S")))))
             CORRUPT["moved"] = True
         except OSError:
             pass
@@ -220,7 +220,7 @@ def write_state(data, base):
         if cur and str(cur.get("updated") or "") != str(base or ""):
             raise Stale()
         if STATE.exists():
-            bak = WORK / "백업" / ("상태 {}.json".format(datetime.now().strftime("%Y-%m-%d")))
+            bak = WORK / "백업" / ("상태 {}.json".format(datetime.now().astimezone().strftime("%Y-%m-%d")))
             if not bak.exists():
                 bak.parent.mkdir(exist_ok=True)
                 shutil.copyfile(str(STATE), str(bak))
@@ -317,7 +317,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def log_message(self, fmt, *args):
         if self.path.startswith("/api/"):
-            sys.stderr.write("[{}] {}\n".format(datetime.now().strftime("%H:%M:%S"), fmt % args))
+            sys.stderr.write("[{}] {}\n".format(datetime.now().astimezone().strftime("%H:%M:%S"), fmt % args))
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
@@ -453,7 +453,7 @@ class Handler(SimpleHTTPRequestHandler):
             res = ask_claude(prompt, model, rid, self.connection)
         except Cancelled:
             log_cancel(model)
-            sys.stderr.write("[{}] 요청이 중단되었습니다\n".format(datetime.now().strftime("%H:%M:%S")))
+            sys.stderr.write("[{}] 요청이 중단되었습니다\n".format(datetime.now().astimezone().strftime("%H:%M:%S")))
             try:
                 return self.send_json(499, {"error": "중단했습니다", "code": "cancelled"})
             except OSError:
