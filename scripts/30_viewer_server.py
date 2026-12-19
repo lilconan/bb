@@ -342,6 +342,8 @@ class Handler(SimpleHTTPRequestHandler):
                     return self.send_json(200, one) if one else self.send_json(404, {"error": "없는 선택지입니다"})
                 except (OSError, KeyError, ValueError) as e:
                     return self.send_json(503, {"error": "유형별 인기작 자료를 읽지 못했습니다(%s). scripts/31_build_works_index.py 와 32_build_cards.py 를 먼저 실행해 주세요" % e.__class__.__name__, "code": "noindex"})
+                except Exception as e:   # 예상하지 못한 오류도 응답 없이 끊지 않는다(끊기면 화면에는 '연결 프로그램이 꺼져 있음'으로 잘못 보인다)
+                    return self.send_json(500, {"error": "유형별 인기작 자료를 처리하다 오류가 났습니다(%s)" % e.__class__.__name__})
             if self.path.startswith("/api/usage"):
                 return self.send_json(200, usage_summary())
             if self.path.startswith("/api/store"):
@@ -385,6 +387,8 @@ class Handler(SimpleHTTPRequestHandler):
             except (OSError, KeyError, ValueError) as e:
                 # 색인 파일(data/index)이 없거나 형식이 맞지 않을 때
                 return self.send_json(503, {"error": "진단 색인을 읽지 못했습니다(%s). scripts/31_build_works_index.py 와 32_build_cards.py 를 먼저 실행해 주세요" % e.__class__.__name__, "code": "noindex"})
+            except Exception as e:   # 예상하지 못한 오류도 응답 없이 끊지 않는다
+                return self.send_json(500, {"error": "진단을 계산하다 오류가 났습니다(%s)" % e.__class__.__name__})
         if self.path.startswith(("/api/store", "/api/file")):
             try:
                 n = int(self.headers.get("Content-Length") or 0)

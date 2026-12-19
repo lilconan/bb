@@ -293,9 +293,11 @@ def norm_title(t):
 
 
 def load_options():
+    """뷰어의 선택지를 칸별로 읽는다. id는 '칸:선택지id'로 만든다. 같은 id를 여러 칸에서 쓰는 선택지가 있어서
+    (예: guide = 특수 설정 '가이드버스'이자 수 역할 '등급 미상의 가이드') 칸을 붙여야 서로 섞이지 않는다(2026-12-19 QA)."""
     js = u"""global.window={};require(process.argv[1]+"/viewer/data.js");require(process.argv[1]+"/viewer/options.js");
-const D=window.DATA,E=window.EXTRA,o={};for(const s of D.slots){o[s.id]=(s.options||[]).map(x=>({id:x.id,label:x.label,hand:1})).concat((E[s.id]||[]).map(x=>({id:x.id,label:x.label})));}
-for(const k in E)if(!o[k])o[k]=E[k].map(x=>({id:x.id,label:x.label}));process.stdout.write(JSON.stringify(o));"""
+const D=window.DATA,E=window.EXTRA,o={};for(const s of D.slots){o[s.id]=(s.options||[]).map(x=>({id:s.id+":"+x.id,label:x.label,hand:1})).concat((E[s.id]||[]).map(x=>({id:s.id+":"+x.id,label:x.label})));}
+for(const k in E)if(!o[k])o[k]=E[k].map(x=>({id:k+":"+x.id,label:x.label}));process.stdout.write(JSON.stringify(o));"""
     out = subprocess.run(["node", "-e", js, str(ROOT)], capture_output=True, check=True)
     return json.loads(out.stdout.decode("utf-8"))
 

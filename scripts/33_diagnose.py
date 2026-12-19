@@ -49,12 +49,13 @@ def _stamp():
 
 
 def load():
-    """색인을 읽어 둔다(처음 부를 때 몇 초 걸린다). 31·32번으로 색인을 다시 만들면 다음 요청에서 새로 읽는다."""
+    """색인을 읽어 둔다(처음 부를 때 몇 초 걸린다). 31·32번으로 색인을 다시 만들면 다음 요청에서 새로 읽는다.
+    다른 요청이 쓰고 있는 자료를 비우지 않도록, 새 자료를 다 만든 뒤 한 번에 바꿔 넣는다."""
+    global _DATA
     with _LOCK:
         st = _stamp()
         if _DATA and _DATA.get("stamp") == st:
             return _DATA
-        _DATA.clear()
         cards = json.load(io.open(IDX / "cards.json", encoding="utf-8"))
         groups = collections.OrderedDict()
         for line in io.open(IDX / "works.jsonl", encoding="utf-8"):
@@ -72,7 +73,7 @@ def load():
             units.append({"rep": rep, "opts": opts, "bucket": _bucket(rep), "also": [m["id"] for m in ms if m is not rep]})
             for o in opts:
                 inv[o].append(i)
-        _DATA.update(cards=cards, units=units, inv=inv, opt=cards["options"], stamp=st)
+        _DATA = {"cards": cards, "units": units, "inv": inv, "opt": cards["options"], "stamp": st}
         return _DATA
 
 
@@ -107,7 +108,7 @@ def diagnose(opt_ids):
     for o in mine:
         for i in inv.get(o, ()):
             shared_n[i] += 1
-    need = min(MIN_SHARED, len(mine)) or 1
+    need = MIN_SHARED   # 수집 자료에 나오는 내 선택지가 1개뿐이면 후보를 만들지 않는다(화면과 설명이 '2개 이상 겹치는 작품'이라고 말하므로)
     scored = collections.defaultdict(list)
     for i, n in shared_n.items():
         if n < need:
@@ -145,7 +146,7 @@ def diagnose(opt_ids):
     labels = {o: {"label": opt[o]["label"], "slot": opt[o]["slot"]} for o in set(mine_all) | set(have) if o in opt}
     return {"mine": [card(o) for o in mine_all], "absent": absent, "unknown": unknown_ids, "near": near,
             "distinct": distinct, "common_missing": common, "labels": labels,
-            "note": u"수집 자료(일본 소설 5.6만 편, AniList·MangaDex 약 2.6만 편)와 태그 겹침으로 계산했습니다. 가까운 작품이 없다고 독창적이라는 뜻은 아닙니다."}
+            "note": (u"내 선택지 가운데 수집 자료에 나오는 것이 %d개뿐이라 가까운 작품을 찾지 않았습니다. " % len(mine) if len(mine) < MIN_SHARED else u"") + u"수집 자료(일본 소설 5.6만 편, AniList·MangaDex 약 2.6만 편)와 태그 겹침으로 계산했습니다. 가까운 작품이 없다고 독창적이라는 뜻은 아닙니다."}
 
 
 def _print(res):
