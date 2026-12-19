@@ -173,7 +173,7 @@ def diagnose(opt_ids, verify=True):
         v = opt[o]
         return {"id": o, "label": v["label"], "slot": v["slot"], "share": v["share"], "idf": v["idf"], "with": v["with"][:5],
                 "in_near": have.get(o, 0), "of": len(pool)}   # 가까운 작품 몇 편이 이 선택지를 가졌는지(화면의 묶음과 설명에 쓴다)
-    judge = _judge(D, mine_all, absent, near, have, len(pool))
+    judge = _judge(D, mine_all, absent, near)
     # 추천마다 바꾼 뒤의 판단을 실제로 다시 계산해, 판단이 나빠지는 추천(예: 겹침 위험이 '높음'이 됨)은 내지 않는다(2026-12-20)
     def ok(frm, to):
         if not verify:
@@ -187,7 +187,7 @@ def diagnose(opt_ids, verify=True):
             "note": (f"내 선택지 가운데 수집 자료에 나오는 것이 {len(mine):d}개뿐이라 가까운 작품을 찾지 않았습니다. " if len(mine) < MIN_SHARED else "") + "수집 자료(일본 소설 5.6만 편, AniList·MangaDex 약 2.6만 편)와 태그 겹침으로 계산했습니다. 가까운 작품이 없다고 독창적이라는 뜻은 아닙니다."}
 
 
-def _judge(D, mine_all, absent, near, have, n_pool):
+def _judge(D, mine_all, absent, near):
     """네 가지 기준과 종합 판단. 화면은 이 값을 그대로 보여 주고, Claude 설명도 이 값을 근거로 쓴다."""
     ost = D["ostat"]
     # 수집 작품에 한 번도 나오지 않은 설정(n=0)도 드문지 알 수 없으므로 '판단에서 뺀 설정'으로 둔다
