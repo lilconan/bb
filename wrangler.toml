@@ -7,4 +7,4 @@ compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "bl-work"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "72e7ec2c-8e07-46bc-9130-c5647c54ad21"

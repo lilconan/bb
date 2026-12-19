@@ -96,6 +96,7 @@ BL 스토리 유튜브 AI 영상을 기획하는 프로젝트다. 수집한 자�
 
 - 뷰어를 Cloudflare Pages(`bl-story-lab`, https://bl-story-lab.pages.dev)에 **직접 업로드**로 올리고 **사이트 비밀번호**(아이디 bl, 비밀 값 SITE_PASSWORD)로 잠근다. Cloudflare Access 는 카드 등록이 필요해서 쓰지 않는다(사용자 결정). 자세한 구조와 순서는 `DEPLOY.md`.
 - 웹사이트에서 연 화면은 AI·저장·진단 요청을 **그 사람 컴퓨터의 연결 프로그램**(127.0.0.1:8791)으로 보내고, 그 컴퓨터의 Claude Code(그 사람의 구독)로 실행한다. 사용자의 컴퓨터와 계정은 쓰이지 않는다.
+- 웹 버전에서 '작업 이름'을 정하면 작업 내용이 웹사이트 저장소(D1 `bl-work`, `wrangler.toml`)에 저장되어 다른 컴퓨터에서 이어 쓴다(2026-12-20 사용자 결정: 쓰는 사람 손이 덜 가는 쪽, 사용자는 내용을 보지 않음).
 - `python3 scripts/34_build_site.py` 가 `site/`(화면, 색인 조각, 연결 프로그램 묶음)를 만든다. `site/` 와 색인은 깃에 올리지 않는다(작품 제목·주소, 성인 작품 포함).
 - 배포(`wrangler pages deploy`)는 매번 사용자 승인을 받는다. 사용자가 "배포"라고 하면 34번을 다시 돌린 뒤 승인을 받고 올린다.
 - 시험: `.claude/launch.json` 의 `site-test`(8793)로 site/ 를 띄우고 `http://127.0.0.1:8793/?web=1&api=<포트>` 로 연다. 연결 프로그램 묶음을 풀어 `BL_VIEWER_PORT`, `BL_SITE_ORIGINS=http://127.0.0.1:8793` 로 켠다.
