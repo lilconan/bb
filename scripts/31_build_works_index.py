@@ -471,13 +471,26 @@ def main():
     for w in works:
         if w["source"] != "mangadex":
             continue
-        cands = {}
-        for t in raws[w["id"]]:
+        cands, hits, first = {}, collections.defaultdict(set), {}
+        for pos, t in enumerate(raws[w["id"]]):
             n = norm_title(t)
             for a in idx.get(n, ()):
                 cands[a] = min(cands.get(a, 99), len(n))
+                hits[a].add(n)
+                first.setdefault(a, pos)   # MangaDex 제목 목록에서 처음 맞은 자리(자기 제목이 앞에, 실린 단편집 제목이 뒤에 온다)
         best = None
-        for a, ln in sorted(cands.items(), key=lambda kv: abs((by_id[kv[0]]["year"] or 0) - (w["year"] or 0))):
+        # 후보 순서를 늘 같게 정한다(예전에는 연도 차이만 보아서, 같은 차이인 후보끼리는 실행할 때마다 순서가 바뀌었다).
+        # 연도 차이가 작은 것 → 대표 제목끼리 맞는 것 → MangaDex 제목 목록의 앞쪽 이름과 맞는 것 → 겹치는 제목(원제, 로마자, 영어 등)이 더 많은 것
+        # → AniList 인기가 높은 것 → id 순서.
+        # MangaDex의 다른 이름 목록에는 같은 작가의 다른 작품이나 그 작품이 실린 단편집 제목이 섞여 있기도 해서,
+        # 다른 이름 하나만 맞은 후보보다 대표 제목이 맞거나 여러 제목이 맞은 후보가 같은 작품일 가능성이 높다
+        my_titles, my_main = {norm_title(t) for t in raws[w["id"]]}, norm_title(w["title"])
+        def rank(kv, wy=w["year"] or 0, hits=hits, first=first, main=my_main, mine=my_titles):
+            aw = by_id[kv[0]]
+            theirs = {norm_title(t) for t in raws[kv[0]]}
+            primary = (main in theirs) + (norm_title(aw["title"]) in mine)
+            return (abs((aw["year"] or 0) - wy), -primary, first[kv[0]], -len(hits[kv[0]]), -((aw.get("pop") or {}).get("popularity") or 0), kv[0])
+        for a, ln in sorted(cands.items(), key=rank):
             aw = by_id[a]
             if aw["country"] and w["country"] and aw["country"] != w["country"]:
                 rejected["원어 국가 다름"] += 1
