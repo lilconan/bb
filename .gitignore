@@ -13,3 +13,4 @@ __pycache__/
 작업-시험/
 .ruff_cache/
 site/
+.wrangler/
