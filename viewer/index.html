@@ -2259,7 +2259,8 @@ function dgJudgeCol(r){
 function dgNeed(J){
   var f = J.familiar, R = J.rules;
   if(J.verdict === "너무 닮음") return { n: Math.max(1, J.overlap.shared - R.close_shared[0] + 1), what: "가장 닮은 작품과 겹친 설정을 다른 설정으로" };
-  if(J.verdict === "너무 낯섦") return { n: Math.max(1, Math.ceil(R.familiar_min * f.of - f.n - 1e-9)), what: "드문 설정을 익숙한 설정으로" };
+  // 드문 설정 하나를 익숙한 설정으로 바꾸면 익숙한 설정은 하나 늘고 차별점은 하나 준다. 둘 다 풀리는 수(가운데 '적당함')를 알려 준다
+  if(J.verdict === "너무 낯섦") return { n: Math.max(1, Math.ceil(R.familiar_min * f.of - f.n - 1e-9), J.rare.n - (R.rare_many - 1)), what: "드문 설정을 익숙한 설정으로" };
   if(J.verdict === "흔함") return { n: 1, what: "드물지만 반응이 좋은 설정을 더하거나 익숙한 설정을 드문 설정으로" };
   if(J.lean === "낯선 쪽") return { n: J.rare.n - (R.rare_many - 1), what: "차별점을 익숙한 설정으로" };
   return null;
