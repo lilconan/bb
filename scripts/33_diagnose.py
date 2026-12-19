@@ -34,6 +34,7 @@ RARE_MANY = 3          # 드문 설정이 3개 이상이면 낯선 쪽(수집 �
 CLOSE_SHARED = (4, 5)  # 한 작품과 겹친 설정 수: 4개면 '주의', 5개 이상이면 '높음'
 CLOSE_RATIO = (0.5, 0.6)  # 그 작품 설정 중 겹친 비율: 50%면 '주의', 60% 이상이면 '높음'(두 조건을 함께 본다)
 POP_HIGH, POP_LOW = 60, 42
+TRAIT_SLOTS = {"top_nature", "top_attitude", "bot_nature", "bot_attitude"}   # 성격·태도: 인물의 색깔이라 차별점·익숙함 판단에 세지 않고 따로 보여 준다(2026-12-20)
 KEEP_SLOTS = {"era"}   # 시대·세계는 이야기 전체를 바꾸므로 바꾸기 추천에서 뺀다
 SUGGEST_MIN_N = 100    # 추천하는 설정은 작품이 100편 이상인 것만(인기 값이 흔들리지 않게)  # 설정의 인기 백분위(같은 출처 안에서 중간값): 60 이상 '인기 높음', 42 이하 '인기 낮음'
 BUCKET_NAMES = {"jp": "일본 소설", "jp18": "일본 소설(성인)", "en": "AniList·MangaDex", "en18": "AniList·MangaDex(성인)"}
@@ -183,17 +184,22 @@ def diagnose(opt_ids):
 def _judge(D, mine_all, absent, near, have, n_pool):
     """네 가지 기준과 종합 판단. 화면은 이 값을 그대로 보여 주고, Claude 설명도 이 값을 근거로 쓴다."""
     ost = D["ostat"]
+    # 수집 작품에 한 번도 나오지 않은 설정(n=0)도 드문지 알 수 없으므로 '판단에서 뺀 설정'으로 둔다
+    absent = list(absent) + [o for o in mine_all if o not in absent and not ost.get(o, {}).get("n")]
     known = [o for o in mine_all if o not in absent]
     rows = []
     for o in known:
-        st = ost.get(o, {"n": 0, "share": 0, "pop": None})
+        st = ost[o]
+        trait = D["opt"].get(o, {}).get("slot") in TRAIT_SLOTS
         familiar = st["share"] >= COMMON_SHARE
-        rare_near = n_pool >= MIN_POOL and have.get(o, 0) <= n_pool * 0.2
-        rows.append({"id": o, "n": st["n"], "share": st["share"], "pop": st["pop"], "familiar": familiar,
-                     "rare": (not familiar) or rare_near})
-    n = len(known)
-    fam = [r for r in rows if r["familiar"]]
-    rare = [r for r in rows if r["rare"]]   # 수집 자료에 없는 설정은 드문지 알 수 없으므로 세지 않고 따로 알린다
+        # 차별점은 수집 작품의 0.2% 미만인 설정만 센다. 예전에는 '가까운 작품 중 20% 이하만 가진 설정'도 셌는데,
+        # 소설에서는 설정을 20개 넘게 뽑아서 가까운 작품과 겹치는 설정이 몇 개뿐이라 흔한 설정까지 거의 다 차별점이 됐다(2026-12-20)
+        rows.append({"id": o, "n": st["n"], "share": st["share"], "pop": st["pop"], "trait": trait,
+                     "familiar": familiar and not trait, "rare": not familiar and not trait})
+    story = [r for r in rows if not r["trait"]]
+    n = len(story)
+    fam = [r for r in story if r["familiar"]]
+    rare = [r for r in story if r["rare"]]
     pops = [r["pop"] for r in rows if r["pop"] is not None]
     demand = round(sum(pops) / len(pops), 1) if pops else None
     # 가장 닮은 작품: 겹친 설정 수가 많고, 그 작품 설정 중 겹친 비율이 큰 순서
@@ -223,7 +229,8 @@ def _judge(D, mine_all, absent, near, have, n_pool):
     return {
         "verdict": verdict, "lean": lean,
         "familiar": {"n": len(fam), "of": n, "ids": [r["id"] for r in fam]},
-        "rare": {"n": len(rare), "ids": [r["id"] for r in rare]}, "absent": list(absent),
+        "rare": {"n": len(rare), "ids": [r["id"] for r in rare]}, "absent": absent,
+        "trait": {"n": len(rows) - n, "ids": [r["id"] for r in rows if r["trait"]]},
         "demand": {"avg": demand, "level": None if demand is None else ("높음" if demand >= POP_HIGH else "낮음" if demand <= POP_LOW else "보통"),
                    "rows": sorted([{"id": r["id"], "pop": r["pop"]} for r in rows if r["pop"] is not None], key=lambda r: -r["pop"])},
         "overlap": {"level": risk, "bucket": best[1] if best else None, "work": best[2]["id"] if best else None,
@@ -262,7 +269,7 @@ def _suggest(D, mine_all, J, limit=4):
         if slot in KEEP_SLOTS:
             continue
         base = r["pop"] if r["pop"] is not None else 50
-        want_familiar = verdict == "너무 낯섦" and not r["familiar"]
+        want_familiar = verdict == "너무 낯섦" and not r["familiar"] and not r["trait"]
         want_rare = verdict == "흔함" and r["familiar"]
         want_pop = r["pop"] is not None and r["pop"] <= POP_LOW
         want_break = verdict == "너무 닮음" and o in J["overlap"]["shared_ids"]
