@@ -11,6 +11,7 @@
 뷰어 연결 프로그램(30번)이 /api/diagnose 에서 불러 쓴다. 직접 실행하면 시험 결과를 보여 준다:
   python3 scripts/33_diagnose.py 오메가버스 "넘을 수 없는 신분 차이" 집착한다
 """
+import bisect
 import collections
 import io
 import json
@@ -25,6 +26,16 @@ MIN_SHARED = 2
 THEIRS_W = 0.3   # 그 작품에만 있는 선택지를 얼마나 깎을지(1이면 Jaccard)
 MIN_POOL = 5      # 가까운 작품이 이보다 적으면 차별점·흔히 가진 것을 계산하지 않는다(한두 편으로는 '드물다·흔하다'를 말할 수 없다)
 VERY_CLOSE = 0.6     # 이 유사도 이상이고 겹친 선택지가 4개 이상이면 '매우 가까움'으로 표시한다(참고용)
+# 판단 기준(2026-12-19). 숫자는 자료에서 계산하고, 나누는 선은 아래 값으로 정한다. 근거는 reports/진단 판단 기준.md
+COMMON_SHARE = 0.2     # 수집 작품의 0.2% 이상(약 130편)에 나오는 설정은 '익숙한 설정', 그보다 적으면 '드문 설정'
+MIN_POP_N = 30         # 작품이 이보다 적은 설정은 인기를 계산하지 않는다
+FAMILIAR_MIN = 0.3     # 익숙한 설정이 30%보다 적으면 '너무 낯섦'
+RARE_MANY = 3          # 드문 설정이 3개 이상이면 낯선 쪽(수집 자료에서 드문 설정 3개 이상 작품은 인기가 조금 낮다)
+CLOSE_SHARED = (4, 5)  # 한 작품과 겹친 설정 수: 4개면 '주의', 5개 이상이면 '높음'
+CLOSE_RATIO = (0.5, 0.6)  # 그 작품 설정 중 겹친 비율: 50%면 '주의', 60% 이상이면 '높음'(두 조건을 함께 본다)
+POP_HIGH, POP_LOW = 60, 42
+KEEP_SLOTS = {"era"}   # 시대·세계는 이야기 전체를 바꾸므로 바꾸기 추천에서 뺀다
+SUGGEST_MIN_N = 100    # 추천하는 설정은 작품이 100편 이상인 것만(인기 값이 흔들리지 않게)  # 설정의 인기 백분위(같은 출처 안에서 중간값): 60 이상 '인기 높음', 42 이하 '인기 낮음'
 BUCKET_NAMES = {"jp": u"일본 소설", "jp18": u"일본 소설(성인)", "en": u"AniList·MangaDex", "en18": u"AniList·MangaDex(성인)"}
 
 _DATA = {}
@@ -73,7 +84,21 @@ def load():
             units.append({"rep": rep, "opts": opts, "bucket": _bucket(rep), "also": [m["id"] for m in ms if m is not rep]})
             for o in opts:
                 inv[o].append(i)
-        _DATA = {"cards": cards, "units": units, "inv": inv, "opt": cards["options"], "stamp": st}
+        # 인기 백분위: 같은 출처 안에서 몇 %의 작품보다 인기 있는가(같은 값은 가운데 순위)
+        pops = collections.defaultdict(list)
+        for u in units:
+            pops[u["bucket"]].append(_pop(u["rep"]) or 0)
+        for b in pops:
+            pops[b].sort()
+        for u in units:
+            L, p = pops[u["bucket"]], _pop(u["rep"]) or 0
+            u["pct"] = 50.0 * (bisect.bisect_left(L, p) + bisect.bisect_right(L, p)) / len(L)
+        ostat = {}
+        for o, ix in inv.items():
+            ps = sorted(units[i]["pct"] for i in ix)
+            ostat[o] = {"n": len(ix), "share": round(100.0 * len(ix) / len(units), 3),
+                        "pop": round(ps[len(ps) // 2], 1) if len(ps) >= MIN_POP_N else None}
+        _DATA = {"cards": cards, "units": units, "inv": inv, "opt": cards["options"], "ostat": ostat, "stamp": st}
         return _DATA
 
 
@@ -130,6 +155,7 @@ def diagnose(opt_ids):
             pool.append(u)
             out.append({"id": r["id"], "title": r["title"], "year": r["year"], "url": r["url"], "popularity": pop, "similarity": round(sim, 3),
                         "very_close": sim >= VERY_CLOSE and len(inter) >= 4,
+                        "n_theirs": len(u["opts"]), "pop_pct": round(u["pct"]),
                         "shared": sorted(inter, key=lambda o: -idf(o)), "only_theirs": sorted(u["opts"] - mine, key=lambda o: -idf(o))[:8],
                         "also": u["also"]})
         near[b] = {"name": BUCKET_NAMES.get(b, b), "candidates": len(lst), "works": out}
@@ -144,10 +170,132 @@ def diagnose(opt_ids):
         v = opt[o]
         return {"id": o, "label": v["label"], "slot": v["slot"], "share": v["share"], "idf": v["idf"], "with": v["with"][:5],
                 "in_near": have.get(o, 0), "of": len(pool)}   # 가까운 작품 몇 편이 이 선택지를 가졌는지(화면의 묶음과 설명에 쓴다)
-    labels = {o: {"label": opt[o]["label"], "slot": opt[o]["slot"]} for o in set(mine_all) | set(have) if o in opt}
-    return {"mine": [card(o) for o in mine_all], "absent": absent, "unknown": unknown_ids, "near": near,
+    judge = _judge(D, mine_all, absent, near, have, len(pool))
+    sug = _suggest(D, mine_all, judge)
+    labels = {o: {"label": opt[o]["label"], "slot": opt[o]["slot"]} for o in set(mine_all) | set(have) | {x["to"] for x in sug if x.get("to")} if o in opt}
+    return {"judge": judge, "suggest": sug, "mine": [card(o) for o in mine_all], "absent": absent, "unknown": unknown_ids, "near": near,
             "distinct": distinct, "common_missing": common, "labels": labels,
             "note": (u"내 선택지 가운데 수집 자료에 나오는 것이 %d개뿐이라 가까운 작품을 찾지 않았습니다. " % len(mine) if len(mine) < MIN_SHARED else u"") + u"수집 자료(일본 소설 5.6만 편, AniList·MangaDex 약 2.6만 편)와 태그 겹침으로 계산했습니다. 가까운 작품이 없다고 독창적이라는 뜻은 아닙니다."}
+
+
+def _judge(D, mine_all, absent, near, have, n_pool):
+    """네 가지 기준과 종합 판단. 화면은 이 값을 그대로 보여 주고, Claude 설명도 이 값을 근거로 쓴다."""
+    ost = D["ostat"]
+    known = [o for o in mine_all if o not in absent]
+    rows = []
+    for o in known:
+        st = ost.get(o, {"n": 0, "share": 0, "pop": None})
+        familiar = st["share"] >= COMMON_SHARE
+        rare_near = n_pool >= MIN_POOL and have.get(o, 0) <= n_pool * 0.2
+        rows.append({"id": o, "n": st["n"], "share": st["share"], "pop": st["pop"], "familiar": familiar,
+                     "rare": (not familiar) or rare_near})
+    n = len(known)
+    fam = [r for r in rows if r["familiar"]]
+    rare = [r for r in rows if r["rare"]]   # 수집 자료에 없는 설정은 드문지 알 수 없으므로 세지 않고 따로 알린다
+    pops = [r["pop"] for r in rows if r["pop"] is not None]
+    demand = round(sum(pops) / len(pops), 1) if pops else None
+    # 가장 닮은 작품: 겹친 설정 수가 많고, 그 작품 설정 중 겹친 비율이 큰 순서
+    best = None
+    for b, v in near.items():
+        for w in v["works"]:
+            k = (len(w["shared"]), len(w["shared"]) / max(1, w["n_theirs"]))
+            if best is None or k > best[0]:
+                best = (k, b, w)
+    risk = "낮음"
+    if best:
+        (sh, ratio), _, _ = best
+        if sh >= CLOSE_SHARED[1] and ratio >= CLOSE_RATIO[1]:
+            risk = "높음"
+        elif sh >= CLOSE_SHARED[0] and ratio >= CLOSE_RATIO[0]:
+            risk = "주의"
+    fam_ratio = len(fam) / n if n else 0
+    if risk == "높음":
+        verdict = "너무 닮음"
+    elif n and fam_ratio < FAMILIAR_MIN:
+        verdict = "너무 낯섦"
+    elif not rare:
+        verdict = "흔함"
+    else:
+        verdict = "적당함"
+    lean = "낯선 쪽" if verdict == "적당함" and len(rare) >= RARE_MANY else ("익숙한 쪽" if verdict == "적당함" and len(rare) == 1 else "")
+    return {
+        "verdict": verdict, "lean": lean,
+        "familiar": {"n": len(fam), "of": n, "ids": [r["id"] for r in fam]},
+        "rare": {"n": len(rare), "ids": [r["id"] for r in rare]}, "absent": list(absent),
+        "demand": {"avg": demand, "level": None if demand is None else ("높음" if demand >= POP_HIGH else "낮음" if demand <= POP_LOW else "보통"),
+                   "rows": sorted([{"id": r["id"], "pop": r["pop"]} for r in rows if r["pop"] is not None], key=lambda r: -r["pop"])},
+        "overlap": {"level": risk, "bucket": best[1] if best else None, "work": best[2]["id"] if best else None,
+                    "shared": len(best[2]["shared"]) if best else 0, "of_mine": n, "of_theirs": best[2]["n_theirs"] if best else 0,
+                    "shared_ids": best[2]["shared"] if best else []},
+        "rows": rows,
+        "rules": {"common_share": COMMON_SHARE, "familiar_min": FAMILIAR_MIN, "rare_many": RARE_MANY, "close_shared": CLOSE_SHARED,
+                  "close_ratio": CLOSE_RATIO, "pop_high": POP_HIGH, "pop_low": POP_LOW},
+    }
+
+
+def _suggest(D, mine_all, J, limit=4):
+    """같은 칸의 다른 설정으로 바꿨을 때 판단이 좋아지는 것을 고른다(AI 없이 계산)."""
+    opt, ost, inv = D["opt"], D["ostat"], D["inv"]
+    mine = set(mine_all)
+    slots_used = {opt[o]["slot"] for o in mine_all if o in opt}
+    by_slot = collections.defaultdict(list)
+    for o, v in opt.items():
+        st = ost.get(o)
+        if st and st["pop"] is not None and st["n"] >= SUGGEST_MIN_N and o not in mine:
+            by_slot[v["slot"]].append(o)
+    # 내 다른 설정과 함께 잘 나오는 정도(맞지 않는 조합을 추천하지 않으려고)
+    def fit(o):
+        s = set(inv.get(o, ()))
+        return sum(1 for m in mine_all if m != o and s.intersection(inv.get(m, ()))) if s else 0
+    # 시대·세계와 어울리는가: 그 설정을 가진 작품 중 내 시대·세계인 작품 비율이 전체 비율의 절반은 되어야 한다(현대물에 '기사단장'을 추천하지 않게)
+    keep = [m for m in mine_all if m in opt and opt[m]["slot"] in KEEP_SLOTS and inv.get(m)]
+    def era_ok(c):
+        s = set(inv.get(c, ()))
+        return all(len(s.intersection(inv[m])) / len(s) >= 0.5 * len(inv[m]) / len(D["units"]) for m in keep) if s else False
+    out = []
+    verdict = J["verdict"]
+    soften = J["lean"] == "낯선 쪽"
+    for r in sorted(J["rows"], key=lambda r: (r["pop"] is not None, r["pop"] or 0)):
+        o, slot = r["id"], opt[r["id"]]["slot"]
+        if slot in KEEP_SLOTS:
+            continue
+        base = r["pop"] if r["pop"] is not None else 50
+        want_familiar = verdict == "너무 낯섦" and not r["familiar"]
+        want_rare = verdict == "흔함" and r["familiar"]
+        want_pop = r["pop"] is not None and r["pop"] <= POP_LOW
+        want_break = verdict == "너무 닮음" and o in J["overlap"]["shared_ids"]
+        want_soft = soften and r["rare"] and not r["familiar"]   # 드문 설정이 많으면 하나쯤 익숙한 설정으로
+        want_familiar = want_familiar or want_soft
+        if not (want_familiar or want_rare or want_pop or want_break):
+            continue
+        cands = []
+        for c in by_slot.get(slot, ()):
+            st = ost[c]
+            fam_c = st["share"] >= COMMON_SHARE
+            if want_familiar and not fam_c:
+                continue
+            if want_rare and fam_c:
+                continue
+            gain = st["pop"] - base
+            if gain < 8 and not (want_familiar or want_rare or want_break):
+                continue
+            f = fit(c)
+            if f < 2 or not era_ok(c):   # 내 다른 설정과 함께 나온 적이 거의 없으면 어울리지 않는 조합일 수 있다
+                continue
+            cands.append((f, gain, c))
+        cands.sort(key=lambda x: -x[1])
+        for f, gain, c in cands[:1]:
+            why = ("드문 설정이 많아 하나를 익숙한 설정으로 바꿉니다" if want_soft else "익숙한 설정을 늘립니다" if want_familiar else "차별점을 하나 만듭니다" if want_rare
+                   else "가장 닮은 작품과 겹치는 설정을 바꿉니다" if want_break else "독자 반응이 더 좋은 설정입니다")
+            out.append({"from": o, "to": c, "slot": slot, "pop_from": r["pop"], "pop_to": ost[c]["pop"], "fits": f, "why": why})
+    # 흔한 조합이면 아직 비어 있는 칸에 인기 있는 드문 설정을 더해 보기
+    if verdict == "흔함":
+        extra = [(ost[c]["pop"], c) for s, lst in by_slot.items() if s not in slots_used for c in lst
+                 if ost[c]["share"] < COMMON_SHARE and ost[c]["pop"] >= POP_HIGH and era_ok(c) and fit(c) >= 2]
+        for p, c in sorted(extra, reverse=True)[:2]:
+            out.append({"from": None, "to": c, "slot": opt[c]["slot"], "pop_from": None, "pop_to": p, "fits": fit(c), "why": "비어 있는 칸에 드물지만 반응이 좋은 설정을 더합니다"})
+    out.sort(key=lambda x: -((x["pop_to"] or 0) - (x["pop_from"] or 50)))
+    return out[:limit]
 
 
 def _print(res):
@@ -161,6 +309,14 @@ def _print(res):
         for w in v["works"][:5]:
             print(u"  %.3f %s %s | 겹침: %s | 그쪽만: %s" % (w["similarity"], u"★" if w["very_close"] else u" ", w["title"][:28], u", ".join(lab(o) for o in w["shared"]),
                                                        u", ".join(lab(o) for o in w["only_theirs"][:4])))
+    J = res["judge"]
+    print(u"\n[종합] %s %s | 익숙한 설정 %d/%d | 드문 설정 %d | 독자 반응 %s(%s) | 겹침 위험 %s(%d개 겹침, 그 작품 %d개 중)" % (
+        J["verdict"], J["lean"], J["familiar"]["n"], J["familiar"]["of"], J["rare"]["n"], J["demand"]["avg"], J["demand"]["level"],
+        J["overlap"]["level"], J["overlap"]["shared"], J["overlap"]["of_theirs"]))
+    for r in J["rows"]:
+        print(u"   %s 비율 %.2f%% 인기 %s %s%s" % (lab(r["id"]), r["share"], r["pop"], u"익숙" if r["familiar"] else u"드묾", u" 차별" if r["rare"] else u""))
+    for x in res["suggest"]:
+        print(u" 추천: %s → %s (인기 %s → %s, 함께 나온 내 설정 %d개) %s" % (lab(x["from"]) if x["from"] else u"(추가)", lab(x["to"]), x["pop_from"], x["pop_to"], x["fits"], x["why"]))
     print(u"\n차별점(가까운 작품에 드문 내 선택지): " + u", ".join(u"%s(%d/%d)" % (lab(d["id"]), d["in_near"], d["of"]) for d in res["distinct"]))
     print(u"가까운 작품들이 흔히 가진 것: " + u", ".join(u"%s(%d/%d)" % (lab(d["id"]), d["in_near"], d["of"]) for d in res["common_missing"]))
 
