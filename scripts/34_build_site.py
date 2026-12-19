@@ -7,7 +7,7 @@
   index/version.json 이 지금 버전과 조각 이름을 알려 준다.
 - 연결 프로그램 묶음: download/BL-connector.zip (30_viewer_server.py, 33_diagnose.py, 맥·윈도우 켜기 파일, 안내)
 - 사이트는 비밀번호로 잠근다(2026-12-19 사용자 결정: Cloudflare Access는 카드 등록이 필요해서 쓰지 않음).
-  _worker.js 가 모든 요청에 브라우저 기본 로그인 창(아이디 bl, 비밀번호는 Cloudflare 비밀 값 SITE_PASSWORD)을 띄운다.
+  _worker.js 가 비밀번호 칸 하나만 있는 화면을 보여 주고(비밀번호는 Cloudflare 비밀 값 SITE_PASSWORD), 맞으면 30일 쓰는 쿠키를 준다.
   비밀 값이 없으면 아무도 들어오지 못한다(잠긴 채로 시작). 비밀번호 등록: npx wrangler@latest pages secret put SITE_PASSWORD --project-name bl-story-lab
 - 검색엔진에도 올리지 않는다(robots.txt, X-Robots-Tag).
 
@@ -73,34 +73,60 @@ HEADERS = """/*
   Cache-Control: no-cache
 """
 # 비밀번호 문. Pages 의 고급 모드(_worker.js)로 모든 요청을 먼저 받는다. 캐시 머리글도 여기서 붙인다(_headers 와 같은 규칙)
-WORKER = r"""// BL 뷰어 웹사이트의 비밀번호 문. scripts/34_build_site.py 가 만든다. 직접 고치지 않는다.
-const USER = "bl";
-function same(a, b) {   // 걸리는 시간으로 비밀번호를 짐작하지 못하게 끝까지 비교한다
+WORKER = r"""// BL 뷰어 웹사이트의 비밀번호 화면. scripts/34_build_site.py 가 만든다. 직접 고치지 않는다.
+// 비밀번호(Cloudflare 비밀 값 SITE_PASSWORD)를 맞게 넣으면 30일 동안 쓰는 표(쿠키)를 준다. 비밀번호를 바꾸면 예전 표는 모두 무효가 된다.
+const DAYS = 30, COOKIE = "bl_pass";
+const enc = new TextEncoder();
+function b64(buf) { return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+async function sign(pw, exp) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(pw), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return b64(await crypto.subtle.sign("HMAC", key, enc.encode("bl-viewer:" + exp)));
+}
+function same(a, b) {   // 걸리는 시간으로 값을 짐작하지 못하게 끝까지 비교한다
   if (a.length !== b.length) return false;
   let d = 0;
   for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return d === 0;
 }
-function deny(msg, status) {
-  return new Response(msg, { status, headers: { "WWW-Authenticate": 'Basic realm="BL viewer", charset="UTF-8"', "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" } });
+async function passed(request, pw) {
+  const m = (request.headers.get("Cookie") || "").match(new RegExp("(?:^|;\\s*)" + COOKIE + "=(\\d+)\\.([A-Za-z0-9_-]+)"));
+  if (!m || +m[1] < Date.now() / 1000) return false;
+  return same(m[2], await sign(pw, m[1]));
+}
+const NOSTORE = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer" };
+function page(msg, status) {
+  const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>디자인 레퍼런스 분석</title>
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#F5F6F8;color:#191F28;font:15px/1.5 Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+form{width:min(380px,calc(100vw - 32px));background:#fff;border-radius:26px;box-shadow:0 12px 40px rgba(17,24,39,.12);padding:32px 28px}
+.b{display:flex;gap:10px;align-items:center;margin-bottom:22px}.b i{width:32px;height:32px;border-radius:10px;background:#10AB7D;color:#fff;display:grid;place-items:center;font-style:normal;font-weight:700}.b strong{font-size:16px}
+label{display:block;font-size:13.5px;font-weight:600;color:#4E5968;margin-bottom:8px}
+input{width:100%;height:48px;border:0;border-radius:14px;box-shadow:inset 0 0 0 1px #D1D6DB;padding:0 16px;font:inherit;font-size:16px;outline:none}input:focus{box-shadow:inset 0 0 0 2px #10AB7D}
+button{width:100%;height:48px;margin-top:14px;border:0;border-radius:14px;background:#10AB7D;color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer}button:hover{background:#0E9A70}
+p{margin:12px 0 0;font-size:13.5px;color:#E5484D;min-height:20px}</style></head>
+<body><form method="post" action="/__login"><div class="b"><i>#</i><strong>디자인 레퍼런스 분석</strong></div>
+<label for="pw">비밀번호</label><input id="pw" name="pw" type="password" autocomplete="current-password" autofocus required>
+<button type="submit">들어가기</button><p>${msg}</p></form></body></html>`;
+  return new Response(html, { status, headers: { "Content-Type": "text/html; charset=utf-8", ...NOSTORE } });
 }
 export default {
   async fetch(request, env) {
     const pw = env.SITE_PASSWORD || "";
-    if (pw.length < 8) return deny("사이트 비밀번호가 아직 정해지지 않았습니다.", 503);
-    const h = request.headers.get("Authorization") || "";
-    let ok = false;
-    if (h.startsWith("Basic ")) {
-      try {
-        const raw = new TextDecoder().decode(Uint8Array.from(atob(h.slice(6)), (c) => c.charCodeAt(0)));
-        const i = raw.indexOf(":");
-        ok = i >= 0 && same(raw.slice(0, i), USER) & same(raw.slice(i + 1), pw);
-      } catch (e) { ok = false; }
+    if (pw.length < 8) return new Response("사이트 비밀번호가 아직 정해지지 않았습니다.", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8", ...NOSTORE } });
+    const url = new URL(request.url);
+    if (url.pathname === "/__login" && request.method === "POST") {
+      const form = await request.formData().catch(() => null);
+      const given = form ? String(form.get("pw") || "") : "";
+      if (!same(given, pw)) return page("비밀번호가 맞지 않습니다.", 401);
+      const exp = String(Math.floor(Date.now() / 1000) + DAYS * 86400);
+      return new Response(null, { status: 303, headers: { Location: "/", "Set-Cookie": `${COOKIE}=${exp}.${await sign(pw, exp)}; Path=/; Max-Age=${DAYS * 86400}; HttpOnly; Secure; SameSite=Lax`, ...NOSTORE } });
     }
-    if (!ok) return deny("비밀번호가 필요합니다.", 401);
+    if (!(await passed(request, pw))) {
+      // 화면을 여는 요청에는 비밀번호 화면을, 파일 요청(색인, zip 등)에는 401 만 돌려준다
+      return (request.headers.get("Accept") || "").includes("text/html") ? page("", 401) : new Response("비밀번호가 필요합니다.", { status: 401, headers: { "Content-Type": "text/plain; charset=utf-8", ...NOSTORE } });
+    }
     const res = await env.ASSETS.fetch(request);
     const out = new Response(res.body, res);
-    const p = new URL(request.url).pathname;
+    const p = url.pathname;
     out.headers.set("Cache-Control", p.startsWith("/index/") && p !== "/index/version.json" ? "private, max-age=31536000, immutable" : "no-cache, private");
     out.headers.set("X-Robots-Tag", "noindex, nofollow");
     out.headers.set("X-Content-Type-Options", "nosniff");
