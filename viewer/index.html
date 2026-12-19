@@ -436,6 +436,10 @@ body.dgopen .dg{transform:none}
 .dgbody .dghelp{font-size:13.5px;color:var(--text-2);line-height:1.6;margin:0 0 12px}
 .dgbody .dgcount{font-size:12.5px;color:var(--text-3);margin-left:auto;white-space:nowrap}
 .dgbody textarea.over{box-shadow:inset 0 0 0 2px var(--green);background:var(--green-bg)}
+.dgmodel{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+.dgmodel label{font-size:13.5px;font-weight:600;color:var(--ink)}
+.dgmodel .aisel{height:36px;font-size:13.5px;padding:0 32px 0 14px}
+.dgmodel span{font-size:12.5px;color:var(--text-3)}
 .dgfile{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
 .dgfile .btn.sm{height:34px;padding:0 14px;font-size:13.5px}
 .dgfile .dgfn{font-size:12.5px;color:var(--text-3);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}
@@ -593,7 +597,7 @@ body.gwopen .gw{display:block}
         <div class="seg" id="segWild"><button data-v="0">안 섞기</button><button data-v="1">하나만</button><button data-v="9">마음껏</button></div></div>
       <div class="orow"><h4>조합 맞추기<button type="button" class="q" aria-label="다시 뽑을 때 시대와 세계관이 맞지 않는 설정이 함께 나오지 않게 합니다. 예를 들어 사극에 재벌 회장, 다크 판타지에 스포츠 브랜드 본사 같은 조합을 막습니다. &#39;아무거나&#39;를 고르면 엉뚱한 조합도 나옵니다." data-tip="다시 뽑을 때 시대와 세계관이 맞지 않는 설정이 함께 나오지 않게 합니다. 예를 들어 사극에 재벌 회장, 다크 판타지에 스포츠 브랜드 본사 같은 조합을 막습니다. &#39;아무거나&#39;를 고르면 엉뚱한 조합도 나옵니다.">?</button></h4>
         <div class="seg" id="segStrict"><button data-v="1">시대에 맞게</button><button data-v="0">아무거나</button></div></div>
-      <div class="orow model"><h4>AI 모델<button type="button" class="q" id="modelHelp" data-tip="기획 쓰기, 인물 시트, 내 이야기 나누기에 모두 이 모델을 씁니다.">?</button></h4>
+      <div class="orow model"><h4>AI 모델<button type="button" class="q" id="modelHelp" data-tip="기획 쓰기, 인물 시트, 내 이야기 나누기에 이 모델을 씁니다. 내 소설 진단은 진단 서랍에서 따로 고릅니다(기본 Sonnet).">?</button></h4>
         <select class="aisel" id="aiModel" aria-label="글을 쓸 AI 모델"></select></div>
     </div>
     <div class="sec saved">
@@ -1874,7 +1878,15 @@ $("imGo").onclick = analyze; $("imApply").onclick = applyImport;
    2) 연결 프로그램이 수집 작품과 겹침을 계산한다(/api/diagnose, scripts/33_diagnose.py, AI를 쓰지 않음).
    3) Claude가 그 계산 표로 설명문을 쓴다(/api/ai). 수집 작품의 제목과 줄거리는 Claude에 보내지 않는다.
    작품 제목은 기본으로 숨기고 '제목 보기'를 누르면 보인다(2026-12-18 사용자 결정). */
-var DG = null, DGD = KEY + "-dgdraft", DGR = KEY + "-diag", DG_MAX = 34000;
+var DG = null, DGD = KEY + "-dgdraft", DGR = KEY + "-diag", DGM = KEY + "-dgmodel", DG_MAX = 34000;
+// 진단에 쓰는 모델. 기본은 Sonnet이다(시험에서 분류 결과가 Opus와 같고, 빠르고 멈추지 않았다). 서랍에서 바꾸면 따로 기억한다
+function dgModel(){
+  var saved = ""; try{ saved = localStorage.getItem(DGM) || ""; }catch(e){}
+  var ok = function(id){ return id === "gemini" || CLAUDE_MODELS.some(function(m){ return m.id === id; }); };
+  if(saved && ok(saved)) return saved;
+  if(ok("sonnet")) return "sonnet";
+  return aiModel();
+}
 var DG_SRC = [["jp18", "일본 소설(성인)"], ["jp", "일본 소설"], ["en18", "AniList·MangaDex(성인)"], ["en", "AniList·MangaDex"]];
 var DG_EYE = '<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 // 칸만 다르고 이름이 같은 선택지(공의 '집착한다'와 수의 '집착한다')는 구역 이름을 붙여 구별한다
@@ -1909,12 +1921,17 @@ function dgRender(){
     var dr = ""; try{ dr = localStorage.getItem(DGD) || ""; }catch(e){}
     $("dgSub").textContent = "써 둔 소설을 붙여 넣으면 수집한 작품 8만여 편 가운데 어디에 가까운지 알려 줍니다";
     b.innerHTML = '<p class="dghelp">소설 본문이나 자세한 줄거리를 붙여 넣거나, .md · .txt 파일을 불러와 주세요. Claude가 이야기를 선택지로 나눈 뒤, 수집한 일본 소설·만화와 겹치는 정도를 계산하고 설명합니다. 수집 작품의 제목과 줄거리는 Claude에 보내지 않습니다.</p>'
+      + '<div class="dgmodel"><label for="dgModel">진단에 쓸 모델</label><select class="aisel" id="dgModel">'
+      + CLAUDE_MODELS.map(function(m){ return '<option value="' + esc(m.id) + '">' + esc(m.label) + (m.id === "sonnet" ? ' (기본)' : '') + '</option>'; }).join("") + '<option value="gemini">Gemini (키 필요)</option></select>'
+      + '<span>왼쪽 바의 AI 모델과 따로 정합니다. 기본은 빠르고 결과가 고른 Sonnet입니다.</span></div>'
       + '<textarea id="dgText" placeholder="여기에 소설이나 줄거리를 붙여 넣거나, .md · .txt 파일을 끌어다 놓으세요"></textarea>'
       + '<div class="dgfile"><button type="button" class="btn sm" id="dgPick">파일 불러오기</button><input type="file" id="dgFile" accept=".md,.markdown,.txt,text/plain,text/markdown" hidden>'
       + '<span class="dgfn" id="dgFileName">' + (DG.fileName ? esc(DG.fileName) : '.md · .txt 파일을 이 서랍에 끌어다 놓아도 됩니다') + '</span><span class="dgcount" id="dgCount"></span></div>';
     $("dgText").value = DG.text || dr; dgCount();
     $("dgText").addEventListener("input", function(){ DG.text = this.value; try{ localStorage.setItem(DGD, this.value); }catch(e){} dgCount(); });
     $("dgPick").onclick = function(){ $("dgFile").click(); };
+    $("dgModel").value = dgModel();
+    $("dgModel").onchange = function(){ try{ localStorage.setItem(DGM, this.value); }catch(e){} };
     $("dgFile").onchange = function(e){ dgReadFile(e.target.files[0]); e.target.value = ""; };
     btn.innerHTML = (DG.last ? '<button class="btn" id="dgLast">지난 결과 보기</button> ' : '') + '<button class="btn primary" id="dgGo">진단하기</button>';
     $("dgGo").onclick = dgRun; if($("dgLast")) $("dgLast").onclick = dgShowLast;
@@ -2038,12 +2055,13 @@ function dgRun(){
   if(text.length < 200) return dgErr("소설이나 줄거리를 조금 더 붙여 넣어 주세요(200자 이상)");
   if(busy) return dgErr((BUSY_LABEL ? BUSY_LABEL.replace(/ 중입니다$/, " 중") : "AI가 다른 글을 쓰는 중") + "입니다. 끝난 뒤에 다시 눌러 주세요");
   if(DG.loadingLast) return;
-  if(!isClaude() && !getKey()) return dgErr(CLAUDE_MODELS.length ? "Gemini는 키가 있어야 쓸 수 있습니다. 왼쪽 바의 'AI 모델'에서 Claude를 골라 주세요." : "Claude 연결 프로그램이 꺼져 있어 진단할 수 없습니다. '뷰어 열기'를 다시 실행한 뒤 이 화면을 새로 고쳐 주세요. 붙여 넣은 글은 남아 있습니다.");
+  var dm = dgModel();
+  if(dm === "gemini" && !getKey()) return dgErr(CLAUDE_MODELS.length ? "Gemini는 키가 있어야 쓸 수 있습니다. 위의 '진단에 쓸 모델'에서 Claude를 골라 주세요." : "Claude 연결 프로그램이 꺼져 있어 진단할 수 없습니다. '뷰어 열기'를 다시 실행한 뒤 이 화면을 새로 고쳐 주세요. 붙여 넣은 글은 남아 있습니다.");
   var valid = dgIds(), pg = null, t0 = Date.now();
   busy = true; DG.running = true; $("dgGo").disabled = true; if($("dgLast")) $("dgLast").disabled = true;
   var finish = function(){ busy = false; if(DG) DG.running = false; };
-  pg = startProg($("dgState"), "diagTag", "소설을 선택지로 나누는 중입니다(1/3)");
-  callAI(dgTagPrompt(text)).then(function(v){
+  pg = startProg($("dgState"), "diagTag", "소설을 선택지로 나누는 중입니다(1/3)", dm);
+  callAI(dgTagPrompt(text), dm).then(function(v){
     pg.done(true); pg = null;
     var r, ids = [];
     try{ r = parseJSON(v.text); }catch(e){ throw new Error("AI의 답을 읽지 못했습니다. 다시 진단해 주세요"); }
@@ -2058,8 +2076,8 @@ function dgRun(){
     return dgFetch(ids, false, run.ctl.signal).then(function(res){ off(); if(run.stopped) throw stoppedErr(); return res; }, function(e){ off(); throw run.stopped ? stoppedErr() : e; });
   }).then(function(res){
     DG.res = res; DG.reveal = {}; DG.tab = "";
-    pg = startProg($("dgState"), "diagExplain", "계산 결과를 설명하는 중입니다(3/3)");
-    return callAI(dgExplainPrompt(res)).then(function(v){ pg.done(true); pg = null; DG.expl = v.text; DG.model = v.model; DG.explErr = ""; return v; },
+    pg = startProg($("dgState"), "diagExplain", "계산 결과를 설명하는 중입니다(3/3)", dm);
+    return callAI(dgExplainPrompt(res), dm).then(function(v){ pg.done(true); pg = null; DG.expl = v.text; DG.model = v.model; DG.explErr = ""; return v; },
       function(err){ if(pg){ pg.done(false); pg = null; } DG.expl = ""; DG.explErr = err && err.stopped ? "설명문 쓰기를 중단했습니다. 계산 결과만 보여 드립니다." : "설명문을 쓰지 못했습니다(" + String(err.message || err) + "). 계산 결과만 보여 드립니다."; return null; });
   }).then(function(v){
     finish(); DG.at = new Date().toISOString(); DG.step = "result";
@@ -2296,7 +2314,7 @@ function renderModels(){
 function modelName(){ var o = $("aiModel").selectedOptions[0]; return o ? o.textContent.split(" · ")[0] : ""; }
 function syncAI(){
   var cur = CLAUDE_MODELS.filter(function(m){ return m.id === aiModel(); })[0];
-  $("modelHelp").dataset.tip = (cur ? cur.note + ". " : isClaude() ? "" : "Gemini API 키가 있어야 씁니다. ") + "기획 쓰기, 인물 시트, 내 이야기 나누기에 모두 이 모델을 씁니다.";
+  $("modelHelp").dataset.tip = (cur ? cur.note + ". " : isClaude() ? "" : "Gemini API 키가 있어야 씁니다. ") + "기획 쓰기, 인물 시트, 내 이야기 나누기에 이 모델을 씁니다. 내 소설 진단은 진단 서랍에서 따로 고릅니다(기본 Sonnet).";
   $("modelHelp").setAttribute("aria-label", $("modelHelp").dataset.tip);
   if($("imModel")) $("imModel").textContent = "나누기에 쓸 모델: " + modelName() + " (왼쪽 바의 'AI 모델'에서 바꿀 수 있습니다)";
   $("btnKey").hidden = isClaude(); if(isClaude()) $("keyBox").hidden = true;
@@ -2339,23 +2357,23 @@ function friendlyError(m, src){
   return m;
 }
 var MAX_PROMPT = 60000;   // 연결 프로그램이 받는 글자 수 한도(scripts/30_viewer_server.py 의 MAX_PROMPT 와 같게 둔다)
-function callClaude(prompt, retried){
+function callClaude(prompt, retried, modelOverride){
   if(prompt.length > MAX_PROMPT) return Promise.reject(new Error("보낼 글이 너무 깁니다(" + num(prompt.length) + "자). 한 번에 " + num(MAX_PROMPT) + "자까지만 보낼 수 있습니다. 원작 메모나 인물 시트를 줄여 주세요"));
-  var model = aiModel(), run = retried ? RUN : newRun(true);
+  var model = modelOverride || aiModel(), run = retried ? RUN : newRun(true);
   return fetch("/api/ai", { method: "POST", signal: run.ctl.signal, headers: { "Content-Type": "application/json", "X-Viewer-Token": TOKEN }, body: JSON.stringify({ prompt: prompt, model: model, id: run.id }) })
   .then(function(r){ return r.json().then(function(jn){ return { ok: r.ok, body: jn }; }, function(){ return { ok: false, body: { error: "연결 프로그램의 응답을 읽지 못했습니다" } }; }); },
         function(){ if(run.stopped) throw stoppedErr(); offline(true); throw new Error("연결 프로그램이 꺼져 있습니다. '뷰어 열기' 파일을 다시 실행해 주세요"); })
   .then(function(res){
     if(run.stopped || res.body.code === "cancelled") throw stoppedErr();
     // 연결 프로그램을 다시 켜면 확인 값이 바뀐다. 한 번만 새로 받아서 다시 보낸다.
-    if(!res.ok && res.body.code === "token" && !retried) return refreshToken().then(function(){ return callClaude(prompt, true); });
+    if(!res.ok && res.body.code === "token" && !retried) return refreshToken().then(function(){ return callClaude(prompt, true, modelOverride); });
     if(!res.ok) throw new Error(friendlyError(res.body.error || "요청이 실패했습니다"));
     renderUsage(res.body.total);
     return { text: res.body.text, model: res.body.model, usage: res.body.usage, at: new Date().toISOString() };
   });
 }
-function callAI(prompt){
-  if(isClaude()) return callClaude(prompt);
+function callAI(prompt, modelOverride){
+  if((modelOverride || aiModel()) !== "gemini") return callClaude(prompt, false, modelOverride);
   var key = getKey(), models = (D.ai && (D.ai.models || (D.ai.model ? [D.ai.model] : null))) || ["gemini-3.5-flash-lite"];
   var body = JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.9 } });
   var run = newRun(false);
@@ -2398,9 +2416,9 @@ function busyGuard(){
   toast((BUSY_LABEL ? BUSY_LABEL.replace(/ 중입니다$/, " 중") : "AI가 다른 글을 쓰는 중") + "입니다. 끝난 뒤에 다시 눌러 주세요");
   return true;
 }
-function startProg(el, kind, label){
+function startProg(el, kind, label, modelOverride){
   BUSY_LABEL = label;
-  var model = aiModel(), k = kind + "|" + model, exp = durGet()[k] || ({ haiku: 35, sonnet: 60, opus: 95, "claude-opus-5-5": 95, fable: 120, gemini: 25 }[model] || 60), t0 = Date.now(), known = !!durGet()[k];
+  var model = modelOverride || aiModel(), k = kind + "|" + model, exp = durGet()[k] || ({ haiku: 35, sonnet: 60, opus: 95, "claude-opus-5-5": 95, fable: 120, gemini: 25 }[model] || 60), t0 = Date.now(), known = !!durGet()[k];
   function tick(){
     var t = (Date.now() - t0) / 1000, r = t / exp, pct = r < 1 ? Math.round(r * 88) : Math.min(98, Math.round(88 + 10 * (1 - Math.exp(-(r - 1) * 1.5))));
     el.className = "aistate prog";
