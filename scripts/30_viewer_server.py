@@ -289,9 +289,9 @@ def cards_one(oid):
     if not v:
         return None
     best = {}
-    for w in v["with"]:   # 공의 '스파이'와 수의 '스파이'처럼 이름이 같은 것은 하나로 보여 준다
-        if w["label"] not in best or w["lift"] > best[w["label"]]["lift"]:
-            best[w["label"]] = w
+    for w in v["with"]:   # 같은 선택지가 두 번 들어 있으면 하나만 둔다. 공·수처럼 칸이 다른 것은 둘 다 두고 화면에서 (공)/(수)로 구별한다
+        if w["id"] not in best or w["lift"] > best[w["id"]]["lift"]:
+            best[w["id"]] = w
     out = dict(v)
     out["id"] = oid
     out["with"] = sorted(best.values(), key=lambda w: -w["lift"])

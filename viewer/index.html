@@ -480,13 +480,13 @@ body.gwopen .gw{display:block}
 .gwseg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .gwseg button:disabled{color:var(--text-4);cursor:default}
 .gwtabs{margin-top:14px}
-.gwgrid{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:26px;margin-top:16px;align-items:start}
-@media (max-width:1100px){.gwgrid{grid-template-columns:1fr}.gwside{order:-1;position:static}}   /* 한 줄일 때는 고른 선택지의 카드를 목록 위에 둔다 */
+.gwgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,400px);gap:26px;margin-top:16px;align-items:start}
+@media (max-width:1240px){.gwgrid{grid-template-columns:1fr}.gwside{order:-1;position:static}}   /* 한 줄일 때는 고른 선택지의 카드를 목록 위에 둔다 */
 .gwlist{border-radius:24px;box-shadow:var(--shadow);padding:18px}
 .gwleg{display:flex;gap:16px;margin:0 12px 10px;font-size:12px;color:var(--text-2);font-weight:600;align-items:center;flex-wrap:wrap}
 .gwleg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
 .gwleg span.n{margin-left:auto;font-weight:500;color:var(--text-3)}
-.gwrow{display:grid;grid-template-columns:210px 1fr;gap:14px;align-items:center;padding:9px 12px;border-radius:12px;width:100%;text-align:left}
+.gwrow{display:grid;grid-template-columns:minmax(120px,190px) minmax(120px,1fr);gap:14px;align-items:center;padding:9px 12px;border-radius:12px;width:100%;text-align:left}
 .gwrow:hover{background:var(--gray-bg-2)}
 .gwrow[aria-pressed=true]{background:var(--green-bg)}
 .gwrow b{font-size:13.5px;line-height:1.4}
@@ -1541,6 +1541,7 @@ $("wcNew").onclick = function(){
 $("wcCancel").onclick = function(){
   // 되돌릴 값이 그사이 지워진 선택지(내 것)이면 그 칸은 지금 값을 둔다. 되돌리면 칸이 '(미정)'으로 비어 조합이 덜 찬 상태가 된다.
   var prev = JSON.parse(WC.prev), kept = false;
+  if(WC.restore){ S.lock = JSON.parse(WC.restore.lock); S.on = JSON.parse(WC.restore.on); }   // 진단의 '조합 채우기'가 함께 바꾼 잠금과 켠 칸
   D.slots.forEach(function(s){ if(prev[s.id] && !s.byId[prev[s.id]]){ prev[s.id] = S.pick[s.id]; kept = true; } });
   S.pick = prev; WC = null; closeWorkChange(); if(kept) LASTPICK = JSON.stringify(S.pick); pushHist(); CHANGED = {}; render();
   if(kept) toast("지운 선택지 자리에는 새로 뽑은 값을 두었습니다");
@@ -1571,7 +1572,7 @@ function syncAll(){
 function syncState(msg, err){ $("syncState").textContent = msg; $("syncState").className = "aistate" + (err ? " err" : ""); }
 function renderSync(){
   var n = S.work ? staleList().length : 0;
-  $("syncBar").hidden = !n && !busy; $("syncCount").textContent = n ? "기준이 바뀐 글 " + n + "개" : "";
+  $("syncBar").hidden = !n && !(busy && !(DG && DG.running));   // 진단 중의 busy는 글 맞추기와 관계없다 $("syncCount").textContent = n ? "기준이 바뀐 글 " + n + "개" : "";
   $("syncAll").hidden = !n || busy;
 }
 $("syncAll").onclick = syncAll; $("syncStop").onclick = stopAI;
@@ -2012,14 +2013,16 @@ function dgRun(){
   pg = startProg($("dgState"), "diagTag", "소설을 선택지로 나누는 중입니다(1/3)");
   callAI(dgTagPrompt(text)).then(function(v){
     pg.done(true); pg = null;
-    var r = parseJSON(v.text), ids = [];
-    if(isObj(r.opts)) for(var sk in r.opts) (Array.isArray(r.opts[sk]) ? r.opts[sk] : [r.opts[sk]]).forEach(function(id){ var q = sk + ":" + id; if(typeof id === "string" && valid[q] && ids.indexOf(q) < 0) ids.push(q); });
+    var r, ids = [];
+    try{ r = parseJSON(v.text); }catch(e){ throw new Error("AI의 답을 읽지 못했습니다. 다시 진단해 주세요"); }
+    if(!isObj(r)) throw new Error("AI의 답을 읽지 못했습니다. 다시 진단해 주세요");
+    if(isObj(r.opts)) for(var sk in r.opts) (Array.isArray(r.opts[sk]) ? r.opts[sk] : [r.opts[sk]]).forEach(function(id){ if(typeof id !== "string") return; var q = valid[id] && id.indexOf(sk + ":") === 0 ? id : sk + ":" + id; if(valid[q] && ids.indexOf(q) < 0) ids.push(q); });
     else ids = dgQualify(Array.isArray(r.opts) ? r.opts : [], valid);   // 칸 없이 목록으로 답한 경우
     if(ids.length < 2) throw new Error("소설에서 선택지를 거의 찾지 못했습니다. 줄거리를 더 자세히 붙여 넣어 주세요");
     DG.opts = ids; DG.chars = text.length; DG.tagNote = typeof r.note === "string" ? r.note : "";
     $("dgState").className = "aistate"; $("dgState").textContent = "수집 작품과 겹침을 계산하는 중입니다(2/3)";
-    var run = newRun(false); $("dgStop").hidden = false;   // 계산 단계에서도 중단할 수 있게 한다(처음에는 색인을 읽느라 몇 초 걸린다)
-    var off = function(){ $("dgStop").hidden = true; if(RUN === run) RUN = null; };
+    var run = newRun(false); $("dgStop").hidden = false; BUSY_LABEL = "수집 작품과 겹침을 계산하는 중입니다";   // 계산 단계에서도 중단할 수 있게 한다(처음에는 색인을 읽느라 몇 초 걸린다)
+    var off = function(){ $("dgStop").hidden = true; if(RUN === run) RUN = null; BUSY_LABEL = ""; };
     return dgFetch(ids, false, run.ctl.signal).then(function(res){ off(); if(run.stopped) throw stoppedErr(); return res; }, function(e){ off(); throw run.stopped ? stoppedErr() : e; });
   }).then(function(res){
     DG.res = res; DG.reveal = {}; DG.tab = "";
@@ -2055,9 +2058,12 @@ function dgApply(){
   var by = {}, valid = dgIds(); (DG.opts || []).forEach(function(q){ var sid = valid[q], id = q.slice(q.indexOf(":") + 1); if(sid && SLOT[sid] && SLOT[sid].byId[id] && !by[sid]) by[sid] = id; });
   var n = Object.keys(by).length; if(!n) return toast("조합에 넣을 수 있는 선택지가 없습니다");
   if(anyPick() && !confirm("이번 조합의 칸 " + n + "개를 진단한 선택지로 바꾸고 잠급니다. 나머지 칸은 그대로 둡니다. 계속할까요?")) return;
+  var snap = { lock: JSON.stringify(S.lock), on: JSON.stringify(S.on) };
   for(var sid in by){ S.pick[sid] = by[sid]; S.lock[sid] = true; if(SLOT[sid].optional) S.on[sid] = true; }
   for(var sid2 in by) settle(sid2);   // 직접 고를 때(choose)처럼, 잠기지 않은 칸 가운데 시대·무대와 어긋난 칸을 다시 뽑는다
-  pushHist(); render(); toast("진단한 선택지 " + n + "개를 이번 조합에 넣고 잠갔습니다");
+  pushHist(); render();
+  if(WC){ WC.restore = snap; return; }   // 작품이면 설정 변경 창이 뜬다. 거기서 취소하면 잠금과 켠 칸도 되돌린다
+  toast("진단한 선택지 " + n + "개를 이번 조합에 넣고 잠갔습니다");
 }
 function dgSave(){
   var r = DG.res || {}, lab = dgLabeler(r);
@@ -2109,7 +2115,7 @@ function gwRender(){
   var items = gwItems(), T = GW.sum.totals;
   $("gwSub").textContent = "일본 소설 " + num((T.jp || 0) + (T.jp18 || 0)) + "편 · AniList·MangaDex " + num((T.en || 0) + (T.en18 || 0)) + "편 · AO3 " + num((T.ao3 || 0) + (T.ao3_18 || 0)) + "편";
   if(!items.length){
-    $("gwList").innerHTML = '<div class="gwempty">' + (GW.tab === "now" ? "이번 조합에 수집 자료와 연결된 선택지가 없습니다. 위에서 칸 묶음을 골라 둘러보세요." : "이 묶음에는 선택지가 없습니다.") + '</div>';
+    $("gwList").innerHTML = '<div class="gwempty">' + (GW.tab === "now" ? "이번 조합에 고른 선택지가 없습니다. 위에서 칸 묶음을 골라 둘러보세요." : "이 묶음에는 선택지가 없습니다.") + '</div>';
   } else {
     var mx = 0; items.forEach(function(it){ mx = Math.max(mx, gwPct(it.count, "jp", "jp18"), gwPct(it.count, "ao3", "ao3_18")); }); mx = mx || 1;
     var bar = function(v, c){ return '<div class="gwbar"><span><i style="width:' + Math.max(v > 0 ? 1.5 : 0, v / mx * 100) + '%;background:' + c + '"></i></span><em>' + gwFmt(v) + '</em></div>'; };
@@ -2126,7 +2132,7 @@ function gwSelect(id){
   GW.sel = gwCanon(id); GW.bk = "";
   [].forEach.call(document.querySelectorAll("#gwList [data-gw]"), function(b){ b.setAttribute("aria-pressed", String(b.getAttribute("data-gw") === GW.sel)); });
   gwSide();
-  if(window.matchMedia && matchMedia("(max-width:1100px)").matches) $("gwSide").scrollIntoView({ block: "start" });   // 한 줄 배치에서는 카드가 목록 아래에 있어서 눌러도 바뀐 게 안 보인다
+  if(gwNarrow()) $("gwSide").scrollIntoView({ block: "start" });   // 한 줄 배치에서는 카드가 목록 아래에 있어서 눌러도 바뀐 게 안 보인다
 }
 function gwSide(){
   var id = GW.sel, el = $("gwSide");
@@ -2154,21 +2160,26 @@ function gwSide(){
     }).join("");
   }
   var with_ = (c.with || []).slice(0, 8);
-  if(with_.length) h += '<div class="gwwith"><b>' + esc(j(c.label, "과", "와")) + ' 함께 자주 나오는 것</b><div class="dgchips">' + with_.map(function(w){ return '<button type="button" class="dgchip" data-gwgo="' + esc(w.id) + '" title="' + esc((SLOT[w.slot] ? SLOT[w.slot].name : w.slot) + " · 함께 나온 작품 " + w.n + "편") + '">' + esc(w.label) + ' <i>' + w.lift + '배</i></button>'; }).join("") + '</div></div>';
+  if(with_.length) h += '<div class="gwwith"><b>' + esc(j(c.label, "과", "와")) + ' 함께 자주 나오는 것</b><div class="dgchips">' + with_.map(function(w){ var side = /^top_/.test(w.slot) ? " (공)" : /^bot_/.test(w.slot) ? " (수)" : ""; return '<button type="button" class="dgchip" data-gwgo="' + esc(w.id) + '" title="' + esc((SLOT[w.slot] ? SLOT[w.slot].name : w.slot) + " · 함께 나온 작품 " + w.n + "편") + '">' + esc(w.label + side) + ' <i>' + w.lift + '배</i></button>'; }).join("") + '</div></div>';
   h += '</div><p class="dgnote">비율은 출처마다 전체 작품 가운데 이 선택지가 붙은 작품의 비율입니다. 인기작은 일본 소설은 즐겨찾기 수, AniList·MangaDex는 인기도 순서입니다. 같은 작품(AniList·MangaDex)은 한 번만 셉니다.</p>';
   el.innerHTML = h;
   [].forEach.call(el.querySelectorAll("[data-gwbk]"), function(b){ b.onclick = function(){ GW.bk = b.getAttribute("data-gwbk"); gwSide(); }; });
   [].forEach.call(el.querySelectorAll("[data-gwrv]"), function(b){ b.onclick = function(){ GW.reveal[b.getAttribute("data-gwrv")] = 1; gwSide(); }; });
-  [].forEach.call(el.querySelectorAll("[data-gwgo]"), function(b){ b.onclick = function(){ var to = b.getAttribute("data-gwgo"); if(!document.querySelector('#gwList [data-gw="' + to + '"]')){ var o = GW.sum.options[to]; var sl2 = o && SLOT[o.slot]; if(sl2){ GW.tab = sl2.group; GW.sel = to; gwRender(); } } else gwSelect(to); var row = document.querySelector('#gwList [data-gw="' + to + '"]'); if(row) row.scrollIntoView({ block: "center" }); }; });
+  [].forEach.call(el.querySelectorAll("[data-gwgo]"), function(b){ b.onclick = function(){ var to = b.getAttribute("data-gwgo"); if(!document.querySelector('#gwList [data-gw="' + to + '"]')){ var o = GW.sum.options[to]; var sl2 = o && SLOT[o.slot]; if(sl2){ GW.tab = sl2.group; GW.sel = to; GW.bk = ""; gwRender(); } } else gwSelect(to); gwReveal(to); }; });
 }
 // 진단 결과의 선택지를 누르면 진단 서랍을 닫고 유형별 인기작에서 그 선택지를 골라 보여 준다(2026-12-19 사용자 요청)
+// 고른 선택지를 보이게 스크롤한다. 한 줄 배치(좁은 화면)에서는 카드가 목록 위에 있으므로 카드로, 넓은 화면에서는 목록의 그 줄로
+function gwNarrow(){ return !!(window.matchMedia && matchMedia("(max-width:1240px)").matches); }   // CSS의 한 줄 배치 기준(1240px)과 같게 둔다
+function gwReveal(id){
+  if(gwNarrow()){ $("gwSide").scrollIntoView({ block: "start" }); return; }
+  var row = document.querySelector('#gwList [data-gw="' + id + '"]'); if(row) row.scrollIntoView({ block: "center" });
+}
 function gwShow(id){
   var go = function(){
     var c = gwCanon(id), o = GW.sum.options[c], sl = o && SLOT[o.slot];
     if(!o) return toast("이 선택지는 수집 자료에 없습니다");
     GW.tab = sl ? sl.group : "now"; GW.sel = c; GW.bk = "";
-    dgClose(); gwOpen();
-    var row = document.querySelector('#gwList [data-gw="' + c + '"]'); if(row) row.scrollIntoView({ block: "center" });
+    dgClose(); gwOpen(); gwReveal(c);
   };
   if(GW.sum) go(); else gwGet("/api/cards").then(function(j){ GW.sum = j; go(); }).catch(function(e){ toast(e.message); });
 }
@@ -3081,6 +3092,11 @@ document.addEventListener("keydown", function(e){
   if(e.key === "Escape" && !$("wc").hidden){ $("wcCancel").onclick(); return; }
   if(e.key === "Escape" && RD){ closeReader(); return; }
   if(e.key === "Escape" && !$("cf").hidden){ cfClose(); return; }
+  if(e.key === "Escape" && $("cf").hidden && !document.body.classList.contains("open") && (document.body.classList.contains("dgopen") || document.body.classList.contains("gwopen"))){
+    var bc0 = document.body.classList;
+    if(bc0.contains("dgopen") && (dgClose() || !bc0.contains("gwopen"))) {} else if(bc0.contains("gwopen")) gwClose();
+    return;
+  }
   if(e.target.matches && e.target.matches("input,textarea,select")) return;
   if(e.key === "Escape"){ var bc = document.body.classList; if(!$("cf").hidden) cfClose(); else if(!bc.contains("open") && bc.contains("dgopen") && (dgClose() || !bc.contains("gwopen"))) {} else if(!bc.contains("open") && bc.contains("gwopen")) gwClose(); else closeDrawer(); return; }
   if(e.code === "Space" && document.body.classList.contains("gwopen")) return;   // 유형별 인기작 화면이 이번 조합을 가리고 있을 때는 다시 뽑지 않는다
