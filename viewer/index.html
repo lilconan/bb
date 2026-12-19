@@ -436,7 +436,7 @@ body.dgopen .dxscrim,body.gwopen .dxscrim{display:block}
 .dxhead .ic{margin-bottom:8px}
 .dgbody{flex:1;overflow:auto;padding:18px 28px;overscroll-behavior:contain}
 .dgbody.res{padding:0;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) 390px}
-@media (max-width:900px){.dgbody.res{grid-template-columns:1fr;overflow:auto}.dgbody.res .dgpanel{order:-1}}
+@media (max-width:900px){.dgbody.res{grid-template-columns:1fr;grid-template-rows:minmax(0,42%) minmax(0,1fr)}.dgbody.res .dgpanel{order:-1;border-bottom:1px solid var(--line-2)}.dgbody.res .dgleft{border-right:0}}
 .dgfoot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px 20px 18px 28px;border-top:1px solid var(--line-2)}
 .dgfoot .aistate{flex:1 1 100%;margin:0 0 4px}
 .dgfoot .aistate:empty{display:none}
@@ -520,6 +520,18 @@ button.dglink:hover{box-shadow:inset 0 0 0 1.5px var(--green-2)}
 .dggauge i.on::after{content:"";position:absolute;left:50%;top:-5px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 3px #fff}
 .dggl{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-top:7px;font-size:11.5px;color:var(--text-3);text-align:center}
 .dggl .on{color:var(--ink);font-weight:700}
+.dggl span{cursor:help}
+.dggl .end:not(.on){color:var(--text-4)}
+.dghelpbtn{margin-top:8px;font-size:12.5px;font-weight:600;color:var(--green);padding:2px 0}
+.dghelpbtn:hover{text-decoration:underline;text-underline-offset:3px}
+.dgghelp{margin-top:8px;background:#fff;border-radius:14px;padding:12px 14px;font-size:12.5px;line-height:1.6;color:var(--text-2)}
+.dgghelp p{margin:0}
+.dgghelp p+table,.dgghelp table+p{margin-top:8px}
+.dgghelp table{width:100%;border-collapse:collapse}
+.dgghelp th,.dgghelp td{text-align:left;padding:5px 6px 5px 0;border-top:1px solid var(--line-2);vertical-align:top;font-weight:500}
+.dgghelp th{white-space:nowrap;color:var(--ink);font-weight:700}
+.dgghelp tr.on{background:var(--green-bg)}
+.dgghelp b{color:var(--ink)}
 .dgcrit{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
 .dgcrit div{background:#fff;border-radius:14px;padding:10px 12px}
 .dgcrit .k{font-size:12px;color:var(--text-3)}
@@ -2025,6 +2037,14 @@ function dgMd(t){ return esc(t).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>
 function dgStrip(h){ var d = document.createElement("div"); d.innerHTML = h; [].forEach.call(d.querySelectorAll("button"), function(x){ x.remove(); }); return (d.innerText || d.textContent || "").replace(/\n{3,}/g, "\n\n").trim(); }
 var DG_STOPS = ["너무 낯섦", "낯선 쪽", "적당함", "익숙한 쪽", "흔함"];
 function dgPos(J){ var f = J.familiar, n = J.rare.n; if(f.of && f.n / f.of < J.rules.familiar_min) return 0; if(!n) return 4; if(n >= J.rules.rare_many) return 1; return n === 1 ? 3 : 2; }
+// 눈금 다섯 칸의 기준(판단 규칙은 33_diagnose.py 의 _judge 와 같다)
+function dgStopHelp(R){
+  return [["익숙한 설정이 " + Math.round(R.familiar_min * 100) + "% 미만", "피할 자리. 독자가 무슨 이야기인지 잡기 어렵습니다"],
+    ["차별점 " + R.rare_many + "개 이상", "괜찮음. 차별점을 한둘 줄이면 더 안전합니다"],
+    ["익숙한 틀 + 차별점 2개", "가장 좋은 자리입니다"],
+    ["익숙한 틀 + 차별점 1개", "괜찮음. 차별점이 약해 보일 수 있습니다"],
+    ["차별점 0개", "피할 자리. 비슷한 작품들 사이에 묻힙니다"]];
+}
 function dgVerdict(J){ return J.verdict + (J.lean ? "(" + J.lean + ")" : ""); }
 function dgSay(J, lab){
   var f = J.familiar, n = J.rare.n, t;
@@ -2044,7 +2064,7 @@ function dgSugHtml(r){
   if(!sg.length) return '<div class="ex">계산으로 따로 추천할 바꾸기는 없습니다. 궁금한 점이나 바꾸고 싶은 점을 아래 입력칸에 적어 주세요.</div>';
   return '<div class="ex"><div class="mh">이렇게 바꿔 보세요 · 같은 칸에서 반응이 더 좋은 설정</div>' + sg.map(function(x){
     return '<div class="dgsug">' + (x.from ? '<span>' + esc(lab(x.from)) + '</span><span class="ar">→</span>' : '<span class="ar">더하기</span>') + '<b>' + esc(lab(x.to)) + '</b>'
-      + '<span class="gain">반응 ' + (x.pop_from == null ? "–" : Math.round(x.pop_from)) + ' → ' + Math.round(x.pop_to) + '</span><button type="button" data-swap="' + esc((x.from || "") + "|" + x.to) + '">바꿔 보기</button><small>' + esc(x.why) + '</small></div>';
+      + '<span class="gain">반응 ' + (x.pop_from == null ? "–" : Math.round(x.pop_from)) + ' → ' + Math.round(x.pop_to) + '</span><button type="button" data-swap="' + esc([x.from || "", x.to, x.from ? lab(x.from) : "", lab(x.to)].join("|")) + '">바꿔 보기</button><small>' + esc(x.why) + '</small></div>';
   }).join("") + '</div>';
 }
 function dgIntro(r){
@@ -2073,7 +2093,11 @@ function dgPanel(r){
   var pos = dgPos(J), R = J.rules, f = J.familiar;
   var h = '<div class="dgh">지금 상태 <small>' + esc(dgVerdict(J)) + (J.overlap.level !== "낮음" ? ' · 겹침 위험 ' + esc(J.overlap.level) : '') + '</small></div>'
     + '<div class="dggauge" aria-hidden="true">' + DG_STOPS.map(function(x, i){ return '<i class="' + (i === 0 || i === 4 ? 'end' : '') + (i === pos ? ' on' : '') + '"></i>'; }).join("") + '</div>'
-    + '<div class="dggl">' + DG_STOPS.map(function(x, i){ return '<span class="' + (i === pos ? 'on' : '') + '">' + x + '</span>'; }).join("") + '</div>';
+    + '<div class="dggl">' + DG_STOPS.map(function(x, i){ var t = dgStopHelp(R)[i]; return '<span class="' + (i === pos ? 'on' : '') + (i === 0 || i === 4 ? ' end' : '') + '" title="' + esc(x + ": " + t[0] + " · " + t[1]) + '">' + x + '</span>'; }).join("") + '</div>'
+    + '<button type="button" class="dghelpbtn" id="dgGHelp" aria-expanded="' + !!DG.ghelp + '">' + (DG.ghelp ? '기준 접기' : '이 눈금은 무슨 뜻인가요?') + '</button>'
+    + (DG.ghelp ? '<div class="dgghelp"><p>내 설정이 수집 작품들 사이에서 얼마나 흔한지를 나타냅니다. 왼쪽일수록 차별점이 많고, 오른쪽일수록 익숙한 설정뿐입니다. <b>초록 세 칸은 괜찮은 자리, 회색 양 끝은 피할 자리</b>이고, 검은 점이 지금 위치입니다.</p><table>'
+        + DG_STOPS.map(function(x, i){ var t = dgStopHelp(R)[i]; return '<tr class="' + (i === pos ? 'on' : '') + '"><th>' + x + '</th><td>' + esc(t[0]) + '</td><td>' + esc(t[1]) + '</td></tr>'; }).join("")
+        + '</table><p>익숙한 설정은 수집 작품의 ' + R.common_share + '% 이상(약 130편)에 나오는 설정이고, 차별점은 그보다 드물거나 나와 비슷한 작품들에 거의 없는 설정입니다. 수집 자료에서 차별점이 0~2개인 작품은 인기 차이가 없었고, ' + R.rare_many + '개 이상이면 조금 낮았습니다. \'너무 닮음\'(한 작품과 설정이 지나치게 겹침)은 이 눈금과 따로 경고합니다.</p></div>' : '');
   var crit = [
     ["익숙한 설정", f.n + "/" + f.of, f.of && f.n / f.of < R.familiar_min ? ["warn", "적음"] : ["ok", "좋음"], "수집 작품의 " + R.common_share + "% 이상에 나오는 설정입니다. " + Math.round(R.familiar_min * 100) + "%는 넘어야 합니다"],
     ["차별점", J.rare.n + "개", !J.rare.n ? ["warn", "없음"] : J.rare.n >= R.rare_many ? ["warn", "조금 많음"] : ["ok", "알맞음"], "드물거나 비슷한 작품에 거의 없는 설정입니다. 1~2개가 알맞습니다"],
@@ -2110,8 +2134,9 @@ function dgBind(root){
   [].forEach.call(root.querySelectorAll("[data-tab]"), function(x){ x.onclick = function(){ DG.tab = x.getAttribute("data-tab"); dgPanelOnly(); }; });
   [].forEach.call(root.querySelectorAll("[data-reveal]"), function(x){ x.onclick = function(){ DG.reveal[x.getAttribute("data-reveal")] = 1; dgPanelOnly(); }; });
   [].forEach.call(root.querySelectorAll("[data-gwlink]"), function(x){ x.onclick = function(){ gwShow(x.getAttribute("data-gwlink")); }; });
-  [].forEach.call(root.querySelectorAll("[data-swap]"), function(x){ x.onclick = function(){ var v = x.getAttribute("data-swap").split("|"); dgSwap(v[0], v[1]); }; });
+  [].forEach.call(root.querySelectorAll("[data-swap]"), function(x){ x.onclick = function(){ var v = x.getAttribute("data-swap").split("|"); dgSwap(v[0], v[1], v[2], v[3]); }; });
   [].forEach.call(root.querySelectorAll("[data-undo]"), function(x){ x.onclick = function(){ dgUndo(+x.getAttribute("data-undo")); }; });
+  var gh = root.querySelector("#dgGHelp"); if(gh) gh.onclick = function(){ DG.ghelp = !DG.ghelp; dgPanelOnly(); };
   var more = root.querySelector("#dgMore"); if(more) more.addEventListener("toggle", function(){ DG.more = more.open; });
 }
 function dgPanelOnly(){ var p = $("dgPanel"); if(!p) return; var top = p.scrollTop; p.innerHTML = dgPanel(DG.res || {}); dgBind(p); p.scrollTop = top; }
@@ -2150,11 +2175,15 @@ function dgChange(newOpts, say){
     dgPanelOnly(); return true;
   }).catch(function(e){ end(); dgErr(String(e.message || e)); return false; });
 }
-function dgSwap(from, to){
-  var r = DG.res || {}, lab = dgLabeler(r), L = r.labels || {}, valid = dgIds();
+function dgSwap(from, to, fromName, toName){
+  var r = DG.res || {}, lab0 = dgLabeler(r), L = r.labels || {}, valid = dgIds();
+  // 지난 대화의 추천은 지금 결과에 이름이 없을 수 있으므로 버튼에 적어 둔 이름을 쓴다
+  var lab = function(id){ var n = lab0(id); return n !== id ? n : id === from && fromName ? fromName : id === to && toName ? toName : n; };
   if(!valid[to]) return toast("이 선택지는 지금 뷰어에 없습니다");
+  if(DG.opts.indexOf(to) >= 0) return dgErr("'" + lab(to) + "'은(는) 이미 지금 설정에 있습니다");
   // 진단 결과의 id는 같은 선택지를 하나로 센 대표 id일 수 있으므로, 칸과 이름이 같은 것도 함께 뺀다
   var same = function(o){ return o === from || (from && L[from] && valid[o] === L[from].slot && lab(o) === lab(from)); };
+  if(from && !DG.opts.some(same)) return dgErr("'" + lab(from) + "'은(는) 이미 바뀌어 지금 설정에 없습니다. 가장 아래의 새 추천을 써 주세요");
   var next = DG.opts.filter(function(o){ return !same(o); }); if(next.indexOf(to) < 0) next.push(to);
   dgPush({ ai: false, text: from ? "'" + lab(from) + "' 대신 '" + lab(to) + "' 넣어 보기" : "'" + lab(to) + "' 더해 보기" });
   dgChange(next);
