@@ -364,6 +364,16 @@ html.noscroll{overflow:hidden}
 .syncbar b{color:var(--amber);font-weight:700}
 .wcfree{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:13.5px;color:var(--text-2)}
 .mscrim.top{z-index:70}.modal.top{z-index:71}
+.modal.gd{width:min(640px,calc(100vw - 32px));max-height:min(820px,calc(100vh - 40px))}
+.gdhead{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.gdhead h3{margin:0;font-size:20px;flex:1}
+.gdbody{overflow:auto;font-size:14.5px;line-height:1.65;color:var(--ink)}
+.gdbody p{margin:8px 0}
+.gdbody ol{margin:10px 0;padding-left:22px}
+.gdbody li{margin-bottom:12px}
+.gdbody code{display:block;margin:6px 0;padding:9px 12px;border-radius:10px;background:var(--gray-bg);font-size:13px;overflow-x:auto;white-space:nowrap;user-select:all}
+.gdbody a{color:var(--green);font-weight:600}
+.gdnote{font-size:13px;color:var(--text-2)}
 /* 쓴 것과 안 쓴 것의 표시(A안): 체크와 흐린 글자 */
 svg.ck{width:13px;height:13px;flex:none;stroke:var(--green);fill:none;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;margin-right:-1px}
 .tabs button.todo:not([aria-pressed=true]),.rdtop2 button.todo:not([aria-selected=true]),.rdseg button.todo:not([aria-selected=true]){color:var(--text-4)}
@@ -690,7 +700,7 @@ body.gwopen .gw{display:flex}
 
   <div class="main">
     <div class="col">
-      <div class="conflictbar off" id="offBar" hidden><div><b>연결 프로그램과 연결이 끊겼습니다</b><span>AI로 쓰기와 '작업' 폴더 저장이 멈춘 상태입니다. 작업 내용은 이 브라우저에 남아 있습니다. 프로젝트 폴더의 '뷰어 열기'를 다시 실행한 뒤 '다시 확인'을 눌러 주세요.</span></div><div class="spacer"></div><button class="btn primary" id="offRetry">다시 확인</button></div>
+      <div class="conflictbar off" id="offBar" hidden><div><b>연결 프로그램과 연결이 끊겼습니다</b><span>AI로 쓰기와 '작업' 폴더 저장이 멈춘 상태입니다. 작업 내용은 이 브라우저에 남아 있습니다. 프로젝트 폴더의 '뷰어 열기'를 다시 실행한 뒤 '다시 확인'을 눌러 주세요.</span></div><div class="spacer"></div><button class="btn" id="offHow" hidden>켜는 법</button><button class="btn primary" id="offRetry">다시 확인</button></div>
       <div class="conflictbar" id="conflictBar" hidden><div><b>이 창의 작업은 '작업' 폴더에 저장되지 않고 있습니다</b><span>다른 창에서 먼저 작업 내용이 바뀌었습니다. 어느 쪽 내용을 쓸지 골라 주세요.</span></div><div class="spacer"></div><button class="btn" id="cfLoad">다른 창의 최신 내용 불러오기</button><button class="btn primary" id="cfMine">이 창의 내용으로 덮어쓰기</button></div>
       <div class="kicker"><span>이번 조합</span><span id="origin"></span><span id="flags"></span></div>
       <section class="hero">
@@ -781,6 +791,20 @@ body.gwopen .gw{display:flex}
   <footer class="dgfoot"><span class="aistate" id="dgState"></span><button class="btn stop" id="dgStop" hidden>중단</button><div class="spacer"></div><span id="dgBtns"></span></footer>
 </aside>
 <div class="scrim" id="scrim"></div>
+<div class="mscrim" id="gdScrim" hidden></div>
+<div class="modal gd" id="gd" role="dialog" aria-modal="true" aria-labelledby="gdTitle" hidden>
+  <div class="gdhead"><h3 id="gdTitle">연결 프로그램 켜는 법</h3><button class="ic" id="gdClose" title="닫기 (Esc)" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="gdbody">
+  <p>AI 기능은 <b>이 컴퓨터의 Claude Code</b>로 동작합니다. 사용량은 이 컴퓨터에서 로그인한 Claude 계정의 구독에서 쓰입니다. 처음 한 번만 준비하면 됩니다.</p>
+  <ol>
+    <li><b>Claude Code 설치와 로그인</b><br>맥은 '터미널' 앱을 열고 아래 줄을 붙여 넣은 뒤 Enter를 누릅니다.<code>curl -fsSL https://claude.ai/install.sh | bash</code>윈도우는 'PowerShell'에서 <code>irm https://claude.ai/install.ps1 | iex</code>설치가 끝나면 <code>claude</code>를 한 번 실행해 내 Claude 계정으로 로그인합니다.</li>
+    <li><b>연결 프로그램 받기</b><br><a id="gdZip" href="download/BL-connector.zip" download>BL 연결 프로그램 받기(zip)</a> · 받은 파일의 압축을 풉니다.</li>
+    <li><b>켜기</b><br>맥: '연결 프로그램 켜기.command'를 더블 클릭합니다. 처음에 '확인되지 않은 개발자' 경고가 뜨면, 파일을 오른쪽 클릭 → 열기를 누릅니다.<br>윈도우: '연결 프로그램 켜기.bat'을 더블 클릭합니다(파이썬이 필요합니다).<br>검은 창이 뜨면 <b>켜 둔 채로</b> 이 페이지로 돌아옵니다.</li>
+    <li><b>다시 확인</b><br>위쪽 띠의 '다시 확인'을 누릅니다. 브라우저가 '로컬 네트워크의 기기에 접근'을 허용할지 물으면 <b>허용</b>을 누릅니다.</li>
+  </ol>
+  <p class="gdnote">크롬, 웨일, 엣지에서 동작합니다. Safari는 이 연결을 막을 수 있습니다.<br>연결 프로그램 없이 쓰려면 '다른 AI에게 넘기기'로 의뢰 글을 복사해 claude.ai 채팅창에 붙여 넣습니다.<br>'줄거리 비교(표절 점검)'를 쓰려면 받아 둔 원자료(data) 폴더를 '내 소설 진단' 창에서 한 번 연결합니다.</p>
+  </div>
+</div>
 <div class="mscrim" id="rdScrim" hidden></div>
 <div class="modal reader" id="rd" role="dialog" aria-modal="true" aria-labelledby="rdTitle" hidden>
   <header class="rdhead">
@@ -917,6 +941,12 @@ var SLOT = {}; D.slots.forEach(function(s){ SLOT[s.id] = s; s.byId = {}; s.optio
 function num(n){ return n >= 10000 ? (Math.round(n / 1000) / 10) + "만" : String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
 function evid(o){ return o.count ? "작품 " + num(o.count) + "건" + (o.src && o.src.length ? " · " + o.src.join(", ") : "") : (o.hand ? "" : ""); }
 var KEY = "bl-viewer-state-v1";
+/* 웹 버전(2026-12-19): 비밀번호로 잠근 웹사이트에서 열면 화면은 웹사이트에서 받고, AI·저장·진단 요청은 이 컴퓨터의 연결 프로그램(127.0.0.1:8791)으로 보낸다.
+   연결 프로그램이 직접 띄운 화면(127.0.0.1:8791)이면 지금처럼 같은 주소로 보낸다. ?web=1 은 이 컴퓨터에서 웹 버전을 시험할 때 쓴다(?api=포트 로 연결 프로그램 포트를 바꾼다). */
+var WEB = /^https?:$/.test(location.protocol) && (!/^(127\.0\.0\.1|localhost)$/.test(location.hostname) || /[?&]web=1\b/.test(location.search));
+var API = WEB ? "http://127.0.0.1:" + ((location.search.match(/[?&]api=(\d{4,5})\b/) || [])[1] || "8791") : "";
+var RUNHINT = WEB ? "이 컴퓨터의 연결 프로그램을 켠 뒤 위쪽 띠의 '다시 확인'을 눌러 주세요(켜는 법은 띠의 '켜는 법')" : "'뷰어 열기' 파일을 다시 실행해 주세요";
+var CONN = null;   // 연결 프로그램의 상태(/api/status). 웹 버전에서는 색인 버전과 원자료 폴더도 알려 준다
 /* 작업 내용은 브라우저에 두고, 연결 프로그램이 켜져 있으면 프로젝트의 '작업' 폴더에도 자동으로 저장한다(브라우저 자료를 지워도 남는다). */
 var UK = KEY + "-updated", CK = KEY + "-conflict", HAD_LOCAL = false, UPD0 = "", STORE = false, storeT = 0, BASE = "", storeRetry = 0;
 var CONFLICT = false, STORE_LOST = false, pushing = false, pushAgain = false, LOCAL0 = "", LOCAL_AI0 = "";
@@ -1006,7 +1036,7 @@ function pushStore(){
   var upd = ""; try{ upd = localStorage.getItem(UK) || ""; }catch(e){}
   upd = upd || new Date().toISOString();
   if(LOCAL_FULL) upd = new Date().toISOString();   // 브라우저에 시각을 못 남기는 동안에도 폴더 쪽 시각은 늘 새로 쓴다
-  fetch("/api/store", { method: "POST", headers: { "Content-Type": "application/json", "X-Viewer-Token": TOKEN }, body: JSON.stringify({ base: BASE, data: { v: 1, updated: upd, state: S, ai: AI } }) })
+  fetch(API + "/api/store", { method: "POST", headers: { "Content-Type": "application/json", "X-Viewer-Token": TOKEN }, body: JSON.stringify({ base: BASE, data: { v: 1, updated: upd, state: S, ai: AI } }) })
   .then(function(r){
     pushing = false;
     if(r.status === 403 && storeRetry < 2){ storeRetry++; pushAgain = false; return refreshToken().then(function(){ storeT = setTimeout(pushStore, 300); }); }
@@ -1021,18 +1051,26 @@ function pushStore(){
     if(pushAgain){ pushAgain = false; pushStore(); }
   }, function(){ pushing = false; pushAgain = false; storeMsg(false); });
 }
-function offline(on){ if(/^https?:$/.test(location.protocol)) $("offBar").hidden = !on; }
+function offline(on){
+  if(!/^https?:$/.test(location.protocol)) return;
+  $("offBar").hidden = !on;
+  if(WEB){
+    $("offHow").hidden = false;
+    $("offBar").querySelector("b").textContent = "이 컴퓨터의 연결 프로그램이 꺼져 있습니다";
+    $("offBar").querySelector("span").textContent = "AI 기능(기획 쓰기, 인물 시트, 내 소설 진단)은 이 컴퓨터의 Claude Code로 동작합니다. 연결 프로그램을 켠 뒤 '다시 확인'을 눌러 주세요. 켜지 않아도 '다른 AI에게 넘기기'로 claude.ai에 붙여 넣어 쓸 수 있습니다.";
+  }
+}
 function storeMsg(ok, msg){
   var el = $("storeState");
   if(ok === false && !msg) offline(true); else if(ok) offline(false);
   if(msg){ el.className = "storestate"; el.textContent = msg; return; }
-  if(!/^https?:$/.test(location.protocol) || !STORE && ok === undefined){ el.className = "storestate"; el.textContent = "작업 내용이 이 브라우저에만 저장됩니다. '뷰어 열기' 파일로 열면 프로젝트의 '작업' 폴더에도 저장됩니다."; return; }
-  el.className = "storestate" + (ok ? " on" : ""); el.textContent = ok ? "작업 내용이 프로젝트의 '작업' 폴더에 자동으로 저장됩니다." : "'작업' 폴더에 저장하지 못했습니다. 연결 프로그램이 켜져 있는지 확인해 주세요.";
+  if(!/^https?:$/.test(location.protocol) || !STORE && ok === undefined){ el.className = "storestate"; el.textContent = WEB ? "작업 내용이 이 브라우저에만 저장됩니다. 연결 프로그램을 켜면 이 컴퓨터의 '작업' 폴더에도 저장됩니다." : "작업 내용이 이 브라우저에만 저장됩니다. '뷰어 열기' 파일로 열면 프로젝트의 '작업' 폴더에도 저장됩니다."; return; }
+  el.className = "storestate" + (ok ? " on" : ""); el.textContent = ok ? (WEB ? "작업 내용이 이 컴퓨터의 연결 프로그램 폴더 안 '작업' 폴더에 자동으로 저장됩니다." : "작업 내용이 프로젝트의 '작업' 폴더에 자동으로 저장됩니다.") : "'작업' 폴더에 저장하지 못했습니다. 연결 프로그램이 켜져 있는지 확인해 주세요.";
 }
 var STORE_READY = false;   // initStore가 한 번이라도 폴더 내용을 받아 왔는지
 function initStore(){
   // 시작할 때 '작업' 폴더의 내용과 브라우저의 내용 가운데 더 새로운 쪽을 쓴다. 브라우저가 비어 있으면 폴더의 내용을 불러온다.
-  return fetch("/api/store").then(function(r){ return r.json().then(function(j){ j.httpOk = r.ok; return j; }); }).then(function(res){
+  return fetch(API + "/api/store").then(function(r){ return r.json().then(function(j){ j.httpOk = r.ok; return j; }); }).then(function(res){
     if(!res.httpOk){ storeMsg(false, res.error || "'작업' 폴더의 파일을 열 수 없습니다. 브라우저에만 저장됩니다."); return; }
     STORE_READY = true;
     if(res.corrupt) setTimeout(function(){ toast("'작업/상태.json'을 읽지 못해 '작업/백업' 폴더로 옮겨 두었습니다"); }, 600);
@@ -1788,7 +1826,7 @@ function analyze(){
   if(busy) return imErr((BUSY_LABEL ? BUSY_LABEL.replace(/ 중입니다$/, " 중") : "AI가 다른 글을 쓰는 중") + "입니다. 끝난 뒤에 다시 눌러 주세요");
   if(!isClaude() && !getKey()) return imErr(CLAUDE_MODELS.length
     ? "Gemini는 키가 있어야 쓸 수 있습니다. 왼쪽 바의 'AI 모델'에서 Claude를 골라 주세요."
-    : "Claude 연결 프로그램이 꺼져 있어 나눌 수 없습니다. 프로젝트 폴더의 '뷰어 열기'를 다시 실행한 뒤 이 화면을 새로 고쳐 주세요. 적은 이야기는 남아 있습니다.");
+    : "Claude 연결 프로그램이 꺼져 있어 나눌 수 없습니다. " + RUNHINT + ". 적은 이야기는 남아 있습니다.");
   busy = true; IM.running = true; $("imGo").disabled = true;
   var pg = startProg($("imState"), "analyze", "이야기를 칸으로 나누는 중입니다");
   callAI(analyzePrompt(text)).then(function(v){
@@ -2136,6 +2174,7 @@ function dgBind(root){
   [].forEach.call(root.querySelectorAll("[data-gwlink]"), function(x){ x.onclick = function(){ gwShow(x.getAttribute("data-gwlink")); }; });
   [].forEach.call(root.querySelectorAll("[data-swap]"), function(x){ x.onclick = function(){ var v = x.getAttribute("data-swap").split("|"); dgSwap(v[0], v[1], v[2], v[3]); }; });
   [].forEach.call(root.querySelectorAll("[data-undo]"), function(x){ x.onclick = function(){ dgUndo(+x.getAttribute("data-undo")); }; });
+  [].forEach.call(root.querySelectorAll("[data-pickdata]"), function(x){ x.onclick = dgPickData; });
   var gh = root.querySelector("#dgGHelp"); if(gh) gh.onclick = function(){ DG.ghelp = !DG.ghelp; dgPanelOnly(); };
   var more = root.querySelector("#dgMore"); if(more) more.addEventListener("toggle", function(){ DG.more = more.open; });
 }
@@ -2265,8 +2304,8 @@ function dgPlag(){
   var end = function(){ busy = false; DG.running = false; };
   dgPush({ ai: false, text: "줄거리 비교(표절 점검)" });
   $("dgState").className = "aistate"; $("dgState").textContent = "가까운 작품의 줄거리를 찾는 중입니다";
-  fetch("/api/diagnose", { method: "POST", headers: { "Content-Type": "application/json", "X-Viewer-Token": TOKEN }, body: JSON.stringify({ synopsis: pick.map(function(x){ return x.w.id; }) }) })
-  .then(function(q){ return q.json().then(function(j){ if(!q.ok) throw new Error(j.error || "줄거리를 읽지 못했습니다"); return j.synopsis || {}; }); }, function(){ throw new Error("연결 프로그램이 꺼져 있습니다"); })
+  fetch(API + "/api/diagnose", { method: "POST", headers: { "Content-Type": "application/json", "X-Viewer-Token": TOKEN }, body: JSON.stringify({ synopsis: pick.map(function(x){ return x.w.id; }) }) })
+  .then(function(q){ return q.json().then(function(j){ if(!q.ok){ var er = new Error(j.error || "줄거리를 읽지 못했습니다"); er.code = j.code; throw er; } return j.synopsis || {}; }); }, function(){ throw new Error("연결 프로그램이 꺼져 있습니다"); })
   .then(function(syn){
     var got = pick.filter(function(x){ return (syn[x.w.id] || "").length >= 40; }).slice(0, 4);
     if(!got.length) throw new Error("가까운 작품들의 원자료에 줄거리가 없어 비교하지 못했습니다");
@@ -2286,7 +2325,21 @@ function dgPlag(){
   }).then(function(v){
     if(pg){ pg.done(true); pg = null; } end(); $("dgState").textContent = ""; $("dgState").className = "aistate";
     dgPush({ ai: true, html: '<div class="mh">줄거리 비교 · 설정이 가장 많이 겹치는 작품 ' + DG.plagMap.length + '편</div><div style="font-size:12.5px;color:var(--text-3);margin-bottom:6px">' + esc(DG.plagMap.join(" / ")) + '</div>' + dgMd(String(v.text || "").trim()) });
-  }).catch(function(err){ if(pg) pg.done(false); end(); dgErr(err && err.stopped ? "중단했습니다" : String((err && err.message) || err)); });
+  }).catch(function(err){
+    if(pg) pg.done(false); end();
+    if(err && err.code === "nodata"){ $("dgState").textContent = ""; dgPush({ ai: true, html: '<div class="mh">원자료 폴더가 필요합니다</div>줄거리 비교는 수집한 원자료(data 폴더)에서 작품 소개글을 꺼내 씁니다. 받아 둔 원자료 폴더를 한 번 연결해 주세요. <button type="button" class="lnk" data-pickdata="1">원자료 폴더 고르기</button>' }); return; }
+    dgErr(err && err.stopped ? "중단했습니다" : String((err && err.message) || err));
+  });
+}
+// 원자료 폴더 연결(웹 버전): 연결 프로그램이 이 컴퓨터의 폴더 고르기 창을 띄운다
+function dgPickData(){
+  $("dgState").className = "aistate"; $("dgState").textContent = "이 컴퓨터에 뜬 폴더 고르기 창에서 원자료(data) 폴더를 골라 주세요";
+  fetch(API + "/api/datadir", { method: "POST", headers: { "Content-Type": "application/json", "X-Viewer-Token": TOKEN }, body: JSON.stringify({ pick: true }) })
+  .then(function(r){ return r.json(); }).then(function(j){
+    $("dgState").textContent = "";
+    if(j.ok){ if(CONN) CONN.data_dir = j.data_dir; toast("원자료 폴더를 연결했습니다"); dgPush({ ai: true, html: '원자료 폴더를 연결했습니다(' + esc(j.data_dir) + '). 이제 \'줄거리 비교\'를 다시 눌러 주세요.' }); }
+    else if(!j.cancelled) dgErr(j.error || "폴더를 연결하지 못했습니다");
+  }).catch(function(){ dgErr("연결 프로그램에 닿지 못했습니다. " + RUNHINT); });
 }
 // 소설 파일 넣기(2026-12-19 사용자 요청): '파일 불러오기' 버튼이나, 서랍 어디에든 .md·.txt 파일을 끌어다 놓으면 입력칸에 넣는다
 function dgReadFile(f){
@@ -2349,10 +2402,32 @@ function dgExplainPrompt(r){
     "쓸 내용: 1) 가장 가까운 유형을 선택지 이름으로 2) 비슷한 작품이 어느 자료에 몰려 있는지 3) 판단의 이유를 소설의 내용과 이어서(왜 익숙하고 어디가 다른지) 4) 강조하거나 보완할 점 한두 가지. 판단을 그대로 되풀이하지 않는다.",
     "규칙: 4~6문장의 문단 하나로 쓴다. 제목이나 목록을 쓰지 않는다. 작품 제목과 고유명사는 쓰지 않는다(표에 없다). 숫자는 표에 있는 것만 쓴다. 가장 중요한 선택지 이름 두세 개만 **굵게** 표시한다. 높임말(~습니다)로 쓴다."].join("\n");
 }
+var INDEX_OK = "";
+function dgEnsureIndex(signal){
+  if(!WEB) return Promise.resolve();
+  var post = function(body){ return fetch(API + "/api/index", { method: "POST", signal: signal, headers: { "Content-Type": "application/json", "X-Viewer-Token": TOKEN }, body: JSON.stringify(body) })
+    .then(function(r){ return r.json().then(function(j){ if(!r.ok) throw new Error(j.error || "색인을 넘기지 못했습니다"); return j; }); }); };
+  return siteIndex().then(function(v){
+    if(INDEX_OK === v.version) return;
+    return refreshToken().then(function(){
+      if(CONN && CONN.index === v.version){ INDEX_OK = v.version; return; }
+      var names = v.parts.concat(["cards.json"]), i = 0, el = $("dgState");
+      var next = function(){
+        if(i >= names.length) return post({ commit: v.version, parts: v.parts.length }).then(function(){ INDEX_OK = v.version; });
+        var n = names[i++];
+        el.className = "aistate"; el.textContent = "웹사이트의 작품 색인을 이 컴퓨터에 받는 중입니다(새 버전일 때 한 번, " + i + "/" + names.length + ")";
+        return fetch("index/" + v.version + "/" + n, { signal: signal }).then(function(r){ if(!r.ok) throw new Error("색인 파일을 받지 못했습니다(" + n + ")"); return r.text(); })
+          .then(function(t){ return post({ name: n, text: t }); }).then(next);
+      };
+      return next();
+    });
+  });
+}
 function dgFetch(ids, retried, signal){
-  return fetch("/api/diagnose", { method: "POST", signal: signal, headers: { "Content-Type": "application/json", "X-Viewer-Token": TOKEN }, body: JSON.stringify({ opts: ids }) })
+  if(WEB && !retried && !dgFetch.ready) return dgEnsureIndex(signal).then(function(){ dgFetch.ready = true; return dgFetch(ids, false, signal); }, function(e){ if(signal && signal.aborted) throw stoppedErr(); throw e; });
+  return fetch(API + "/api/diagnose", { method: "POST", signal: signal, headers: { "Content-Type": "application/json", "X-Viewer-Token": TOKEN }, body: JSON.stringify({ opts: ids }) })
   .then(function(rq){ return rq.json().then(function(j){ return { ok: rq.ok, status: rq.status, body: j }; }, function(){ return { ok: false, body: { error: "연결 프로그램의 응답을 읽지 못했습니다" } }; }); },
-        function(){ if(signal && signal.aborted) throw stoppedErr(); offline(true); throw new Error("연결 프로그램이 꺼져 있습니다. '뷰어 열기' 파일을 다시 실행해 주세요"); })
+        function(){ if(signal && signal.aborted) throw stoppedErr(); offline(true); throw new Error("연결 프로그램이 꺼져 있습니다. " + RUNHINT); })
   .then(function(res){
     if(!res.ok && res.body.code === "token" && !retried) return refreshToken().then(function(){ return dgFetch(ids, true, signal); });
     if(!res.ok) throw new Error(res.status === 404 ? "연결 프로그램이 예전 버전입니다. 연결 프로그램을 껐다가 다시 켜 주세요" : (res.body.error || "계산하지 못했습니다"));
@@ -2365,7 +2440,7 @@ function dgRun(){
   if(busy) return dgErr((BUSY_LABEL ? BUSY_LABEL.replace(/ 중입니다$/, " 중") : "AI가 다른 글을 쓰는 중") + "입니다. 끝난 뒤에 다시 눌러 주세요");
   if(DG.loadingLast) return;
   var dm = dgModel();
-  if(dm === "gemini" && !getKey()) return dgErr(CLAUDE_MODELS.length ? "Gemini는 키가 있어야 쓸 수 있습니다. 위의 '진단에 쓸 모델'에서 Claude를 골라 주세요." : "Claude 연결 프로그램이 꺼져 있어 진단할 수 없습니다. '뷰어 열기'를 다시 실행한 뒤 이 화면을 새로 고쳐 주세요. 붙여 넣은 글은 남아 있습니다.");
+  if(dm === "gemini" && !getKey()) return dgErr(CLAUDE_MODELS.length ? "Gemini는 키가 있어야 쓸 수 있습니다. 위의 '진단에 쓸 모델'에서 Claude를 골라 주세요." : "Claude 연결 프로그램이 꺼져 있어 진단할 수 없습니다. " + RUNHINT + ". 붙여 넣은 글은 남아 있습니다.");
   var valid = dgIds(), pg = null, t0 = Date.now();
   busy = true; DG.running = true; $("dgGo").disabled = true; if($("dgLast")) $("dgLast").disabled = true;
   var finish = function(){ busy = false; if(DG) DG.running = false; };
@@ -2444,9 +2519,26 @@ function dgSave(){
    자료는 연결 프로그램의 /api/cards(32_build_cards.py 의 cards.json). AI를 쓰지 않는다. 작품 제목은 기본으로 숨긴다. */
 var GW = { sum: null, tab: "now", sel: "", one: {}, bk: "", reveal: {} };
 var GW_BK = [["jp18", "일본 소설(성인)", "일본 소설(성인)"], ["jp", "일본 소설", "일본 소설"], ["en18", "AniList·MangaDex 만화(성인)", "만화(성인)"], ["en", "AniList·MangaDex 만화", "만화"]];
+var SITEIDX = null, SITECARDS = null;
+function siteIndex(){
+  if(SITEIDX) return Promise.resolve(SITEIDX);
+  return fetch("index/version.json", { cache: "no-store" }).then(function(r){ if(!r.ok) throw new Error("웹사이트의 색인 정보를 받지 못했습니다"); return r.json(); }).then(function(j){ SITEIDX = j; return j; });
+}
+function siteCards(){
+  if(SITECARDS) return Promise.resolve(SITECARDS);
+  return siteIndex().then(function(v){ return fetch("index/" + v.version + "/cards.json"); }).then(function(r){ if(!r.ok) throw new Error("유형별 인기작 자료를 받지 못했습니다"); return r.json(); }).then(function(c){ SITECARDS = c; return c; });
+}
+// 연결 프로그램의 /api/cards 와 같은 모양으로 돌려준다(30_viewer_server.py 의 cards_summary, cards_one)
+function cardsSummaryJS(c){ var o = {}; for(var k in c.options){ var v = c.options[k]; o[k] = { slot: v.slot, label: v.label, count: v.count, idf: v.idf }; } return { totals: c.totals, canon: c.canon || {}, min_votes: c.min_votes, options: o }; }
+function cardsOneJS(c, id){
+  id = (c.canon || {})[id] || id; var v = c.options[id]; if(!v) throw new Error("없는 선택지입니다");
+  var best = {}; v["with"].forEach(function(w){ if(!best[w.id] || w.lift > best[w.id].lift) best[w.id] = w; });
+  var out = {}; for(var k in v) out[k] = v[k]; out.id = id; out["with"] = Object.keys(best).map(function(k){ return best[k]; }).sort(function(a, b){ return b.lift - a.lift; }); return out;
+}
 function gwGet(url){
-  return fetch(url).then(function(r){ return r.json().then(function(j){ if(!r.ok) throw new Error(j.error || "자료를 불러오지 못했습니다"); return j; }, function(){ throw new Error("연결 프로그램의 응답을 읽지 못했습니다"); }); },
-    function(){ offline(true); throw new Error("연결 프로그램이 꺼져 있습니다. '뷰어 열기' 파일을 다시 실행해 주세요"); });
+  if(WEB){ var m = url.match(/[?&]id=([^&]+)/); return siteCards().then(function(c){ return m ? cardsOneJS(c, decodeURIComponent(m[1])) : cardsSummaryJS(c); }); }
+  return fetch(API + url).then(function(r){ return r.json().then(function(j){ if(!r.ok) throw new Error(j.error || "자료를 불러오지 못했습니다"); return j; }, function(){ throw new Error("연결 프로그램의 응답을 읽지 못했습니다"); }); },
+    function(){ offline(true); throw new Error("연결 프로그램이 꺼져 있습니다. " + RUNHINT); });
 }
 function gwOpen(){
   // 진단 서랍이 인기작 화면의 오른쪽을 가리지 않게 먼저 닫는다(진단 중이면 그대로 둔다)
@@ -2633,27 +2725,27 @@ function syncAI(){
   $("modelHelp").setAttribute("aria-label", $("modelHelp").dataset.tip);
   if($("imModel")) $("imModel").textContent = "나누기에 쓸 모델: " + modelName() + " (왼쪽 바의 'AI 모델'에서 바꿀 수 있습니다)";
   $("btnKey").hidden = isClaude(); if(isClaude()) $("keyBox").hidden = true;
-  if(!CLAUDE_MODELS.length) $("aiUsage").innerHTML = "Claude로 쓰려면 프로젝트 폴더의 '뷰어 열기' 파일을 더블 클릭하여 뷰어를 열어 주세요. 지금은 Gemini 키로만 쓸 수 있습니다.";
+  if(!CLAUDE_MODELS.length) $("aiUsage").innerHTML = WEB ? "Claude로 쓰려면 이 컴퓨터에서 연결 프로그램을 켜 주세요(위쪽 띠의 '켜는 법'). 켜지 않아도 '다른 AI에게 넘기기'로 claude.ai에 붙여 넣어 쓸 수 있습니다." : "Claude로 쓰려면 프로젝트 폴더의 '뷰어 열기' 파일을 더블 클릭하여 뷰어를 열어 주세요. 지금은 Gemini 키로만 쓸 수 있습니다.";
 }
 function renderUsage(s){
   if(!CLAUDE_MODELS.length || !s) return;
   var a = s.today, b = s.all;
   $("aiUsage").innerHTML = "Claude 사용량 · 오늘 <b>" + num(a.calls) + "회</b>, 입력 " + num(a.input) + " · 출력 <b>" + num(a.output) + "</b> 토큰" + (b.calls > a.calls ? " · 전체 " + num(b.calls) + "회, 출력 " + num(b.output) + " 토큰" : "") + ". Claude 구독의 사용량에서 차감됩니다." + (a.cancelled ? " 오늘 중단한 " + num(a.cancelled) + "회는 사용량을 알 수 없어 숫자에 들어 있지 않습니다." : "");
 }
-function loadUsage(){ fetch("/api/usage").then(function(r){ return r.json(); }).then(renderUsage).catch(function(){}); }
+function loadUsage(){ fetch(API + "/api/usage").then(function(r){ return r.json(); }).then(renderUsage).catch(function(){}); }
 function initAI(){
   renderModels(); storeMsg();
   if(!/^https?:$/.test(location.protocol)) return;
-  fetch("/api/status").then(function(r){ return r.ok ? r.json() : null; }).then(function(s){ if(!s) return; TOKEN = s.token || ""; if(s.ok && s.models && s.models.length){ CLAUDE_MODELS = s.models; renderModels(); loadUsage(); } return initStore(); }).catch(function(){ offline(true); storeMsg(); });   // 연결 프로그램이 꺼진 채로 열리면 바로 알린다
+  fetch(API + "/api/status").then(function(r){ return r.ok ? r.json() : null; }).then(function(s){ if(!s) return; CONN = s; TOKEN = s.token || ""; if(s.ok && s.models && s.models.length){ CLAUDE_MODELS = s.models; renderModels(); loadUsage(); } return initStore(); }).catch(function(){ offline(true); storeMsg(); });   // 연결 프로그램이 꺼진 채로 열리면 바로 알린다
 }
-function refreshToken(){ return fetch("/api/status").then(function(r){ return r.json(); }).then(function(s){ TOKEN = (s && s.token) || ""; }); }
+function refreshToken(){ return fetch(API + "/api/status").then(function(r){ return r.json(); }).then(function(s){ CONN = s; TOKEN = (s && s.token) || ""; }); }
 /* 쓰는 중인 요청을 중단한다. 연결 프로그램에는 Claude 프로세스를 끝내라고 알리고, 기다리던 요청은 끊는다. */
 var RUN = null, CHAIN_STOP = false;
 function stopAI(){
   CHAIN_STOP = true;   // 여러 인물을 연달아 쓰는 중이면 다음 인물로 넘어가지 않는다
   setTimeout(loadUsage, 1500);
   if(!RUN) return;
-  if(RUN.id) fetch("/api/cancel", { method: "POST", headers: { "Content-Type": "application/json", "X-Viewer-Token": TOKEN }, body: JSON.stringify({ id: RUN.id }) }).catch(function(){});
+  if(RUN.id) fetch(API + "/api/cancel", { method: "POST", headers: { "Content-Type": "application/json", "X-Viewer-Token": TOKEN }, body: JSON.stringify({ id: RUN.id }) }).catch(function(){});
   RUN.stopped = true; RUN.ctl.abort();
 }
 function newRun(claude){ RUN = { id: claude ? Date.now().toString(36) + Math.random().toString(36).slice(2, 8) : "", ctl: new AbortController(), stopped: false }; return RUN; }
@@ -2675,9 +2767,9 @@ var MAX_PROMPT = 60000;   // 연결 프로그램이 받는 글자 수 한도(scr
 function callClaude(prompt, retried, modelOverride){
   if(prompt.length > MAX_PROMPT) return Promise.reject(new Error("보낼 글이 너무 깁니다(" + num(prompt.length) + "자). 한 번에 " + num(MAX_PROMPT) + "자까지만 보낼 수 있습니다. 원작 메모나 인물 시트를 줄여 주세요"));
   var model = modelOverride || aiModel(), run = retried ? RUN : newRun(true);
-  return fetch("/api/ai", { method: "POST", signal: run.ctl.signal, headers: { "Content-Type": "application/json", "X-Viewer-Token": TOKEN }, body: JSON.stringify({ prompt: prompt, model: model, id: run.id }) })
+  return fetch(API + "/api/ai", { method: "POST", signal: run.ctl.signal, headers: { "Content-Type": "application/json", "X-Viewer-Token": TOKEN }, body: JSON.stringify({ prompt: prompt, model: model, id: run.id }) })
   .then(function(r){ return r.json().then(function(jn){ return { ok: r.ok, body: jn }; }, function(){ return { ok: false, body: { error: "연결 프로그램의 응답을 읽지 못했습니다" } }; }); },
-        function(){ if(run.stopped) throw stoppedErr(); offline(true); throw new Error("연결 프로그램이 꺼져 있습니다. '뷰어 열기' 파일을 다시 실행해 주세요"); })
+        function(){ if(run.stopped) throw stoppedErr(); offline(true); throw new Error("연결 프로그램이 꺼져 있습니다. " + RUNHINT); })
   .then(function(res){
     if(run.stopped || res.body.code === "cancelled") throw stoppedErr();
     // 연결 프로그램을 다시 켜면 확인 값이 바뀐다. 한 번만 새로 받아서 다시 보낸다.
@@ -2750,7 +2842,7 @@ function startProg(el, kind, label, modelOverride){
 }
 function saveAI(){ lsSet(KEY + "-ai", JSON.stringify(AI)); touch(); }
 function saveFile(folder, name, text, retried){
-  return fetch("/api/file", { method: "POST", headers: { "Content-Type": "application/json", "X-Viewer-Token": TOKEN }, body: JSON.stringify({ folder: folder, name: name, text: text }) })
+  return fetch(API + "/api/file", { method: "POST", headers: { "Content-Type": "application/json", "X-Viewer-Token": TOKEN }, body: JSON.stringify({ folder: folder, name: name, text: text }) })
   .then(function(r){ return r.json().then(function(j){
     // 연결 프로그램을 다시 켜면 확인 값이 바뀐다. 한 번만 새로 받아서 다시 보낸다.
     if(r.status === 403 && j.code === "token" && !retried) return refreshToken().then(function(){ return saveFile(folder, name, text, true); });
@@ -2779,19 +2871,24 @@ window.addEventListener("beforeunload", function(e){
   if(busy || (RD && RD.editing)){ e.preventDefault(); e.returnValue = ""; return ""; }
 });
 // 충돌 띠: 최신 내용 불러오기(이 창의 내용은 백업 사본으로 남는다) 또는 이 창의 내용으로 덮어쓰기
+// 켜는 법 창(웹 버전)
+function gdOpen(){ $("gd").hidden = false; $("gdScrim").hidden = false; $("gdClose").focus(); }
+function gdClose(){ $("gd").hidden = true; $("gdScrim").hidden = true; }
+$("offHow").onclick = gdOpen; $("gdClose").onclick = gdClose; $("gdScrim").onclick = gdClose;
+$("gd").addEventListener("keydown", function(e){ if(e.key === "Escape"){ e.stopPropagation(); gdClose(); } });
 $("offRetry").onclick = function(){
-  fetch("/api/status").then(function(r){ return r.json(); }).then(function(s){
-    TOKEN = s.token || ""; offline(false);
+  fetch(API + "/api/status").then(function(r){ return r.json(); }).then(function(s){
+    CONN = s; TOKEN = s.token || ""; offline(false);
     // 꺼진 채로 열렸던 창은 Claude 모델 목록과 '작업' 폴더 연결을 처음부터 받아 온다(그대로 두면 Gemini만 남아 AI 쓰기가 시작되지 않는다)
     if(!CLAUDE_MODELS.length && s.ok && s.models && s.models.length){ CLAUDE_MODELS = s.models; renderModels(); loadUsage(); }
     if(!STORE_READY){ initStore(); toast("다시 연결되었습니다"); return; }
     STORE = !STORE_LOST; if(STORE){ touch(); pushStore(); } toast("다시 연결되었습니다"); })
-  .catch(function(){ toast("아직 연결되지 않았습니다. '뷰어 열기'를 실행했는지 확인해 주세요"); });
+  .catch(function(){ toast(WEB ? "아직 연결되지 않았습니다. 이 컴퓨터에서 연결 프로그램을 켰는지 확인해 주세요" : "아직 연결되지 않았습니다. '뷰어 열기'를 실행했는지 확인해 주세요"); if(WEB) gdOpen(); });
 };
 $("cfLoad").onclick = function(){ location.reload(); };
 $("cfMine").onclick = function(){
   if(!confirm("다른 창에서 바꾼 내용 대신 이 창의 내용을 '작업' 폴더에 저장합니다. 다른 창의 내용은 '작업/백업'에 사본으로 남깁니다. 계속할까요?")) return;
-  fetch("/api/store").then(function(r){ return r.json(); }).then(function(res){
+  fetch(API + "/api/store").then(function(r){ return r.json(); }).then(function(res){
     if(res.data) saveFile("백업", "다른 창 사본 " + fileStamp(), JSON.stringify(res.data)).catch(function(){});   // 덮어쓰기 전에 다른 창의 내용을 사본으로 남긴다
     BASE = (res.data && res.data.updated) || ""; STORE = true; STORE_LOST = false; pushing = false; try{ localStorage.removeItem(CK); }catch(e){}
     $("conflictBar").hidden = true; touch(); pushStore(); toast("이 창의 내용으로 저장했습니다");
@@ -3434,7 +3531,7 @@ $("file").onchange = function(e){
 };
 // 창(또는 서랍)이 열려 있으면 Tab 이동을 그 창 안에서만 돌린다. 겹쳐 있으면 맨 위 창을 쓴다.
 function topLayer(){
-  var open = ["rd","im","me","sv","wc","sp","cf"].map(function(id){ return $(id); }).filter(function(m){ return m && !m.hidden; });
+  var open = ["rd","im","me","sv","wc","sp","cf","gd"].map(function(id){ return $(id); }).filter(function(m){ return m && !m.hidden; });
   if(document.body.classList.contains("open")) open.push($("drawer"));
   if(document.body.classList.contains("dgopen")) open.push($("dg"));
   if(document.body.classList.contains("gwopen")) open.push($("gw"));

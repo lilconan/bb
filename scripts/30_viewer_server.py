@@ -11,9 +11,14 @@
 - POST /api/diagnose {opts}     → 선택지 id 목록으로 수집 작품과의 겹침을 계산한다(33_diagnose.py, AI를 쓰지 않는다)
 - POST /api/diagnose {synopsis} → 작품 id 목록(10개까지)의 원자료 줄거리를 돌려준다(줄거리 비교에 쓴다)
 - GET  /api/cards               → 선택지마다 자료별 비율(유형별 인기작 화면의 막대). ?id=선택지 를 붙이면 그 선택지의 인기작과 함께 나오는 선택지
+- POST /api/index {name,text} / {commit} → (웹 버전) 웹사이트에서 받은 색인 조각을 쓰고, 다 받으면 한 번에 바꾼다
+- POST /api/datadir {pick|path}  → (웹 버전) 줄거리 비교에 쓸 원자료 폴더를 고르거나 정한다
+
+웹 버전(2026-12-19): 비밀번호로 잠근 웹사이트(SITE_ORIGINS)의 화면이 이 프로그램에 요청을 보낸다. 그 사이트에서 온 요청만 받고(CORS),
+AI는 이 컴퓨터의 Claude Code(이 컴퓨터 사용자의 로그인)로 실행한다. 다른 웹사이트의 요청은 그대로 막는다.
 '작업/' 폴더는 깃에 올라가지 않는다. 뷰어를 새 버전으로 받아도 그대로 남는다.
 API 키는 쓰지 않는다. Claude Code 에 로그인된 계정을 그대로 쓴다.
-이 컴퓨터 안에서만 접속할 수 있고(127.0.0.1), 다른 웹사이트가 보낸 요청은 받지 않는다.
+이 컴퓨터 안에서만 접속할 수 있고(127.0.0.1), 뷰어 웹사이트(SITE_ORIGINS)가 아닌 다른 웹사이트가 보낸 요청은 받지 않는다.
 
 실행: python3 scripts/30_viewer_server.py  (또는 '뷰어 열기.command' 더블 클릭)
 """
@@ -45,6 +50,13 @@ STATE = WORK / "상태.json"
 FOLDERS = {"저장한 조합": ".md", "내보내기": ".md", "백업": ".json"}  # 뷰어가 파일을 쓸 수 있는 폴더와 확장자
 MAX_STATE = 30 * 1024 * 1024
 PORT = int(os.environ.get("BL_VIEWER_PORT", "8791"))
+# 웹 버전: 이 주소의 화면이 보낸 요청만 받는다. 사이트 주소가 바뀌면 여기와 scripts/34_build_site.py 의 SITE 를 함께 고친다
+SITE_ORIGINS = [o.strip().rstrip("/") for o in os.environ.get("BL_SITE_ORIGINS", "https://bl-story-lab.pages.dev").split(",") if o.strip()]
+INDEX_DIR = Path(os.environ["BL_INDEX_DIR"]).resolve() if os.environ.get("BL_INDEX_DIR") else ROOT / "data" / "index"
+os.environ["BL_INDEX_DIR"] = str(INDEX_DIR)   # 33_diagnose.py 도 같은 색인 폴더를 쓴다
+CONFIG = WORK / "연결 설정.json"   # 원자료 폴더 경로 등 이 컴퓨터의 설정
+INDEX_PART = re.compile(r"^(works\.\d{1,2}\.jsonl|cards\.json)$")
+MAX_INDEX_PART = 26 * 1024 * 1024
 MODELS = [
     {"id": "claude-opus-5-5", "label": "Claude Opus 5.5", "note": "기본 · 공들인 글"},
     {"id": "sonnet", "label": "Claude Sonnet", "note": "빠르고 고른 품질"},
@@ -265,7 +277,73 @@ def synopsis(ids):
     with DIAG_LOCK:
         if "mod" not in DIAG:
             _load_diag()
-    return DIAG["mod"].synopsis(ids)
+    return DIAG["mod"].synopsis(ids, read_config().get("data_dir"))
+
+
+def data_dir_ok():
+    with DIAG_LOCK:
+        if "mod" not in DIAG:
+            _load_diag()
+    return DIAG["mod"].data_root(read_config().get("data_dir"))
+
+
+def read_config():
+    try:
+        d = json.loads(CONFIG.read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def write_config(**kw):
+    d = read_config()
+    d.update(kw)
+    WORK.mkdir(parents=True, exist_ok=True)
+    CONFIG.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def index_version():
+    try:
+        return json.loads((INDEX_DIR / "version.json").read_text(encoding="utf-8")).get("version")
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def index_part(name, text):
+    """웹사이트에서 받은 색인 조각을 임시 폴더에 쓴다. 다 받으면 index_commit 이 한 번에 바꾼다."""
+    inc = INDEX_DIR / ".받는 중"
+    inc.mkdir(parents=True, exist_ok=True)
+    (inc / name).write_text(text, encoding="utf-8")
+
+
+def index_commit(version, parts):
+    """works 조각을 이어 붙여 works.jsonl 로, cards.json 은 그대로 옮기고, 마지막에 version.json 을 쓴다(중간에 끊기면 다음에 다시 받는다)."""
+    inc = INDEX_DIR / ".받는 중"
+    names = [f"works.{i}.jsonl" for i in range(parts)]
+    if not all((inc / n).exists() for n in names) or not (inc / "cards.json").exists():
+        raise ValueError("색인 조각이 모자랍니다")
+    tmp = INDEX_DIR / "works.jsonl.tmp"
+    with open(tmp, "w", encoding="utf-8") as out:
+        out.writelines((inc / n).read_text(encoding="utf-8") for n in names)
+    os.replace(str(tmp), str(INDEX_DIR / "works.jsonl"))
+    os.replace(str(inc / "cards.json"), str(INDEX_DIR / "cards.json"))
+    (INDEX_DIR / "version.json").write_text(json.dumps({"version": version}), encoding="utf-8")
+    shutil.rmtree(str(inc), ignore_errors=True)
+
+
+def pick_folder():
+    """이 컴퓨터의 폴더 고르기 창을 띄워 원자료 폴더를 고르게 한다(맥, 윈도우). 고르지 않으면 None."""
+    if sys.platform == "darwin":
+        cmd = ["osascript", "-e", 'POSIX path of (choose folder with prompt "원자료 폴더(records, adult 폴더가 든 data 폴더)를 골라 주세요")']
+    elif sys.platform.startswith("win"):
+        ps = ("Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.FolderBrowserDialog; "
+              "$f.Description = '원자료 폴더(records, adult 폴더가 든 data 폴더)를 골라 주세요'; if($f.ShowDialog() -eq 'OK'){ $f.SelectedPath }")
+        cmd = ["powershell", "-NoProfile", "-STA", "-Command", ps]
+    else:
+        raise OSError("이 컴퓨터에서는 폴더 고르기 창을 띄울 수 없습니다. 경로를 직접 적어 주세요")
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=600, check=False)
+    p = (r.stdout or "").strip()
+    return p or None
 
 
 def _load_diag():
@@ -281,7 +359,7 @@ CARDS = {"mtime": None, "data": None}
 
 def cards():
     """data/index/cards.json(32_build_cards.py)을 읽어 둔다. 파일이 새로 만들어지면 다시 읽는다."""
-    f = ROOT / "data" / "index" / "cards.json"
+    f = INDEX_DIR / "cards.json"
     m = f.stat().st_mtime
     if CARDS["mtime"] != m:
         CARDS["data"] = json.loads(f.read_text(encoding="utf-8"))
@@ -321,15 +399,35 @@ class Handler(SimpleHTTPRequestHandler):
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
+        origin = self.headers.get("Origin")
+        if origin and origin in SITE_ORIGINS:   # 뷰어 웹사이트만 응답을 읽을 수 있다(다른 사이트는 브라우저가 막는다)
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
         super().end_headers()
 
+    def from_site(self):
+        return self.headers.get("Origin") in SITE_ORIGINS
+
     def local_only(self):
-        """이 컴퓨터의 뷰어 화면에서 보낸 요청만 받는다(다른 웹사이트가 몰래 보내는 요청을 막는다)."""
+        """이 컴퓨터의 뷰어 화면이나 뷰어 웹사이트에서 보낸 요청만 받는다(다른 웹사이트가 몰래 보내는 요청을 막는다)."""
         ok = (f"127.0.0.1:{int(PORT):d}", f"localhost:{int(PORT):d}")
         if self.headers.get("Host") not in ok:
             return False
         origin = self.headers.get("Origin")
-        return origin is None or origin in tuple("http://" + h for h in ok)
+        return origin is None or origin in tuple("http://" + h for h in ok) or origin in SITE_ORIGINS
+
+    def do_OPTIONS(self):
+        # 웹사이트가 이 컴퓨터로 요청하기 전에 브라우저가 먼저 묻는 요청(사전 확인)
+        if not (self.local_only() and self.from_site()):
+            return self.send_json(403, {"error": "이 컴퓨터의 뷰어에서만 쓸 수 있습니다"})
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Methods", "GET, POST")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Viewer-Token")
+        self.send_header("Access-Control-Max-Age", "600")
+        if self.headers.get("Access-Control-Request-Private-Network"):
+            self.send_header("Access-Control-Allow-Private-Network", "true")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def send_json(self, code, obj):
         body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
@@ -344,7 +442,14 @@ class Handler(SimpleHTTPRequestHandler):
             if not self.local_only():
                 return self.send_json(403, {"error": "이 컴퓨터의 뷰어에서만 쓸 수 있습니다"})
             if self.path.startswith("/api/status"):
-                return self.send_json(200, {"ok": bool(CLAUDE), "token": TOKEN, "models": MODELS if CLAUDE else [], "error": None if CLAUDE else "Claude Code를 찾지 못했습니다"})
+                st = {"ok": bool(CLAUDE), "token": TOKEN, "models": MODELS if CLAUDE else [], "error": None if CLAUDE else "Claude Code를 찾지 못했습니다"}
+                if self.from_site():
+                    try:
+                        dd = data_dir_ok()
+                    except Exception:  # noqa: BLE001 — 상태 확인은 실패해도 응답한다
+                        dd = None
+                    st.update(index=index_version(), data_dir=str(dd) if dd else None, app="BL 연결 프로그램")
+                return self.send_json(200, st)
             if self.path.startswith("/api/cards"):
                 try:
                     m = re.search(r"[?&]id=([^&]{1,64})", self.path)
@@ -367,10 +472,16 @@ class Handler(SimpleHTTPRequestHandler):
                 moved, CORRUPT["moved"] = CORRUPT["moved"], False
                 return self.send_json(200, {"data": data, "corrupt": moved})
             return self.send_json(404, {"error": "없는 주소입니다"})
+        if not VIEWER.exists():   # 웹 버전용 연결 프로그램 묶음에는 화면 파일이 없다. 화면은 웹사이트에서 연다
+            self.send_response(302)
+            self.send_header("Location", SITE_ORIGINS[0] + "/")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return None
         return super().do_GET()
 
     def do_POST(self):
-        if not self.path.startswith(("/api/ai", "/api/store", "/api/file", "/api/cancel", "/api/diagnose")):
+        if not self.path.startswith(("/api/ai", "/api/store", "/api/file", "/api/cancel", "/api/diagnose", "/api/index", "/api/datadir")):
             return self.send_json(404, {"error": "없는 주소입니다"})
         if not self.local_only() or "application/json" not in (self.headers.get("Content-Type") or ""):
             return self.send_json(403, {"error": "이 컴퓨터의 뷰어에서만 쓸 수 있습니다"})
@@ -386,6 +497,53 @@ class Handler(SimpleHTTPRequestHandler):
             if rid and rid in RUNNING:
                 CANCELLED.add(rid)
             return self.send_json(200, {"ok": True})
+        if self.path.startswith("/api/index"):
+            # 웹사이트의 색인을 이 컴퓨터에 받아 둔다. 뷰어 웹사이트에서 온 요청만 받는다(이 컴퓨터의 다른 화면이 덮어쓰지 못하게)
+            if not self.from_site():
+                return self.send_json(403, {"error": "뷰어 웹사이트에서만 쓸 수 있습니다"})
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                if n <= 0 or n > MAX_INDEX_PART * 2:
+                    raise ValueError
+                req = json.loads(self.rfile.read(n).decode("utf-8"))
+                if not isinstance(req, dict):
+                    raise TypeError
+                if "commit" in req:
+                    ver, parts = str(req.get("commit") or "")[:64], int(req.get("parts") or 0)
+                    if not ver or not 1 <= parts <= 20:
+                        raise ValueError
+                    index_commit(ver, parts)
+                    return self.send_json(200, {"ok": True, "index": ver})
+                name, text = str(req.get("name") or ""), req.get("text")
+                if not INDEX_PART.match(name) or not isinstance(text, str):
+                    raise ValueError
+                index_part(name, text)
+                return self.send_json(200, {"ok": True})
+            except (ValueError, TypeError, UnicodeDecodeError):
+                return self.send_json(400, {"error": "요청 형식이 올바르지 않습니다"})
+            except OSError as e:
+                return self.send_json(500, {"error": f"색인을 저장하지 못했습니다({e.__class__.__name__})"})
+        if self.path.startswith("/api/datadir"):
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                req = json.loads(self.rfile.read(n).decode("utf-8")) if 0 < n < 4000 else None
+                if not isinstance(req, dict):
+                    raise TypeError
+                path = pick_folder() if req.get("pick") else str(req.get("path") or "").strip()
+                if not path:
+                    return self.send_json(200, {"ok": False, "cancelled": True})
+                with DIAG_LOCK:
+                    if "mod" not in DIAG:
+                        _load_diag()
+                root = DIAG["mod"].data_root(path)
+                if not root:
+                    return self.send_json(200, {"ok": False, "error": f"'{path}'에서 원자료를 찾지 못했습니다. records, adult 폴더가 든 data 폴더를 골라 주세요"})
+                write_config(data_dir=str(root))
+                return self.send_json(200, {"ok": True, "data_dir": str(root)})
+            except (ValueError, TypeError, UnicodeDecodeError):
+                return self.send_json(400, {"error": "요청 형식이 올바르지 않습니다"})
+            except (OSError, subprocess.SubprocessError) as e:
+                return self.send_json(500, {"error": str(e) if isinstance(e, OSError) and e.args and isinstance(e.args[0], str) else f"폴더를 고르지 못했습니다({e.__class__.__name__})"})
         if self.path.startswith("/api/diagnose"):
             try:
                 n = int(self.headers.get("Content-Length") or 0)
@@ -396,6 +554,8 @@ class Handler(SimpleHTTPRequestHandler):
                         raise ValueError
                     try:
                         return self.send_json(200, {"synopsis": synopsis(syn)})
+                    except LookupError:
+                        return self.send_json(409, {"error": "원자료 폴더가 연결되지 않아 줄거리를 찾지 못했습니다", "code": "nodata"})
                     except Exception as e:  # noqa: BLE001 — 예상하지 못한 오류도 응답 없이 끊지 않는다
                         return self.send_json(500, {"error": f"줄거리를 읽지 못했습니다({e.__class__.__name__})"})
                 opts = body.get("opts") if isinstance(body, dict) else None
@@ -485,7 +645,7 @@ def main():
     except OSError as e:
         # 작업 폴더를 만들 수 없어도 서버는 켠다(화면과 AI 쓰기는 된다). 저장할 때 오류를 알린다
         print(f"주의: 작업 폴더를 만들지 못했습니다({e.__class__.__name__}). 저장하려면 {WORK} 를 확인해 주세요.")
-    print(f"뷰어: http://127.0.0.1:{int(PORT):d}")
+    print(f"뷰어: http://127.0.0.1:{int(PORT):d}" if VIEWER.exists() else f"뷰어 웹사이트: {SITE_ORIGINS[0]} (이 창을 켜 둔 채로 웹사이트를 쓰면 AI 기능이 이 컴퓨터의 Claude Code로 동작합니다)")
     print(f"작업 폴더: {WORK}")
     print("Claude Code: %s" % (CLAUDE or "찾지 못함(AI로 채우기는 Gemini 키로만 쓸 수 있습니다)"))
     print("끝내려면 이 창에서 Control+C 를 누르거나 창을 닫습니다.")

@@ -13,12 +13,14 @@
 import bisect
 import collections
 import json
+import os
 import sys
 import threading
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-IDX = ROOT / "data" / "index"
+# 색인 폴더. 웹 버전의 연결 프로그램은 웹사이트에서 받은 색인을 따로 둔 폴더에 쓴다(BL_INDEX_DIR)
+IDX = Path(os.environ["BL_INDEX_DIR"]) if os.environ.get("BL_INDEX_DIR") else ROOT / "data" / "index"
 TOP_K = 10
 MIN_SHARED = 2
 THEIRS_W = 0.3   # 그 작품에만 있는 선택지를 얼마나 깎을지(1이면 Jaccard)
@@ -305,14 +307,29 @@ SYN_FILES = [("syosetu", "records/syosetu.jsonl", "story"), ("syosetu_r18", "adu
 SYN_MAX = 1500   # 작품 한 편의 줄거리는 이만큼만 쓴다
 
 
-def synopsis(ids):
-    """작품 id('출처:번호')로 원자료의 줄거리를 돌려준다. 줄거리 비교(표절 점검)에 쓴다. 처음 부를 때 원자료를 한 번 읽어 둔다(몇 초)."""
+def data_root(path=None):
+    """원자료 폴더(records/, adult/ 가 든 'data' 폴더)를 찾는다. 'data' 폴더나 그 위 폴더(BL)를 줘도 된다. 없으면 None."""
+    base = Path(path).expanduser() if path else ROOT / "data"
+    for c in (base, base / "data"):
+        if (c / "records" / "syosetu.jsonl").exists() or (c / "adult" / "syosetu_r18.jsonl").exists():
+            return c
+    return None
+
+
+def synopsis(ids, data_dir=None):
+    """작품 id('출처:번호')로 원자료의 줄거리를 돌려준다. 줄거리 비교(표절 점검)에 쓴다. 처음 부를 때 원자료를 한 번 읽어 둔다(몇 초).
+    data_dir: 원자료 폴더(없으면 이 프로젝트의 data/). 원자료를 찾지 못하면 LookupError."""
+    base = data_root(data_dir)
+    if base is None:
+        raise LookupError("원자료 폴더를 찾지 못했습니다")
     with _LOCK:
-        if not _SYN:
+        if _SYN.get("_base") != str(base):
+            _SYN.clear()
+            _SYN["_base"] = str(base)
             import re
             tag = re.compile(r"<[^>]+>")
             for name, rel, field in SYN_FILES:
-                f = ROOT / "data" / rel
+                f = base / rel
                 if not f.exists():
                     continue
                 with open(f, encoding="utf-8") as fh:
