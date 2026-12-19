@@ -159,8 +159,16 @@ function M2(){
   return '<div style="display:grid;grid-template-columns:1fr 560px;height:100%">' + infoGrid(300, 20)
    + '<div style="border-left:1px solid #F2F4F6;display:grid;grid-template-rows:1fr auto;overflow:hidden">' + chatCol('22px 28px 12px') + '<div style="padding:0 28px 18px">' + foot().replace('줄거리 비교(표절 점검)', '줄거리 비교') + '</div></div></div>';
 }
+/* M3: 1 : 1 : 2 — 판단·추천 | 내 설정·작품 | 채팅(두 배). 칸 너비를 비율(fr)로 잡아 화면 크기가 바뀌어도 비율을 지킨다 */
+function M3(){
+  return '<div style="display:grid;grid-template-columns:1fr 1fr 2fr;height:100%">'
+   + '<div style="padding:24px 22px 24px 26px;overflow:hidden">' + judgeCard(270, 18) + '<div class="t2" style="margin-top:18px">이렇게 바꿔 보세요</div>' + swaps().replace(/<span class="cap">[^<]*<\/span>/g, '') + '</div>'
+   + '<div style="padding:24px 22px;overflow:hidden">' + setsHead() + sets() + '<div class="t2" style="margin-top:18px">참고할 작품</div>' + works() + '<div class="t2" style="margin-top:10px">조심할 작품</div>' + care() + '</div>'
+   + '<div style="border-left:1px solid #F2F4F6;display:grid;grid-template-rows:1fr auto;overflow:hidden">' + chatCol('22px 30px 12px') + '<div style="padding:0 30px 18px">' + foot() + '</div></div></div>';
+}
 var OPTS = [
   ["M", "L안 좌우 바꾸기", "L안을 그대로 좌우만 바꿨습니다. 왼쪽 넓은 판에 판단 카드와 내 설정(위), 추천과 작품(아래)을 두 단으로 두고, 오른쪽에 채팅을 둡니다. 버튼은 맨 아래 한 줄입니다.", M],
+  ["M3", "비율 1 : 1 : 2", "판단 카드와 추천(1) | 내 설정과 작품(1) | 채팅(2). 칸 너비를 비율로 잡아서 화면이 넓어지거나 좁아져도 1:1:2를 지킵니다. 버튼은 채팅 아래.", M3],
   ["M2", "채팅을 더 넓게", "같은 배치에서 채팅 칸을 560px로 넓히고, 버튼을 채팅 아래에 붙였습니다. 왼쪽 판은 조금 좁아집니다.", M2]
 ];
 document.getElementById("opts").innerHTML = OPTS.map(function(o){ return '<section class="opt-s"><h2><b>' + o[0] + '안</b>' + o[1] + '</h2><p class="why">' + o[2] + '</p><div class="frame"><div class="vp">' + side() + frame(o[3]()) + '</div></div></section>'; }).join("");
