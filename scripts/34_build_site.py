@@ -6,7 +6,10 @@
   index/<버전>/ 에 둔다. 버전은 내용의 해시라서 색인이 바뀌면 주소가 바뀐다(옛 파일이 캐시에 남아도 섞이지 않는다).
   index/version.json 이 지금 버전과 조각 이름을 알려 준다.
 - 연결 프로그램 묶음: download/BL-connector.zip (30_viewer_server.py, 33_diagnose.py, 맥·윈도우 켜기 파일, 안내)
-- 사이트는 Cloudflare Access로 잠근다. 검색엔진에도 올리지 않는다(robots.txt, X-Robots-Tag).
+- 사이트는 비밀번호로 잠근다(2026-12-19 사용자 결정: Cloudflare Access는 카드 등록이 필요해서 쓰지 않음).
+  _worker.js 가 모든 요청에 브라우저 기본 로그인 창(아이디 bl, 비밀번호는 Cloudflare 비밀 값 SITE_PASSWORD)을 띄운다.
+  비밀 값이 없으면 아무도 들어오지 못한다(잠긴 채로 시작). 비밀번호 등록: npx wrangler@latest pages secret put SITE_PASSWORD --project-name bl-story-lab
+- 검색엔진에도 올리지 않는다(robots.txt, X-Robots-Tag).
 
 실행: python3 scripts/34_build_site.py
 올리기: npx wrangler pages deploy site --project-name bl-story-lab --branch main  (올리기 전에 사용자 승인)
@@ -69,6 +72,43 @@ HEADERS = """/*
   ! Cache-Control
   Cache-Control: no-cache
 """
+# 비밀번호 문. Pages 의 고급 모드(_worker.js)로 모든 요청을 먼저 받는다. 캐시 머리글도 여기서 붙인다(_headers 와 같은 규칙)
+WORKER = r"""// BL 뷰어 웹사이트의 비밀번호 문. scripts/34_build_site.py 가 만든다. 직접 고치지 않는다.
+const USER = "bl";
+function same(a, b) {   // 걸리는 시간으로 비밀번호를 짐작하지 못하게 끝까지 비교한다
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+function deny(msg, status) {
+  return new Response(msg, { status, headers: { "WWW-Authenticate": 'Basic realm="BL viewer", charset="UTF-8"', "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" } });
+}
+export default {
+  async fetch(request, env) {
+    const pw = env.SITE_PASSWORD || "";
+    if (pw.length < 8) return deny("사이트 비밀번호가 아직 정해지지 않았습니다.", 503);
+    const h = request.headers.get("Authorization") || "";
+    let ok = false;
+    if (h.startsWith("Basic ")) {
+      try {
+        const raw = new TextDecoder().decode(Uint8Array.from(atob(h.slice(6)), (c) => c.charCodeAt(0)));
+        const i = raw.indexOf(":");
+        ok = i >= 0 && same(raw.slice(0, i), USER) & same(raw.slice(i + 1), pw);
+      } catch (e) { ok = false; }
+    }
+    if (!ok) return deny("비밀번호가 필요합니다.", 401);
+    const res = await env.ASSETS.fetch(request);
+    const out = new Response(res.body, res);
+    const p = new URL(request.url).pathname;
+    out.headers.set("Cache-Control", p.startsWith("/index/") && p !== "/index/version.json" ? "private, max-age=31536000, immutable" : "no-cache, private");
+    out.headers.set("X-Robots-Tag", "noindex, nofollow");
+    out.headers.set("X-Content-Type-Options", "nosniff");
+    out.headers.set("Referrer-Policy", "no-referrer");
+    return out;
+  },
+};
+"""
 NOT_FOUND = """<!doctype html><html lang="ko"><meta charset="utf-8"><title>없는 페이지</title>
 <body style="font-family:-apple-system,sans-serif;padding:48px;color:#191F28"><h1>없는 페이지입니다</h1><p><a href="/">뷰어로 가기</a></p></body></html>
 """
@@ -105,6 +145,7 @@ def main():
     (OUT / "404.html").write_text(NOT_FOUND, encoding="utf-8")
     (OUT / "robots.txt").write_text("User-agent: *\nDisallow: /\n", encoding="utf-8")
     (OUT / "_headers").write_text(HEADERS, encoding="utf-8")
+    (OUT / "_worker.js").write_text(WORKER, encoding="utf-8")
 
     idx = ROOT / "data" / "index"
     h = hashlib.sha256()

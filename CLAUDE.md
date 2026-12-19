@@ -85,9 +85,9 @@ BL 스토리 유튜브 AI 영상을 기획하는 프로젝트다. 수집한 자�
   - '줄거리 비교(표절 점검)'는 설정이 가장 많이 겹치는 작품 4편까지의 원자료 줄거리(`POST /api/diagnose {synopsis}`)를 내 소설과 함께 Claude에 보낸다. 수집 작품의 줄거리를 Claude에 보내는 것은 이 버튼뿐이고, 제목은 보내지 않는다. 법적 판단이 아니라고 밝힌다.
 - 선택지(`data.js`, `options.js`)를 바꾸면 31 → 32 순서로 다시 돌린다.
 
-## 웹 버전 (2026-12-19 시작, 배포 전)
+## 웹 버전 (2026-12-19 첫 배포)
 
-- 뷰어를 Cloudflare Pages(`bl-story-lab`)에 **직접 업로드**로 올리고 Cloudflare Access로 잠근다. 자세한 구조와 순서는 `DEPLOY.md`.
+- 뷰어를 Cloudflare Pages(`bl-story-lab`, https://bl-story-lab.pages.dev)에 **직접 업로드**로 올리고 **사이트 비밀번호**(아이디 bl, 비밀 값 SITE_PASSWORD)로 잠근다. Cloudflare Access 는 카드 등록이 필요해서 쓰지 않는다(사용자 결정). 자세한 구조와 순서는 `DEPLOY.md`.
 - 웹사이트에서 연 화면은 AI·저장·진단 요청을 **그 사람 컴퓨터의 연결 프로그램**(127.0.0.1:8791)으로 보내고, 그 컴퓨터의 Claude Code(그 사람의 구독)로 실행한다. 사용자의 컴퓨터와 계정은 쓰이지 않는다.
 - `python3 scripts/34_build_site.py` 가 `site/`(화면, 색인 조각, 연결 프로그램 묶음)를 만든다. `site/` 와 색인은 깃에 올리지 않는다(작품 제목·주소, 성인 작품 포함).
 - 배포(`wrangler pages deploy`)는 매번 사용자 승인을 받는다. 사용자가 "배포"라고 하면 34번을 다시 돌린 뒤 승인을 받고 올린다.
