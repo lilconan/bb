@@ -35,7 +35,7 @@
 - Cloudflare Access 는 Zero Trust 무료 플랜도 카드 등록을 요구해서 쓰지 않기로 했다.
 - `site/_worker.js`(34번이 만듦)가 모든 요청에 브라우저 기본 로그인 창을 띄운다. 아이디 `bl`, 비밀번호는 Cloudflare 비밀 값 `SITE_PASSWORD`(production). 값은 사용자만 안다.
 - 비밀 값이 없거나 8자 미만이면 아무도 못 들어온다(503). preview 환경에는 비밀 값을 넣지 않았으므로 미리보기 배포는 열리지 않는다.
-- 비밀번호 바꾸기(사용자가 직접): `npx wrangler@latest pages secret put SITE_PASSWORD --project-name bl-story-lab`. 바꾼 뒤 다시 배포하지 않아도 다음 요청부터 적용된다.
+- 비밀번호 바꾸기(사용자가 직접): `npx wrangler@latest pages secret put SITE_PASSWORD --project-name bl-story-lab`. Pages 의 비밀 값은 새 배포부터 적용되므로, 바꾼 뒤에는 다시 배포한다(사용자 승인 후).
 - `_headers` 대신 `_worker.js` 가 캐시·검색 차단 머리글을 붙인다(고급 모드에서는 이쪽이 확실하다).
 
 ## 배포 기록
