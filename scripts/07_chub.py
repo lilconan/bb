@@ -47,7 +47,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from common import LOGS, PoliteSession, RecordWriter, StopCollection, minor_risk, now_iso, save_raw  # noqa: E402
+from common import (
+    LOGS,
+    PoliteSession,
+    RecordWriter,
+    StopCollection,
+    minor_risk,
+    now_iso,
+    save_raw,
+)
 
 SOURCE = "chub"
 SEARCH_URL = "https://api.chub.ai/search"
@@ -79,7 +87,7 @@ LANG_BY_ID = {24: "en"}
 # --- 진행 기록 -----------------------------------------------------------------
 
 def log(message):
-    line = "%s %s" % (now_iso(), message)
+    line = f"{now_iso()} {message}"
     print(line, flush=True)
     LOGS.mkdir(parents=True, exist_ok=True)
     with open(LOG_PATH, "a", encoding="utf-8") as f:
@@ -114,7 +122,7 @@ _AGE_PATTERNS = [
     re.compile(r"(?<!\d)(\d{1,2})\s*(?:세(?![대기계])|살(?!\w)|歳|才|岁|歲)"),
 ]
 _AGE_WORD_PATTERN = re.compile(
-    r"\b(%s)[\s-]*(?:years?|yrs?)[\s-]*old\b" % "|".join(_NUMBER_WORDS), re.IGNORECASE
+    r"\b({})[\s-]*(?:years?|yrs?)[\s-]*old\b".format("|".join(_NUMBER_WORDS)), re.IGNORECASE
 )
 # 태그에 있으면 등급과 관계없이 제외하는 표시
 _MINOR_TAG = re.compile(
@@ -150,14 +158,14 @@ def minor_reason(name, tagline, tags, long_texts, adult):
     for tag in tags:
         m = _MINOR_TAG.search(tag)
         if m:
-            return "태그 '%s'" % m.group(0).lower()
+            return f"태그 '{m.group(0).lower()}'"
     for text in (name, tagline):
         m = _MINOR_TEXT.search(text or "")
         if m:
-            return "이름·소개 '%s'" % m.group(0).lower()
+            return f"이름·소개 '{m.group(0).lower()}'"
     age = explicit_minor_age([name, tagline] + list(long_texts))
     if age:
-        return "나이 표기 '%s'" % age
+        return f"나이 표기 '{age}'"
     if minor_risk([name, tagline, " ".join(tags)] + list(long_texts), adult):
         return "공통 규칙(common.minor_risk)"
     return None
@@ -267,9 +275,9 @@ def search_page(session, topics, page, nsfw, page_size, inclusive_or=False):
         params["inclusive_or"] = "true"
     resp = session.get(SEARCH_URL, params=params)
     if resp.status_code in (401, 403):
-        raise StopCollection("검색 요청이 HTTP %s 응답을 받았습니다. 차단으로 보고 멈춥니다." % resp.status_code)
+        raise StopCollection(f"검색 요청이 HTTP {resp.status_code} 응답을 받았습니다. 차단으로 보고 멈춥니다.")
     if resp.status_code != 200:
-        raise StopCollection("검색 요청이 HTTP %s 응답을 받았습니다." % resp.status_code)
+        raise StopCollection(f"검색 요청이 HTTP {resp.status_code} 응답을 받았습니다.")
     try:
         body = resp.json()
     except ValueError:
@@ -301,7 +309,7 @@ def collect_index(session, tags, page_size, max_pages):
         page = 1
         while True:
             if max_pages and pages_used >= max_pages:
-                log("검색 쪽수 상한(%d쪽)에 닿아 목록 수집을 여기서 끝냅니다." % max_pages)
+                log(f"검색 쪽수 상한({int(max_pages):d}쪽)에 닿아 목록 수집을 여기서 끝냅니다.")
                 return index, tag_counts
             count, nodes = search_page(session, tag, page, True, page_size)
             pages_used += 1
@@ -314,7 +322,7 @@ def collect_index(session, tags, page_size, max_pages):
                     index[path] = {"node": node, "matched": []}
                 if tag not in index[path]["matched"]:
                     index[path]["matched"].append(tag)
-            log("검색 태그=%s %d쪽: %d건 받음(이 태그의 결과 수 %s, 누적 카드 %d건)" % (tag, page, len(nodes), count, len(index)))
+            log(f"검색 태그={tag} {int(page):d}쪽: {len(nodes):d}건 받음(이 태그의 결과 수 {count}, 누적 카드 {len(index):d}건)")
             if len(nodes) < page_size or (isinstance(count, int) and page * page_size >= count):
                 break
             page += 1
@@ -362,7 +370,7 @@ class Stop(Exception):
 
 
 def _on_signal(signum, _frame):
-    raise Stop("종료 신호(%d)를 받았습니다." % signum)
+    raise Stop(f"종료 신호({int(signum):d})를 받았습니다.")
 
 
 def main():
@@ -404,12 +412,12 @@ def main():
         "skipped_done_before": 0,
         "stopped": "",
     }
-    log("시작: 방식=%s, 태그 %d개, 이미 저장된 기록 %d건, 이전에 제외한 카드 %d건" % (stats["mode"], len(tags), writer.already, len(skips)))
+    log("시작: 방식={}, 태그 {:d}개, 이미 저장된 기록 {:d}건, 이전에 제외한 카드 {:d}건".format(stats["mode"], len(tags), int(writer.already), len(skips)))
     exit_code = 0
     try:
         # 1) 사이트가 성인 표시를 붙이지 않은 카드의 목록(nsfw=false로도 나오는 카드)
         general_paths, general_count = collect_general_paths(session, tags, args.page_size)
-        log("nsfw=false 조건으로 나오는 카드: %d건(응답의 결과 수 %s)" % (len(general_paths), general_count))
+        log(f"nsfw=false 조건으로 나오는 카드: {len(general_paths):d}건(응답의 결과 수 {general_count})")
 
         # 2) 태그별 검색 결과를 모아 중복을 없앤다
         index, tag_counts = collect_index(session, tags, args.page_size, args.max_pages)
@@ -418,8 +426,8 @@ def main():
         for path, item in index.items():
             item["adult"] = (path not in general_paths) or has_nsfw_mark(item["node"])
         n_adult = sum(1 for item in index.values() if item["adult"])
-        log("태그별 결과 수: %s" % json.dumps(tag_counts, ensure_ascii=False))
-        log("중복을 제외한 대상 카드: %d건(성인 표시 %d건, 일반 %d건)" % (len(index), n_adult, len(index) - n_adult))
+        log(f"태그별 결과 수: {json.dumps(tag_counts, ensure_ascii=False)}")
+        log(f"중복을 제외한 대상 카드: {len(index):d}건(성인 표시 {int(n_adult):d}건, 일반 {int(len(index) - n_adult):d}건)")
 
         # 3) 목록 정보만으로 걸러지는 카드는 본문을 요청하지 않는다
         queue = []
@@ -433,7 +441,7 @@ def main():
                 stats["dropped_minor_listing"] += 1
                 continue
             queue.append(path)
-        log("목록 단계에서 미성년 필터로 제외: %d건, 본문을 요청할 카드: %d건" % (stats["dropped_minor_listing"], len(queue)))
+        log("목록 단계에서 미성년 필터로 제외: {:d}건, 본문을 요청할 카드: {:d}건".format(int(stats["dropped_minor_listing"]), len(queue)))
 
         if args.list_only:
             log("목록 확인만 하고 끝냅니다(--list-only).")
@@ -449,7 +457,7 @@ def main():
                 stats["skipped_done_before"] += 1
                 continue
             if args.max_cards and stats["card_requests"] >= args.max_cards:
-                log("카드 요청 수 상한(%d건)에 닿아 여기서 끝냅니다." % args.max_cards)
+                log(f"카드 요청 수 상한({int(args.max_cards):d}건)에 닿아 여기서 끝냅니다.")
                 break
             item = index[path]
             url = CARD_URL % path
@@ -459,9 +467,9 @@ def main():
             if resp.status_code in (401, 403):
                 stats["skipped_401_403"] += 1
                 blocked_streak += 1
-                log("건너뜀(HTTP %s): %s" % (resp.status_code, path))
+                log(f"건너뜀(HTTP {resp.status_code}): {path}")
                 if blocked_streak >= MAX_CONSECUTIVE_BLOCKED:
-                    raise StopCollection("카드 요청이 401·403 응답을 %d회 연속으로 받았습니다. 차단으로 보고 멈춥니다." % blocked_streak)
+                    raise StopCollection(f"카드 요청이 401·403 응답을 {int(blocked_streak):d}회 연속으로 받았습니다. 차단으로 보고 멈춥니다.")
                 continue
             blocked_streak = 0
             if resp.status_code == 404:
@@ -480,9 +488,9 @@ def main():
             if resp.status_code != 200 or not isinstance(node, dict):
                 stats["skipped_error"] += 1
                 error_streak += 1
-                log("건너뜀(HTTP %s, 응답을 읽지 못함): %s" % (resp.status_code, path))
+                log(f"건너뜀(HTTP {resp.status_code}, 응답을 읽지 못함): {path}")
                 if error_streak >= MAX_CONSECUTIVE_ERRORS:
-                    raise StopCollection("오류 응답이 %d회 연속되어 멈춥니다." % error_streak)
+                    raise StopCollection(f"오류 응답이 {int(error_streak):d}회 연속되어 멈춥니다.")
                 continue
             error_streak = 0
             if not isinstance(definition, dict):
@@ -500,7 +508,7 @@ def main():
             if reason and not reason.startswith("공통 규칙"):
                 stats["dropped_minor_card"] += 1
                 remember_skip(skips, path, "dropped_minor")
-                log("제외(미성년 필터): %s" % reason)
+                log(f"제외(미성년 필터): {reason}")
                 continue
             before = writer.stats["dropped_minor"]
             saved = writer.write(
@@ -521,22 +529,20 @@ def main():
                 elapsed = time.time() - started
                 per_card = elapsed / max(stats["card_requests"], 1)
                 remaining = len(queue) - position
-                log("진행: %d/%d번째, 이번 실행 저장 %d건(성인 %d, 일반 %d), 필터 제외 %d건, 401·403 %d건, 남은 예상 시간 약 %.1f시간" % (
-                    position, len(queue), done, writer.stats["adult"], writer.stats["general"],
-                    stats["dropped_minor_card"], stats["skipped_401_403"], remaining * per_card / 3600.0))
+                log("진행: {:d}/{:d}번째, 이번 실행 저장 {:d}건(성인 {:d}, 일반 {:d}), 필터 제외 {:d}건, 401·403 {:d}건, 남은 예상 시간 약 {:.1f}시간".format(int(position), len(queue), int(done), int(writer.stats["adult"]), int(writer.stats["general"]), int(stats["dropped_minor_card"]), int(stats["skipped_401_403"]), remaining * per_card / 3600.0))
         log("카드 처리를 마쳤습니다.")
     except StopCollection as exc:
         stats["stopped"] = str(exc)
-        log("중단: %s" % exc)
+        log(f"중단: {exc}")
         exit_code = 2
     except (Stop, KeyboardInterrupt) as exc:
         stats["stopped"] = str(exc) or "사용자가 중단했습니다."
-        log("중단: %s" % stats["stopped"])
+        log("중단: {}".format(stats["stopped"]))
         exit_code = 130
     finally:
         stats["http_requests"] = session.request_count
         summary = writer.close(extra=stats)
-        log("요약: %s" % json.dumps(summary, ensure_ascii=False))
+        log(f"요약: {json.dumps(summary, ensure_ascii=False)}")
     return exit_code
 
 

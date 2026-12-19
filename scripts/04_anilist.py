@@ -30,7 +30,7 @@ import warnings
 
 warnings.filterwarnings("ignore", message=".*OpenSSL.*")
 
-from common import RAW, PoliteSession, RecordWriter, StopCollection, save_raw  # noqa: E402
+from common import RAW, PoliteSession, RecordWriter, StopCollection, save_raw
 
 SOURCE = "anilist"
 API = "https://graphql.anilist.co"
@@ -137,7 +137,7 @@ def slice_label(sl):
         parts.append("ynone")
     elif sl["years"]:
         lo, hi = sl["years"]
-        parts.append("y%s-%s" % (lo if lo is not None else "", hi - 1 if hi is not None else ""))
+        parts.append("y{}-{}".format(lo if lo is not None else "", hi - 1 if hi is not None else ""))
     return "_".join(parts)
 
 
@@ -259,7 +259,7 @@ class Collector:
     def __init__(self, max_requests=None, refresh=False):
         self.session = PoliteSession()  # 요청 간격은 기본값(2~5초) → 분당 30회 한도 안쪽
         self.writer = RecordWriter(SOURCE)
-        self.preexisting = set(str(s) for s in self.writer.seen)  # 이전 실행에서 이미 저장된 기록
+        self.preexisting = {str(s) for s in self.writer.seen}  # 이전 실행에서 이미 저장된 기록
         self.seen_run = set()
         self.max_requests = max_requests
         self.refresh = refresh
@@ -296,26 +296,26 @@ class Collector:
                 except ValueError:
                     data = None
                 if data and isinstance(((data.get("data") or {}).get("Page") or {}).get("media"), list):
-                    shown = "%s (POST variables=%s)" % (API, json.dumps(variables, ensure_ascii=False, sort_keys=True))
+                    shown = f"{API} (POST variables={json.dumps(variables, ensure_ascii=False, sort_keys=True)})"
                     save_raw(SOURCE, name, resp.content, shown)
                     self.page_time = None  # 방금 받았으므로 저장 시각을 그대로 쓴다
                     remaining = resp.headers.get("X-RateLimit-Remaining", "")
                     if remaining.isdigit() and int(remaining) <= 2:
-                        log("  남은 요청 한도가 %s회여서 20초 쉽니다." % remaining)
+                        log(f"  남은 요청 한도가 {remaining}회여서 20초 쉽니다.")
                         time.sleep(20)
                     return data
-                log("  응답 본문을 해석하지 못했습니다(%d번째 시도): %s" % (attempt, resp.text[:200]))
+                log(f"  응답 본문을 해석하지 못했습니다({int(attempt):d}번째 시도): {resp.text[:200]}")
             elif resp.status_code == 403:
-                raise StopCollection("HTTP 403 응답을 받았습니다(차단으로 보임): %s" % resp.text[:200])
+                raise StopCollection(f"HTTP 403 응답을 받았습니다(차단으로 보임): {resp.text[:200]}")
             elif 400 <= resp.status_code < 500:
-                raise RuntimeError("질의가 거절되었습니다(HTTP %d): %s\n변수: %s" % (resp.status_code, resp.text[:400], variables))
+                raise RuntimeError(f"질의가 거절되었습니다(HTTP {int(resp.status_code):d}): {resp.text[:400]}\n변수: {variables}")
             else:
-                log("  HTTP %d 응답(%d번째 시도), 잠시 기다립니다." % (resp.status_code, attempt))
+                log(f"  HTTP {int(resp.status_code):d} 응답({int(attempt):d}번째 시도), 잠시 기다립니다.")
             time.sleep(60 * attempt)
-        raise StopCollection("오류 응답이 3회 반복되어 멈춥니다: %s" % name)
+        raise StopCollection(f"오류 응답이 3회 반복되어 멈춥니다: {name}")
 
     def fetch(self, sl, page):
-        return self.post(slice_variables(sl, page), "%s_p%03d.json" % (slice_label(sl), page))["data"]["Page"]
+        return self.post(slice_variables(sl, page), f"{slice_label(sl)}_p{int(page):03d}.json")["data"]["Page"]
 
     # --- 기록 ---------------------------------------------------------------
     def handle_items(self, media_list, sl):
@@ -350,12 +350,12 @@ class Collector:
         if no_date:
             # 정렬만 바꾼 구간이라 100쪽은 늘 차 있다. 100쪽까지도 시작일이 없으면 이 방법으로는 다 받지 못한다.
             if probe["media"] and start_value(probe["media"][-1]) < 10000000:
-                raise RuntimeError("구간 %s: 시작일이 없는 작품이 5,000건에 이릅니다. 다른 기준으로 더 나눠야 합니다." % label)
+                raise RuntimeError(f"구간 {label}: 시작일이 없는 작품이 5,000건에 이릅니다. 다른 기준으로 더 나눠야 합니다.")
         elif probe["media"] and probe["pageInfo"].get("hasNextPage"):
             children = slice_children(sl)
             if not children:
-                raise RuntimeError("구간 %s 은(는) 5,000건을 넘는데 더 나눌 기준이 없습니다." % label)
-            log("[%s] 5,000건을 넘어 %d개 구간으로 나눕니다." % (label, len(children)))
+                raise RuntimeError(f"구간 {label} 은(는) 5,000건을 넘는데 더 나눌 기준이 없습니다.")
+            log(f"[{label}] 5,000건을 넘어 {len(children):d}개 구간으로 나눕니다.")
             self.split_parents.append(sl)
             for child in children:
                 self.collect(child)
@@ -373,12 +373,12 @@ class Collector:
             if not data["pageInfo"].get("hasNextPage") or not data["media"] or len(items) < len(data["media"]):
                 break
             if page >= MAX_PAGE:
-                raise RuntimeError("구간 %s 이(가) 수집 도중 5,000건을 넘었습니다. 다시 실행해 주십시오." % label)
+                raise RuntimeError(f"구간 {label} 이(가) 수집 도중 5,000건을 넘었습니다. 다시 실행해 주십시오.")
             page += 1
             if page % 10 == 0:
-                log("  [%s] %d쪽째 (요청 %d회, 보관분 %d쪽)" % (label, page, self.session.request_count, self.cached_pages))
+                log(f"  [{label}] {int(page):d}쪽째 (요청 {int(self.session.request_count):d}회, 보관분 {int(self.cached_pages):d}쪽)")
         self.leaves.append((label, received))
-        log("[%s] %d건 받음 (새로 확인한 작품 %d건)" % (label, received, len(self.leaf_of) - before))
+        log(f"[{label}] {int(received):d}건 받음 (새로 확인한 작품 {int(len(self.leaf_of) - before):d}건)")
 
     # --- 검증 ---------------------------------------------------------------
     def verify(self, parent):
@@ -392,9 +392,9 @@ class Collector:
         for adult in (False, True):
             ids = sorted(i for i, (leaf, flag) in self.leaf_of.items() if flag == adult and is_under(leaf, parent))
             count = len(ids)
-            group = "%s %s %d건" % (slice_label(parent), "성인" if adult else "일반", count)
+            group = "{} {} {:d}건".format(slice_label(parent), "성인" if adult else "일반", int(count))
             if count >= 2 * PER_PAGE * MAX_PAGE:
-                note = "%s: 확인할 수 있는 범위(10,000건)를 넘어 번호순 앞 5,000건과 뒤 5,000건만 확인합니다." % group
+                note = f"{group}: 확인할 수 있는 범위(10,000건)를 넘어 번호순 앞 5,000건과 뒤 5,000건만 확인합니다."
                 self.verify_notes.append(note)
                 log("검증: " + note)
             checks = [("ID", ids)]
@@ -405,15 +405,15 @@ class Collector:
                 expected = ordered[(page - 1) * PER_PAGE: page * PER_PAGE]
                 variables = slice_variables(parent, page, sort)
                 variables["isAdult"] = adult
-                name = "verify_%s_%s_%s_p%03d.json" % (slice_label(parent), "adult" if adult else "general", sort.lower(), page)
+                name = "verify_{}_{}_{}_p{:03d}.json".format(slice_label(parent), "adult" if adult else "general", sort.lower(), int(page))
                 data = self.post(variables, name, use_cache=False)["data"]["Page"]
                 got = [m["id"] for m in data["media"]]
                 has_next = bool(data["pageInfo"].get("hasNextPage"))
                 if got == expected and (page == MAX_PAGE or not has_next):
-                    note = "%s, %s %d쪽: 수집분과 일치" % (group, sort, page)
+                    note = f"{group}, {sort} {int(page):d}쪽: 수집분과 일치"
                 else:
                     missing = [i for i in got if i not in self.leaf_of]
-                    note = "%s, %s %d쪽: 불일치 (수집분에 없는 번호 %s, 다음 쪽 있음=%s)" % (group, sort, page, missing, has_next)
+                    note = f"{group}, {sort} {int(page):d}쪽: 불일치 (수집분에 없는 번호 {missing}, 다음 쪽 있음={has_next})"
                 self.verify_notes.append(note)
                 log("검증: " + note)
 
@@ -444,19 +444,19 @@ class Collector:
         summary = self.writer.close(extra)
         log("")
         log("=== AniList 수집 요약 ===")
-        log("이번 실행에서 확인한 고유 작품: %d건 %s" % (len(self.seen_run), json.dumps(extra["unique_by_type"], ensure_ascii=False)))
+        log("이번 실행에서 확인한 고유 작품: {:d}건 {}".format(len(self.seen_run), json.dumps(extra["unique_by_type"], ensure_ascii=False)))
         for name, cat in self.by_category.items():
-            log("  %s: %s" % (name, json.dumps(cat, ensure_ascii=False)))
-        log("  새로 저장: 일반 %d건, 성인 %d건" % (summary["general"], summary["adult"]))
-        log("  이전 실행에서 저장되어 건너뜀: %d건" % self.skipped_existing)
-        log("  미성년 관련 표시로 제외: %d건" % summary["dropped_minor"])
-        log("  중복: %d건" % summary["duplicate"])
-        log("파일에 저장된 줄 수: 일반 %d, 성인 %d" % (extra["general_lines_in_file"], extra["adult_lines_in_file"]))
-        log("보낸 요청: %d회, 보관분에서 읽은 쪽: %d" % (self.session.request_count, self.cached_pages))
+            log(f"  {name}: {json.dumps(cat, ensure_ascii=False)}")
+        log("  새로 저장: 일반 {:d}건, 성인 {:d}건".format(int(summary["general"]), int(summary["adult"])))
+        log(f"  이전 실행에서 저장되어 건너뜀: {int(self.skipped_existing):d}건")
+        log("  미성년 관련 표시로 제외: {:d}건".format(int(summary["dropped_minor"])))
+        log("  중복: {:d}건".format(int(summary["duplicate"])))
+        log("파일에 저장된 줄 수: 일반 {:d}, 성인 {:d}".format(int(extra["general_lines_in_file"]), int(extra["adult_lines_in_file"])))
+        log(f"보낸 요청: {int(self.session.request_count):d}회, 보관분에서 읽은 쪽: {int(self.cached_pages):d}")
         for note in self.verify_notes:
             log("검증: " + note)
         if stopped:
-            log("중단 사유: %s" % stopped)
+            log(f"중단 사유: {stopped}")
 
 
 def main():
@@ -466,7 +466,7 @@ def main():
     args = parser.parse_args()
 
     collector = Collector(max_requests=args.max_requests, refresh=args.refresh)
-    log("이미 저장된 기록: %d건" % len(collector.preexisting))
+    log(f"이미 저장된 기록: {len(collector.preexisting):d}건")
     stopped = None
     code = 0
     try:
@@ -475,15 +475,15 @@ def main():
         for parent in collector.split_parents:
             collector.verify(parent)
     except TestLimit:
-        stopped = "시험 실행: 요청 %d회에서 멈춤" % args.max_requests
+        stopped = f"시험 실행: 요청 {int(args.max_requests):d}회에서 멈춤"
     except StopCollection as exc:
-        stopped = "StopCollection: %s" % exc
+        stopped = f"StopCollection: {exc}"
         code = 2
     except KeyboardInterrupt:
         stopped = "사용자가 중단함"
         code = 130
     except Exception as exc:  # 요약을 남긴 뒤 오류를 그대로 알린다
-        stopped = "오류: %s" % exc
+        stopped = f"오류: {exc}"
         collector.finish(stopped)
         raise
     collector.finish(stopped)

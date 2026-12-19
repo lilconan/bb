@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """선택지 대량 추출 2단계: 집계한 태그를 Gemini로 뷰어의 칸에 대응시킨다.
 
 입력: data/options/raw_counts.json
@@ -6,7 +5,6 @@
 키: .env 의 GEMINI_API_KEY (글만 보내는 요청)
 실행: python3 scripts/22_map_options.py
 """
-import io
 import json
 import sys
 import time
@@ -19,7 +17,7 @@ OPT = ROOT / "data" / "options"
 MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"]
 CHUNK = 90
 
-GUIDE = u"""너는 한국 BL(보이즈 러브) 웹소설 편집자다. 아래 태그 목록은 BL·남남 로맨스 작품에 붙은 태그와 키워드다(영어, 일본어, 한국어가 섞여 있다).
+GUIDE = """너는 한국 BL(보이즈 러브) 웹소설 편집자다. 아래 태그 목록은 BL·남남 로맨스 작품에 붙은 태그와 키워드다(영어, 일본어, 한국어가 섞여 있다).
 각 태그를 "스토리 조합 도구"의 칸 하나에 넣을 한국어 선택지로 바꿔라. 한국 BL 독자가 실제로 쓰는 자연스러운 말로 쓴다.
 
 칸(slot)과 선택지의 말 모양
@@ -66,9 +64,10 @@ skip이면 label은 빈 문자열로 둔다.
 
 
 def key():
-    for line in io.open(ROOT / ".env", encoding="utf-8"):
-        if line.startswith("GEMINI_API_KEY="):
-            return line.split("=", 1)[1].strip().strip('"').strip("'")
+    with open(ROOT / ".env", encoding="utf-8") as fh:
+        for line in fh:
+            if line.startswith("GEMINI_API_KEY="):
+                return line.split("=", 1)[1].strip().strip('"').strip("'")
     sys.exit("GEMINI_API_KEY 가 없습니다.")
 
 
@@ -76,7 +75,7 @@ def call(k, text):
     for attempt in range(6):
         for m in MODELS:
             try:
-                r = requests.post("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent" % m,
+                r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent",
                                   headers={"x-goog-api-key": k}, timeout=180,
                                   json={"contents": [{"parts": [{"text": text}]}],
                                         "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1}})
@@ -94,33 +93,35 @@ def call(k, text):
 
 
 def main():
-    raw = json.load(io.open(OPT / "raw_counts.json", encoding="utf-8"))
+    with open(OPT / "raw_counts.json", encoding="utf-8") as fh:
+        raw = json.load(fh)
     for n, r in enumerate(raw):
         r["n"] = n
     done = set()
     outp = OPT / "mapped.jsonl"
     if outp.exists():
-        for line in io.open(outp, encoding="utf-8"):
-            done.add(json.loads(line)["n"])
+        with open(outp, encoding="utf-8") as fh:
+            for line in fh:
+                done.add(json.loads(line)["n"])
     todo = [r for r in raw if r["n"] not in done]
-    print("전체 %d종, 남은 것 %d종" % (len(raw), len(todo)), flush=True)
+    print(f"전체 {len(raw):d}종, 남은 것 {len(todo):d}종", flush=True)
     k = key()
     for s in range(0, len(todo), CHUNK):
         part = todo[s:s + CHUNK]
-        listing = "\n".join("%d. %s%s" % (i, r["raw"], (u"  (뜻: %s)" % r["desc"][:120]) if r.get("desc") else "") for i, r in enumerate(part))
+        listing = "\n".join("{:d}. {}{}".format(int(i), r["raw"], ("  (뜻: {})".format(r["desc"][:120])) if r.get("desc") else "") for i, r in enumerate(part))
         res, model = call(k, GUIDE + listing)
         if not isinstance(res, list):
-            print("실패: %d번째 묶음" % (s // CHUNK), flush=True)
+            print(f"실패: {int(s // CHUNK):d}번째 묶음", flush=True)
             continue
         by = {x.get("i"): x for x in res if isinstance(x, dict)}
-        with io.open(outp, "a", encoding="utf-8") as f:
+        with open(outp, "a", encoding="utf-8") as f:
             for i, r in enumerate(part):
                 x = by.get(i)
                 if not x:
                     continue
                 f.write(json.dumps({"n": r["n"], "raw": r["raw"], "src": r["src"], "count": r["count"], "slot": x.get("slot"), "who": x.get("who") or "",
                                     "label": (x.get("label") or "").strip(), "era_fit": x.get("era_fit") or [], "rare": bool(x.get("rare")), "model": model}, ensure_ascii=False) + "\n")
-        print("묶음 %d/%d 완료 (%s, %d건 응답)" % (s // CHUNK + 1, (len(todo) + CHUNK - 1) // CHUNK, model, len(by)), flush=True)
+        print(f"묶음 {int(s // CHUNK + 1):d}/{int((len(todo) + CHUNK - 1) // CHUNK):d} 완료 ({model}, {len(by):d}건 응답)", flush=True)
         time.sleep(3)
 
 

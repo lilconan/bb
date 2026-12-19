@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """버전 찍기: 사용자가 "이게 버전 1", "이건 버전 1.1"이라고 정하면 실행한다.
 
 지금 뷰어의 선택지 전체를 그 버전의 기준으로 저장하고, 바로 앞 버전과 비교하여
@@ -8,7 +7,6 @@
 - 첫 버전은 항목을 나열하지 않고 칸별 개수만 적는다.
 - 같은 버전 번호로 다시 실행하면 그 버전의 기록을 새로 만든다.
 """
-import io
 import json
 import subprocess
 import sys
@@ -22,10 +20,10 @@ SNAP.mkdir(exist_ok=True)
 
 
 def current():
-    js = ("global.window={};require('%s/data.js');try{require('%s/options.js')}catch(e){};try{require('%s/my-options.js')}catch(e){};var D=window.DATA,X=window.EXTRA||{},M=window.MY||{};"
+    js = (f"global.window={{}};require('{V}/data.js');try{{require('{V}/options.js')}}catch(e){{}};try{{require('{V}/my-options.js')}}catch(e){{}};var D=window.DATA,X=window.EXTRA||{{}},M=window.MY||{{}};"
           "D.slots.forEach(function(s){(X[s.id]||[]).concat(M[s.id]||[]).forEach(function(e){if(e&&e.label&&!s.options.some(function(o){return o.label===e.label}))s.options.push(e)})});"
           "process.stdout.write(JSON.stringify({groups:D.groups,slots:D.slots.map(function(s){return {id:s.id,name:s.name,group:s.group,options:s.options.map(function(o){return o.label})}}),"
-          "presets:(D.presets||[]).map(function(p){return p.title})}))") % (V, V, V)
+          "presets:(D.presets||[]).map(function(p){return p.title})}))")
     return json.loads(subprocess.check_output(["node", "-e", js]).decode("utf-8"))
 
 
@@ -37,7 +35,8 @@ def main():
     path = V / "versions.js"
     versions = []
     if path.exists():
-        text = io.open(path, encoding="utf-8").read()
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
         versions = json.loads(text[text.index("["):text.rindex("]") + 1])
     versions = [x for x in versions if x["v"] != ver]
     prev = versions[0] if versions else None
@@ -45,7 +44,8 @@ def main():
     entry = {"v": ver, "date": date.today().isoformat(), "note": note, "total": sum(len(s["options"]) for s in cur["slots"]),
              "counts": [{"slot": gname[s["group"]] + " · " + s["name"], "n": len(s["options"])} for s in cur["slots"]], "changes": []}
     if prev:
-        old = json.load(io.open(SNAP / ("v%s.json" % prev["v"]), encoding="utf-8"))
+        with open(SNAP / ("v{}.json".format(prev["v"])), encoding="utf-8") as fh:
+            old = json.load(fh)
         old_slots = {s["id"]: s for s in old["slots"]}
         for s in cur["slots"]:
             before = set(old_slots.get(s["id"], {}).get("options", []))
@@ -60,13 +60,15 @@ def main():
         op, np_ = set(old.get("presets", [])), cur["presets"]
         pa, pr = [x for x in np_ if x not in op], [x for x in old.get("presets", []) if x not in set(np_)]
         if pa or pr:
-            entry["changes"].append({"slot": u"인기작에서 시작하기", "added": pa, "removed": pr})
+            entry["changes"].append({"slot": "인기작에서 시작하기", "added": pa, "removed": pr})
         entry["added_total"] = sum(len(c["added"]) for c in entry["changes"])
         entry["removed_total"] = sum(len(c["removed"]) for c in entry["changes"])
-    json.dump(cur, io.open(SNAP / ("v%s.json" % ver), "w", encoding="utf-8"), ensure_ascii=False)
+    with open(SNAP / (f"v{ver}.json"), "w", encoding="utf-8") as fh:
+        json.dump(cur, fh, ensure_ascii=False)
     versions.insert(0, entry)
-    io.open(path, "w", encoding="utf-8").write(u"// 버전 기록. scripts/25_release.py 가 만든다. 직접 고치지 않는다.\nwindow.VERSIONS = " + json.dumps(versions, ensure_ascii=False, indent=1) + u";\n")
-    print("버전 %s 기록 완료: 선택지 %d개%s" % (ver, entry["total"], (", 추가 %d개, 제외 %d개" % (entry["added_total"], entry["removed_total"])) if prev else " (첫 버전)"))
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("// 버전 기록. scripts/25_release.py 가 만든다. 직접 고치지 않는다.\nwindow.VERSIONS = " + json.dumps(versions, ensure_ascii=False, indent=1) + ";\n")
+    print("버전 {} 기록 완료: 선택지 {:d}개{}".format(ver, int(entry["total"]), (", 추가 {:d}개, 제외 {:d}개".format(int(entry["added_total"]), int(entry["removed_total"]))) if prev else " (첫 버전)"))
 
 
 if __name__ == "__main__":

@@ -17,14 +17,14 @@ from pathlib import Path
 
 sys.path.append(site.getusersitepackages())
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import DATA, LOGS, RECORDS, now_iso  # noqa: E402
+from common import DATA, LOGS, RECORDS, now_iso
 
 SRC = DATA / "downloads" / "webnovelbench" / "full_novel_data.json"
 
 
 def main():
     if not SRC.exists():
-        sys.exit("원본 파일이 없습니다: %s" % SRC)
+        sys.exit(f"원본 파일이 없습니다: {SRC}")
     RECORDS.mkdir(parents=True, exist_ok=True)
     LOGS.mkdir(parents=True, exist_ok=True)
     stamp = now_iso()
@@ -38,7 +38,7 @@ def main():
                 continue
             out.write(json.dumps({
                 "source": "webnovelbench",
-                "source_id": "wnb-%05d" % i,
+                "source_id": f"wnb-{int(i):05d}",
                 "url": "https://huggingface.co/datasets/Oedon42/webnovelbench",
                 "dataset": "Oedon42/webnovelbench (CC BY-NC-SA 4.0)",
                 "collected_at": stamp,

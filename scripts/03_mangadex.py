@@ -27,11 +27,10 @@ import warnings
 
 warnings.filterwarnings("ignore", message=".*OpenSSL.*")
 
-import requests  # noqa: E402
-from requests.adapters import BaseAdapter  # noqa: E402
-from requests.structures import CaseInsensitiveDict  # noqa: E402
-
-from common import RAW, PoliteSession, RecordWriter, StopCollection, save_raw  # noqa: E402
+import requests
+from common import RAW, PoliteSession, RecordWriter, StopCollection, save_raw
+from requests.adapters import BaseAdapter
+from requests.structures import CaseInsensitiveDict
 
 SOURCE = "mangadex"
 API = "https://api.mangadex.org/manga"
@@ -76,11 +75,11 @@ class CurlAdapter(BaseAdapter):
                "--dump-header", "-", "--max-time", str(int(timeout or 40))]
         for key, value in request.headers.items():
             if key.lower() in ("user-agent", "accept"):
-                cmd += ["-H", "%s: %s" % (key, value)]
+                cmd += ["-H", f"{key}: {value}"]
         cmd.append(request.url)
-        proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        proc = subprocess.run(cmd, capture_output=True, check=False)
         if proc.returncode != 0:
-            message = "curl 종료 코드 %d: %s" % (proc.returncode, proc.stderr.decode("utf-8", "replace").strip())
+            message = "curl 종료 코드 {:d}: {}".format(int(proc.returncode), proc.stderr.decode("utf-8", "replace").strip())
             if proc.returncode == 28:
                 raise requests.exceptions.Timeout(message, request=request)
             raise requests.exceptions.ConnectionError(message, request=request)
@@ -90,7 +89,7 @@ class CurlAdapter(BaseAdapter):
             lines = head.decode("iso-8859-1").split("\r\n")
             parts = lines[0].split(" ", 2)
             if len(parts) < 2 or not parts[1].isdigit():
-                raise requests.exceptions.ConnectionError("curl 응답을 해석하지 못했습니다: %r" % lines[0][:80], request=request)
+                raise requests.exceptions.ConnectionError(f"curl 응답을 해석하지 못했습니다: {lines[0][:80]!r}", request=request)
             status = int(parts[1])
             if not 100 <= status < 200:
                 break
@@ -193,7 +192,7 @@ def build_record(item):
         tags.append(name.get("en") or next(iter(name.values()), ""))
     record = {
         "source_id": item["id"],
-        "url": "https://mangadex.org/title/%s" % item["id"],
+        "url": "https://mangadex.org/title/{}".format(item["id"]),
         "age_rating": attrs.get("contentRating"),
         "title": title,
         "alt_titles": alt_titles,
@@ -218,7 +217,7 @@ class Collector:
     def __init__(self, max_requests=None, refresh=False):
         self.session = PoliteSession()  # 요청 간격은 기본값(2~5초)
         if not getattr(ssl, "HAS_TLSv1_3", False):
-            log("알림: 이 Python의 TLS(%s)는 1.3을 지원하지 않아 시스템 curl로 요청을 보냅니다." % ssl.OPENSSL_VERSION)
+            log(f"알림: 이 Python의 TLS({ssl.OPENSSL_VERSION})는 1.3을 지원하지 않아 시스템 curl로 요청을 보냅니다.")
             self.session.session.mount("https://api.mangadex.org/", CurlAdapter())
         self.writer = RecordWriter(SOURCE)
         self.preexisting = set(self.writer.seen)  # 이전 실행에서 이미 저장된 기록
@@ -236,7 +235,7 @@ class Collector:
 
     # --- 요청 ---------------------------------------------------------------
     def fetch(self, sl, offset):
-        name = "%s_o%05d.json" % (slice_label(sl), offset)
+        name = f"{slice_label(sl)}_o{int(offset):05d}.json"
         path = RAW / SOURCE / name
         if not self.refresh and path.exists():
             try:
@@ -260,10 +259,10 @@ class Collector:
                     save_raw(SOURCE, name, resp.content, resp.url)
                     self.page_time = None  # 방금 받았으므로 저장 시각을 그대로 쓴다
                     return data
-                log("  응답 본문을 해석하지 못했습니다(%d번째 시도): %s" % (attempt, resp.text[:200]))
+                log(f"  응답 본문을 해석하지 못했습니다({int(attempt):d}번째 시도): {resp.text[:200]}")
             elif resp.status_code == 403:
                 # 문서상 429 뒤에도 요청을 계속하면 403으로 임시 차단된다. 우회하지 않고 멈춘다.
-                raise StopCollection("HTTP 403 응답을 받았습니다(임시 차단으로 보임): %s" % resp.url)
+                raise StopCollection(f"HTTP 403 응답을 받았습니다(임시 차단으로 보임): {resp.url}")
             elif 400 <= resp.status_code < 500:
                 try:
                     error = resp.json()
@@ -271,14 +270,13 @@ class Collector:
                     error = None
                 if isinstance(error, dict) and error.get("result") == "error":
                     # API가 조건 자체를 거절한 경우: 다시 보내도 같으므로 바로 알린다.
-                    raise RuntimeError("요청이 거절되었습니다(HTTP %d): %s\n%s" % (resp.status_code, resp.url, resp.text[:400]))
+                    raise RuntimeError(f"요청이 거절되었습니다(HTTP {int(resp.status_code):d}): {resp.url}\n{resp.text[:400]}")
                 # API 형식이 아닌 HTML 오류 쪽이 가끔 온다(같은 요청을 다시 보내면 정상 응답). 기다렸다가 다시 보낸다.
-                log("  HTTP %d 응답이 API 형식이 아닙니다(%d번째 시도, offset=%d): %s"
-                    % (resp.status_code, attempt, offset, page_text(resp.text)[:300]))
+                log(f"  HTTP {int(resp.status_code):d} 응답이 API 형식이 아닙니다({int(attempt):d}번째 시도, offset={int(offset):d}): {page_text(resp.text)[:300]}")
             else:
-                log("  HTTP %d 응답(%d번째 시도), 잠시 기다립니다." % (resp.status_code, attempt))
+                log(f"  HTTP {int(resp.status_code):d} 응답({int(attempt):d}번째 시도), 잠시 기다립니다.")
             time.sleep(60 * attempt)
-        raise StopCollection("오류 응답이 3회 반복되어 멈춥니다: %s offset=%d" % (slice_label(sl), offset))
+        raise StopCollection(f"오류 응답이 3회 반복되어 멈춥니다: {slice_label(sl)} offset={int(offset):d}")
 
     # --- 기록 ---------------------------------------------------------------
     def handle_items(self, items, leaf_ids):
@@ -306,15 +304,15 @@ class Collector:
         total = first.get("total", 0)
         if sl == ROOT_SLICE:
             self.api_total = total
-            log("API 총건수: %d건" % total)
+            log(f"API 총건수: {int(total):d}건")
         if total > WINDOW:
             children = slice_children(sl)
             if not children:
-                raise RuntimeError("구간 %s 은(는) %d건인데 더 나눌 기준이 없습니다." % (label, total))
-            log("[%s] %d건 → 한도(%d건)를 넘어 %d개 구간으로 나눕니다." % (label, total, WINDOW, len(children)))
+                raise RuntimeError(f"구간 {label} 은(는) {int(total):d}건인데 더 나눌 기준이 없습니다.")
+            log(f"[{label}] {int(total):d}건 → 한도({int(WINDOW):d}건)를 넘어 {len(children):d}개 구간으로 나눕니다.")
             child_sum = sum(self.collect(child) for child in children)
             if child_sum != total:
-                note = "구간 %s: 전체 %d건, 하위 구간 합계 %d건" % (label, total, child_sum)
+                note = f"구간 {label}: 전체 {int(total):d}건, 하위 구간 합계 {int(child_sum):d}건"
                 self.split_notes.append(note)
                 log("  주의: " + note)
             return total
@@ -327,9 +325,9 @@ class Collector:
             total = page.get("total", total)
             offset += PAGE_SIZE
             if (offset // PAGE_SIZE) % 10 == 0:
-                log("  [%s] %d/%d건 (요청 %d회, 보관분 %d쪽)" % (label, min(offset, total), total, self.session.request_count, self.cached_pages))
+                log(f"  [{label}] {int(min(offset, total)):d}/{int(total):d}건 (요청 {int(self.session.request_count):d}회, 보관분 {int(self.cached_pages):d}쪽)")
         self.leaves.append((label, total, len(leaf_ids)))
-        log("[%s] %d건 중 %d건 받음" % (label, total, len(leaf_ids)))
+        log(f"[{label}] {int(total):d}건 중 {len(leaf_ids):d}건 받음")
         return total
 
     # --- 마무리 ---------------------------------------------------------------
@@ -356,21 +354,21 @@ class Collector:
         summary = self.writer.close(extra)
         log("")
         log("=== MangaDex 수집 요약 ===")
-        log("API 총건수: %s" % self.api_total)
-        log("이번 실행에서 확인한 고유 작품: %d건" % len(self.seen_run))
-        log("  새로 저장: 일반 %d건, 성인 %d건" % (summary["general"], summary["adult"]))
-        log("  이전 실행에서 저장되어 건너뜀: %d건" % self.skipped_existing)
-        log("  미성년 관련 표시로 제외: %d건 %s" % (summary["dropped_minor"], json.dumps(self.dropped_by_rating, ensure_ascii=False)))
-        log("  중복: %d건" % summary["duplicate"])
-        log("파일에 저장된 줄 수: 일반 %d, 성인 %d" % (extra["general_lines_in_file"], extra["adult_lines_in_file"]))
-        log("보낸 요청: %d회, 보관분에서 읽은 쪽: %d" % (self.session.request_count, self.cached_pages))
+        log(f"API 총건수: {self.api_total}")
+        log(f"이번 실행에서 확인한 고유 작품: {len(self.seen_run):d}건")
+        log("  새로 저장: 일반 {:d}건, 성인 {:d}건".format(int(summary["general"]), int(summary["adult"])))
+        log(f"  이전 실행에서 저장되어 건너뜀: {int(self.skipped_existing):d}건")
+        log("  미성년 관련 표시로 제외: {:d}건 {}".format(int(summary["dropped_minor"]), json.dumps(self.dropped_by_rating, ensure_ascii=False)))
+        log("  중복: {:d}건".format(int(summary["duplicate"])))
+        log("파일에 저장된 줄 수: 일반 {:d}, 성인 {:d}".format(int(extra["general_lines_in_file"]), int(extra["adult_lines_in_file"])))
+        log(f"보낸 요청: {int(self.session.request_count):d}회, 보관분에서 읽은 쪽: {int(self.cached_pages):d}")
         short = [(l, t, n) for l, t, n in self.leaves if t != n]
         if short:
-            log("받은 건수가 API 건수와 다른 구간: %s" % short)
+            log(f"받은 건수가 API 건수와 다른 구간: {short}")
         if self.split_notes:
-            log("나눈 구간의 합계가 맞지 않는 곳: %s" % self.split_notes)
+            log(f"나눈 구간의 합계가 맞지 않는 곳: {self.split_notes}")
         if stopped:
-            log("중단 사유: %s" % stopped)
+            log(f"중단 사유: {stopped}")
 
 
 def main():
@@ -380,21 +378,21 @@ def main():
     args = parser.parse_args()
 
     collector = Collector(max_requests=args.max_requests, refresh=args.refresh)
-    log("이미 저장된 기록: %d건" % len(collector.preexisting))
+    log(f"이미 저장된 기록: {len(collector.preexisting):d}건")
     stopped = None
     code = 0
     try:
         collector.collect(dict(ROOT_SLICE))
     except TestLimit:
-        stopped = "시험 실행: 요청 %d회에서 멈춤" % args.max_requests
+        stopped = f"시험 실행: 요청 {int(args.max_requests):d}회에서 멈춤"
     except StopCollection as exc:
-        stopped = "StopCollection: %s" % exc
+        stopped = f"StopCollection: {exc}"
         code = 2
     except KeyboardInterrupt:
         stopped = "사용자가 중단함"
         code = 130
     except Exception as exc:  # 요약을 남긴 뒤 오류를 그대로 알린다
-        stopped = "오류: %s" % exc
+        stopped = f"오류: {exc}"
         collector.finish(stopped)
         raise
     collector.finish(stopped)

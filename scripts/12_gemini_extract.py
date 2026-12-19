@@ -17,7 +17,15 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import ADULT, RECORDS, PoliteSession, RecordWriter, StopCollection, now_iso, save_raw  # noqa: E402
+from common import (
+    ADULT,
+    RECORDS,
+    PoliteSession,
+    RecordWriter,
+    StopCollection,
+    now_iso,
+    save_raw,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 API = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent"
@@ -53,10 +61,11 @@ PROMPT = """너는 BL(보이즈 러브) 숏드라마의 서사 구조를 분석�
 
 
 def load_key():
-    for line in open(ROOT / ".env", encoding="utf-8"):
-        line = line.strip()
-        if line.startswith("GEMINI_API_KEY="):
-            return line.split("=", 1)[1].strip().strip('"').strip("'")
+    with open(ROOT / ".env", encoding="utf-8") as fh:
+        for line in fh:
+            line = line.strip()
+            if line.startswith("GEMINI_API_KEY="):
+                return line.split("=", 1)[1].strip().strip('"').strip("'")
     sys.exit(".env 에 GEMINI_API_KEY 가 없습니다.")
 
 
@@ -65,9 +74,10 @@ def load_videos():
     for folder in (RECORDS, ADULT):
         p = folder / "youtube_videos.jsonl"
         if p.exists():
-            for line in open(p, encoding="utf-8"):
-                r = json.loads(line)
-                vids[r["source_id"]] = r
+            with open(p, encoding="utf-8") as fh:
+                for line in fh:
+                    r = json.loads(line)
+                    vids[r["source_id"]] = r
     return vids
 
 
@@ -84,7 +94,7 @@ def extract(session, key, model, video, media_resolution=None):
     t0 = time.time()
     r = session.post(API % model, json=body, headers={"x-goog-api-key": key}, timeout=600)
     j = r.json()
-    save_raw("gemini", "%s_%s.json" % (video["source_id"], model), json.dumps(j, ensure_ascii=False), API % model)
+    save_raw("gemini", "{}_{}.json".format(video["source_id"], model), json.dumps(j, ensure_ascii=False), API % model)
     if not r.ok:
         return None, {"http": r.status_code, "error": (j.get("error") or {}).get("message", "")[:300], "seconds": round(time.time() - t0)}
     text = "".join(p.get("text", "") for p in (j.get("candidates") or [{}])[0].get("content", {}).get("parts", []))
@@ -116,7 +126,7 @@ def main():
         except StopCollection as e:
             print("중단:", e)
             break
-        print("\n=== %s | %s | %ss ===" % (v["channel_seed"], v["title"][:60], v["duration_sec"]))
+        print("\n=== {} | {} | {}s ===".format(v["channel_seed"], v["title"][:60], v["duration_sec"]))
         print("호출 정보:", json.dumps(meta, ensure_ascii=False))
         if story is None:
             continue

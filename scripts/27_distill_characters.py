@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """인물 참고 자료 1단계: 캐릭터 카드 자료에서 인물 유형의 틀만 뽑는다.
 
 입력: data/records/jaicards_bl.jsonl(전부), data/records/jaicards_male.jsonl(대화 수가 많은 순으로 일부). 일반 등급만 쓴다.
@@ -8,7 +7,6 @@
 - 이미 처리한 묶음은 건너뛴다(다시 실행하면 이어서 한다).
 실행: python3 scripts/27_distill_characters.py
 """
-import io
 import json
 import os
 import re
@@ -23,8 +21,8 @@ OUT = ROOT / "data" / "options" / "char_patterns.jsonl"
 DONE = ROOT / "data" / "options" / "char_patterns.done"
 BATCH, MALE_TOP, MODEL = 40, 436, "haiku"
 
-SYSTEM = u"너는 이야기 자료를 정리하는 편집자다. 요청받은 JSON만 출력한다."
-PROMPT = u"""아래는 롤플레이용 캐릭터 카드의 요약이다. 각 카드에서 '성인 남성 인물의 유형 틀'만 뽑아 한국어 JSON 배열로 출력해라.
+SYSTEM = "너는 이야기 자료를 정리하는 편집자다. 요청받은 JSON만 출력한다."
+PROMPT = """아래는 롤플레이용 캐릭터 카드의 요약이다. 각 카드에서 '성인 남성 인물의 유형 틀'만 뽑아 한국어 JSON 배열로 출력해라.
 
 규칙
 - 이름, 작품 이름, 지명, 원작의 고유 설정은 절대 옮기지 않는다. 어느 이야기에나 쓸 수 있는 일반적인 표현으로 바꾼다.
@@ -43,9 +41,11 @@ PROMPT = u"""아래는 롤플레이용 캐릭터 카드의 요약이다. 각 카
 
 def load():
     cards = []
-    for line in io.open(REC / "jaicards_bl.jsonl", encoding="utf-8"):
-        cards.append(json.loads(line))
-    male = [json.loads(l) for l in io.open(REC / "jaicards_male.jsonl", encoding="utf-8")]
+    with open(REC / "jaicards_bl.jsonl", encoding="utf-8") as fh:
+        for line in fh:
+            cards.append(json.loads(line))
+    with open(REC / "jaicards_male.jsonl", encoding="utf-8") as fh:
+        male = [json.loads(l) for l in fh]
     def cnt(r):
         try:
             return int(r.get("message_count") or 0)
@@ -60,7 +60,7 @@ def load():
         desc = re.sub(r"\s+", " ", (r.get("description") or "") + " " + (r.get("personality") or "")).strip()
         if len(desc) < 120:
             continue
-        out.append(u"- 태그: %s / 설명: %s" % (", ".join((r.get("tags") or [])[:6]), desc[:700]))
+        out.append("- 태그: {} / 설명: {}".format(", ".join((r.get("tags") or [])[:6]), desc[:700]))
     return out
 
 
@@ -71,7 +71,7 @@ def ask(text):
     wd.mkdir(exist_ok=True)
     cmd = ["claude", "-p", "--model", MODEL, "--output-format", "json", "--tools", "", "--no-session-persistence",
            "--strict-mcp-config", "--setting-sources", "", "--disable-slash-commands", "--system-prompt", SYSTEM]
-    r = subprocess.run(cmd, input=text.encode("utf-8"), stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=str(wd), env=env, timeout=400)
+    r = subprocess.run(cmd, input=text.encode("utf-8"), capture_output=True, cwd=str(wd), env=env, timeout=400, check=False)
     d = json.loads(r.stdout.decode("utf-8", "replace"))
     res = d.get("result") or ""
     return json.loads(res[res.index("["):res.rindex("]") + 1])
@@ -81,29 +81,31 @@ def work(job):
     i, chunk = job
     try:
         items = ask(PROMPT + "\n".join(chunk))
-    except Exception as e:  # 묶음 하나의 실패로 전체가 멈추지 않게 한다. 다시 실행하면 이 묶음만 다시 한다.
-        print("묶음 %d 실패: %s" % (i, e.__class__.__name__), flush=True)
+    except Exception as e:  # noqa: BLE001 — 묶음 하나의 실패로 전체가 멈추지 않게 한다. 다시 실행하면 이 묶음만 다시 한다.
+        print(f"묶음 {int(i):d} 실패: {e.__class__.__name__}", flush=True)
         return i, None
     keep = [x for x in items if isinstance(x, dict) and x.get("type") and x.get("lack")]
-    print("묶음 %d: %d개" % (i, len(keep)), flush=True)
+    print(f"묶음 {int(i):d}: {len(keep):d}개", flush=True)
     return i, keep
 
 
 def main():
     cards = load()
-    done = set(int(x) for x in io.open(DONE, encoding="utf-8").read().split()) if DONE.exists() else set()
+    done = set()
+    if DONE.exists():
+        with open(DONE, encoding="utf-8") as fh:
+            done = {int(x) for x in fh.read().split()}
     jobs = [(i, cards[s:s + BATCH]) for i, s in enumerate(range(0, len(cards), BATCH)) if i not in done]
-    print("카드 %d장, 남은 묶음 %d개" % (len(cards), len(jobs)), flush=True)
+    print(f"카드 {len(cards):d}장, 남은 묶음 {len(jobs):d}개", flush=True)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(4) as ex:
         for i, keep in ex.map(work, jobs):
             if keep is None:
                 continue
-            with io.open(OUT, "a", encoding="utf-8") as f:
-                for x in keep:
-                    f.write(json.dumps({k: str(x.get(k) or "")[:120] for k in ("type", "background", "lack", "secret", "voice")}, ensure_ascii=False) + "\n")
-            with io.open(DONE, "a", encoding="utf-8") as f:
-                f.write("%d\n" % i)
+            with open(OUT, "a", encoding="utf-8") as f:
+                f.writelines(json.dumps({k: str(x.get(k) or "")[:120] for k in ("type", "background", "lack", "secret", "voice")}, ensure_ascii=False) + "\n" for x in keep)
+            with open(DONE, "a", encoding="utf-8") as f:
+                f.write(f"{int(i):d}\n")
     print("끝")
 
 

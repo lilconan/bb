@@ -69,21 +69,21 @@ class PoliteSession:
             except requests.RequestException as exc:
                 self._last = time.time()
                 self._consecutive_failures += 1
-                self._check_stop("%s (%s)" % (url, exc.__class__.__name__))
+                self._check_stop(f"{url} ({exc.__class__.__name__})")
                 time.sleep(min(30 * attempt, 300))
                 continue
             self._last = time.time()
             self.request_count += 1
             if resp.status_code in (429, 503):
                 self._consecutive_failures += 1
-                self._check_stop("%s (HTTP %s)" % (url, resp.status_code))
+                self._check_stop(f"{url} (HTTP {resp.status_code})")
                 retry_after = resp.headers.get("Retry-After", "")
                 wait = int(retry_after) if retry_after.isdigit() and int(retry_after) > 0 else 30 * (2 ** (attempt - 1))
                 time.sleep(min(wait, 600))
                 continue
             self._consecutive_failures = 0
             return resp
-        raise StopCollection("재시도 횟수를 넘겼습니다: %s" % url)
+        raise StopCollection(f"재시도 횟수를 넘겼습니다: {url}")
 
     def get(self, url, **kwargs):
         return self.request("GET", url, **kwargs)
@@ -93,7 +93,7 @@ class PoliteSession:
 
     def _check_stop(self, what):
         if self._consecutive_failures >= self.max_consecutive_failures:
-            raise StopCollection("차단 또는 오류 응답이 %d회 연속되어 수집을 멈춥니다: %s" % (self._consecutive_failures, what))
+            raise StopCollection(f"차단 또는 오류 응답이 {int(self._consecutive_failures):d}회 연속되어 수집을 멈춥니다: {what}")
 
 
 def save_raw(source, name, content, url):
@@ -132,9 +132,7 @@ def minor_risk(texts, adult):
     joined = " \n ".join(t for t in texts if isinstance(t, str))
     if _ALWAYS_DROP.search(joined):
         return True
-    if adult and _ADULT_DROP.search(joined):
-        return True
-    return False
+    return bool(adult and _ADULT_DROP.search(joined))
 
 
 class RecordWriter:
@@ -144,8 +142,8 @@ class RecordWriter:
         self.source = source
         for folder in (RECORDS, ADULT, LOGS):
             folder.mkdir(parents=True, exist_ok=True)
-        self.general_path = RECORDS / ("%s.jsonl" % source)
-        self.adult_path = ADULT / ("%s.jsonl" % source)
+        self.general_path = RECORDS / (f"{source}.jsonl")
+        self.adult_path = ADULT / (f"{source}.jsonl")
         self.seen = set()
         self.stats = {"general": 0, "adult": 0, "dropped_minor": 0, "duplicate": 0}
         for path in (self.general_path, self.adult_path):
@@ -183,6 +181,6 @@ class RecordWriter:
         summary.update(self.stats)
         if extra:
             summary.update(extra)
-        with open(LOGS / ("%s.stats.jsonl" % self.source), "a", encoding="utf-8") as f:
+        with open(LOGS / (f"{self.source}.stats.jsonl"), "a", encoding="utf-8") as f:
             f.write(json.dumps(summary, ensure_ascii=False) + "\n")
         return summary

@@ -25,7 +25,7 @@ from pathlib import Path
 
 sys.path.append(site.getusersitepackages())
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import ADULT, DATA, LOGS, RECORDS, minor_risk, now_iso  # noqa: E402
+from common import ADULT, DATA, LOGS, RECORDS, minor_risk, now_iso
 
 JAI_DIR = DATA / "downloads" / "jaicards" / "extracted"
 CHUB_FILES = [
@@ -73,7 +73,8 @@ class Out:
         key = "adult" if adult else "general"
         if key not in self.files:
             folder.mkdir(parents=True, exist_ok=True)
-            self.files[key] = open(folder / ("%s.jsonl" % self.name), "w", encoding="utf-8")
+            # 기록을 다 쓸 때까지 열어 두고 close()에서 닫는다
+            self.files[key] = open(folder / f"{self.name}.jsonl", "w", encoding="utf-8")  # noqa: SIM115
         self.files[key].write(json.dumps(record, ensure_ascii=False) + "\n")
         self.counts[key] += 1
 
@@ -128,7 +129,7 @@ def process_jaicards(stamp):
                 continue
             stats = ex.get("stats") or {}
             outs[kind].write({
-                "source": "jaicards_%s" % kind,
+                "source": f"jaicards_{kind}",
                 "source_id": ex.get("id") or name[:-5],
                 "url": "https://huggingface.co/datasets/AUTOMATIC/jaicards",
                 "dataset": "AUTOMATIC/jaicards (cards-js.7z, 2024-02)",
@@ -150,11 +151,11 @@ def process_jaicards(stamp):
                 "message_count": stats.get("message"),
             }, adult)
             if counts["total"] % 40000 == 0:
-                print("jaicards 진행: %d건" % counts["total"], flush=True)
+                print("jaicards 진행: {:d}건".format(int(counts["total"])), flush=True)
     for kind, out in outs.items():
         out.close()
-        counts["%s_general" % kind] = out.counts["general"]
-        counts["%s_adult" % kind] = out.counts["adult"]
+        counts[f"{kind}_general"] = out.counts["general"]
+        counts[f"{kind}_adult"] = out.counts["adult"]
     return counts
 
 
@@ -212,9 +213,9 @@ def process_chub(stamp):
             counts["dropped_minor"] += 1
             continue
         outs[kind].write({
-            "source": "hf_chub_%s" % kind,
-            "source_id": "%s:%s" % (row["_dataset"], row.get("id")),
-            "url": "https://huggingface.co/datasets/%s" % row["_dataset"],
+            "source": f"hf_chub_{kind}",
+            "source_id": "{}:{}".format(row["_dataset"], row.get("id")),
+            "url": "https://huggingface.co/datasets/{}".format(row["_dataset"]),
             "dataset": row["_dataset"],
             "collected_at": stamp,
             "age_rating": "nsfw" if marked else "unrated",
@@ -237,8 +238,8 @@ def process_chub(stamp):
         }, adult)
     for kind, out in outs.items():
         out.close()
-        counts["%s_general" % kind] = out.counts["general"]
-        counts["%s_adult" % kind] = out.counts["adult"]
+        counts[f"{kind}_general"] = out.counts["general"]
+        counts[f"{kind}_adult"] = out.counts["adult"]
     return counts
 
 

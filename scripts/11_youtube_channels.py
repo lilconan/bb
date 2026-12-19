@@ -21,7 +21,7 @@ import unicodedata
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import DATA, LOGS, PoliteSession, RecordWriter, StopCollection, now_iso, save_raw  # noqa: E402
+from common import DATA, PoliteSession, RecordWriter, StopCollection, now_iso, save_raw
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = DATA / "youtube"
@@ -72,9 +72,9 @@ SEEDS = [
 ]
 
 # 음악만 나오는 영상(OST, 뮤직비디오, 플레이리스트)은 스토리가 없으므로 저장하지 않는다(2026-12-17 사용자 지시).
-MUSIC = re.compile(r"\bOST\b|theme song|official audio|lyrics|가사|\bMV\b|music video|playlist|플레이리스트", re.I)
+MUSIC = re.compile(r"\bOST\b|theme song|official audio|lyrics|가사|\bMV\b|music video|playlist|플레이리스트", re.IGNORECASE)
 
-BL_HINT = re.compile(r"\bBL\b|boys?'? ?love|omegaverse|오메가버스|가이드버스|센티넬|yaoi|danmei|耽美|ボーイズラブ|alpha|omega|\bM/M\b|gay", re.I)
+BL_HINT = re.compile(r"\bBL\b|boys?'? ?love|omegaverse|오메가버스|가이드버스|센티넬|yaoi|danmei|耽美|ボーイズラブ|alpha|omega|\bM/M\b|gay", re.IGNORECASE)
 
 
 def norm(s):
@@ -83,10 +83,11 @@ def norm(s):
 
 
 def load_key():
-    for line in open(ROOT / ".env", encoding="utf-8"):
-        line = line.strip()
-        if line.startswith("YOUTUBE_API_KEY="):
-            return line.split("=", 1)[1].strip().strip('"').strip("'")
+    with open(ROOT / ".env", encoding="utf-8") as fh:
+        for line in fh:
+            line = line.strip()
+            if line.startswith("YOUTUBE_API_KEY="):
+                return line.split("=", 1)[1].strip().strip('"').strip("'")
     sys.exit(".env 에 YOUTUBE_API_KEY 가 없습니다.")
 
 
@@ -98,7 +99,7 @@ class YT:
         self.searches = 0
 
     def get(self, method, **params):
-        r = self.s.get("%s/%s" % (API, method), params=params, headers={"X-Goog-Api-Key": self.key})
+        r = self.s.get(f"{API}/{method}", params=params, headers={"X-Goog-Api-Key": self.key})
         if method == "search":
             self.searches += 1
         else:
@@ -107,8 +108,8 @@ class YT:
         if not r.ok:
             reason = ((j.get("error") or {}).get("errors") or [{}])[0].get("reason", "")
             if reason in ("quotaExceeded", "dailyLimitExceeded", "rateLimitExceeded"):
-                raise StopCollection("YouTube API 할당량 초과(%s)" % reason)
-            raise RuntimeError("%s HTTP %s: %s" % (method, r.status_code, json.dumps(j.get("error"), ensure_ascii=False)[:300]))
+                raise StopCollection(f"YouTube API 할당량 초과({reason})")
+            raise RuntimeError("{} HTTP {}: {}".format(method, r.status_code, json.dumps(j.get("error"), ensure_ascii=False)[:300]))
         return j
 
 
@@ -131,7 +132,10 @@ def channel_summary(item):
 def resolve(yt):
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / "channels.json"
-    done = json.load(open(path, encoding="utf-8")) if path.exists() else {}
+    done = {}
+    if path.exists():
+        with open(path, encoding="utf-8") as fh:
+            done = json.load(fh)
     for name, handle, group in SEEDS:
         if name in done and done[name].get("status") in ("resolved", "unresolved", "excluded"):
             continue
@@ -160,8 +164,9 @@ def resolve(yt):
         else:
             entry["status"] = "unresolved"
         done[name] = entry
-        json.dump(done, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-        print("[채널] %-26s → %s %s" % (name, entry["status"], ("%s (%s, 구독 %s, 영상 %s)" % (entry.get("title"), entry.get("method"), entry.get("subscribers"), entry.get("video_count"))) if item else ""), flush=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(done, fh, ensure_ascii=False, indent=1)
+        print("[채널] {:<26} → {} {}".format(name, entry["status"], ("{} ({}, 구독 {}, 영상 {})".format(entry.get("title"), entry.get("method"), entry.get("subscribers"), entry.get("video_count"))) if item else ""), flush=True)
     return done
 
 
@@ -193,7 +198,7 @@ def collect_videos(yt, channels):
             continue
         ids, token = [], None
         while True:
-            params = dict(part="contentDetails", playlistId=ch["uploads_playlist"], maxResults=50)
+            params = {"part": "contentDetails", "playlistId": ch["uploads_playlist"], "maxResults": 50}
             if token:
                 params["pageToken"] = token
             j = yt.get("playlistItems", **params)
@@ -205,7 +210,7 @@ def collect_videos(yt, channels):
         for i in range(0, len(ids), 50):
             batch = ids[i:i + 50]
             j = yt.get("videos", part="snippet,contentDetails,statistics,status", id=",".join(batch))
-            save_raw("youtube", "videos_%s_%04d.json" % (ch["channel_id"], i // 50), json.dumps(j, ensure_ascii=False), "%s/videos" % API)
+            save_raw("youtube", "videos_{}_{:04d}.json".format(ch["channel_id"], int(i // 50)), json.dumps(j, ensure_ascii=False), f"{API}/videos")
             for v in j.get("items", []):
                 sn, cd, st = v["snippet"], v["contentDetails"], v.get("statistics", {})
                 if MUSIC.search(sn.get("title") or ""):
@@ -215,7 +220,7 @@ def collect_videos(yt, channels):
                 text = " ".join([sn.get("title") or "", sn.get("description") or "", " ".join(sn.get("tags") or [])])
                 rec = {
                     "source_id": v["id"],
-                    "url": "https://www.youtube.com/watch?v=%s" % v["id"],
+                    "url": "https://www.youtube.com/watch?v={}".format(v["id"]),
                     "age_rating": "age_restricted" if age_restricted else "general",
                     "channel_seed": name,
                     "channel_group": ch["group"],
@@ -241,7 +246,7 @@ def collect_videos(yt, channels):
                 if writer.write(rec, adult=age_restricted):
                     saved += 1
         per_channel[name] = {"videos_listed": len(ids), "saved_new": saved}
-        print("[영상] %-26s 목록 %4d편, 새로 저장 %4d편" % (name, len(ids), saved), flush=True)
+        print(f"[영상] {name:<26} 목록 {len(ids):4d}편, 새로 저장 {int(saved):4d}편", flush=True)
     return writer, per_channel
 
 
@@ -259,7 +264,7 @@ def main():
     except StopCollection as e:
         print("중단:", e)
     finally:
-        print("사용량: 일반 할당량 %d유닛, 검색 %d회" % (yt.units, yt.searches))
+        print(f"사용량: 일반 할당량 {int(yt.units):d}유닛, 검색 {int(yt.searches):d}회")
 
 
 if __name__ == "__main__":

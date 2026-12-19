@@ -50,7 +50,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import LOGS, PoliteSession, RecordWriter, StopCollection, now_iso, save_raw  # noqa: E402
+from common import LOGS, PoliteSession, RecordWriter, StopCollection, now_iso, save_raw
 
 JST = timezone(timedelta(hours=9))
 
@@ -133,13 +133,13 @@ def fmt_ts(ts):
 
 
 def fmt_range(a, b):
-    return "%s ~ %s" % (fmt_ts(a), fmt_ts(b))
+    return f"{fmt_ts(a)} ~ {fmt_ts(b)}"
 
 
 def split_range(a, b, count):
     """건수가 count인 구간 [a, b]를 같은 길이의 조각으로 나눈다. 조각은 서로 겹치지 않는다."""
     span = b - a + 1
-    parts = int(math.ceil(count / float(SPLIT_TARGET)))
+    parts = math.ceil(count / float(SPLIT_TARGET))
     parts = max(2, min(SPLIT_MAX_PARTS, parts))
     parts = min(parts, span)
     edges = [a + (span * i) // parts for i in range(parts)] + [b + 1]
@@ -232,14 +232,14 @@ class Collector:
         self.started = time.time()
         self._used_at_last_save = 0
         self.writer = RecordWriter(self.source)
-        self.state_path = LOGS / ("%s.progress.json" % self.cfg["state"])
+        self.state_path = LOGS / ("{}.progress.json".format(self.cfg["state"]))
         self.state = self._load_state(restart)
         # 지난 실행에서 미성년 필터로 제외한 항목을 다시 세지 않도록 표시해 둔다
         self.writer.seen.update(self.state["dropped_ids"])
         # 같은 자료원에 기록을 쌓는 다른 대상이 제외한 항목도 마찬가지로 표시해 둔다
         for other in TARGETS.values():
             if other["source"] == self.source and other["state"] != self.cfg["state"]:
-                other_path = LOGS / ("%s.progress.json" % other["state"])
+                other_path = LOGS / ("{}.progress.json".format(other["state"]))
                 if other_path.exists():
                     with open(other_path, encoding="utf-8") as f:
                         self.writer.seen.update(json.load(f).get("dropped_ids", []))
@@ -252,9 +252,7 @@ class Collector:
             saved_before = sum(e.get("saved", 0) for e in state["done"])
             if self.writer.already < saved_before:
                 raise SystemExit(
-                    "[%s] 진행 상태에는 %d건을 저장했다고 적혀 있는데 기록 파일에는 %d건만 있습니다. "
-                    "기록 파일이 지워졌다면 --restart를 붙여 다시 실행해 주십시오."
-                    % (self.source, saved_before, self.writer.already))
+                    f"[{self.source}] 진행 상태에는 {int(saved_before):d}건을 저장했다고 적혀 있는데 기록 파일에는 {int(self.writer.already):d}건만 있습니다. 기록 파일이 지워졌다면 --restart를 붙여 다시 실행해 주십시오.")
             return state
         now = int(time.time())
         return {
@@ -296,7 +294,7 @@ class Collector:
                 raise LimitReached()
             resp = self.session.get(self.cfg["api"], params=query)
             if resp.status_code != 200:
-                problem = "HTTP %s: %s" % (resp.status_code, resp.text[:120].replace("\n", " "))
+                problem = "HTTP {}: {}".format(resp.status_code, resp.text[:120].replace("\n", " "))
             else:
                 try:
                     data = json.loads(resp.content.decode("utf-8"))
@@ -305,23 +303,23 @@ class Collector:
                     if any("ncode" not in row for row in rows):
                         raise ValueError("ncode가 없는 항목")
                 except (ValueError, KeyError, IndexError, TypeError) as exc:
-                    problem = "응답 형식이 예상과 다름(%s)" % exc
+                    problem = f"응답 형식이 예상과 다름({exc})"
                 else:
                     save_raw(self.source, raw_name, resp.content, resp.url)
                     return allcount, rows
-            say("  ! 정상 응답이 아닙니다(%d번째 시도): %s" % (attempt, problem))
+            say(f"  ! 정상 응답이 아닙니다({int(attempt):d}번째 시도): {problem}")
             if attempt < BAD_RESPONSE_TRIES:
                 time.sleep(60 * attempt)
-        raise StopCollection("정상 응답을 %d회 연속으로 받지 못했습니다(%s): %s" % (BAD_RESPONSE_TRIES, problem, raw_name))
+        raise StopCollection(f"정상 응답을 {int(BAD_RESPONSE_TRIES):d}회 연속으로 받지 못했습니다({problem}): {raw_name}")
 
     def count_total(self):
         """구간 조건 없이 API가 알려 주는 총건수."""
-        name = "total_%s.json" % datetime.now(JST).strftime("%Y%m%dT%H%M%S")
+        name = "total_{}.json".format(datetime.now(JST).strftime("%Y%m%dT%H%M%S"))
         allcount, _ = self._call({"lim": 1, "of": "n"}, name)
         return allcount
 
     def count_range(self, a, b):
-        allcount, _ = self._call({"lim": 1, "of": "n", "lastup": "%d-%d" % (a, b)}, "count_%010d-%010d.json" % (a, b))
+        allcount, _ = self._call({"lim": 1, "of": "n", "lastup": f"{int(a):d}-{int(b):d}"}, f"count_{int(a):010d}-{int(b):010d}.json")
         return allcount
 
     def fetch_pages(self, a, b, order="old", suffix=""):
@@ -330,9 +328,9 @@ class Collector:
         allcount = 0
         full = False
         for st in PAGE_STARTS:
-            name = "page_%010d-%010d_st%04d%s.json" % (a, b, st, suffix)
+            name = f"page_{int(a):010d}-{int(b):010d}_st{int(st):04d}{suffix}.json"
             allcount, rows = self._call(
-                {"of": self.cfg["of"], "lim": PAGE_SIZE, "st": st, "order": order, "lastup": "%d-%d" % (a, b)}, name)
+                {"of": self.cfg["of"], "lim": PAGE_SIZE, "st": st, "order": order, "lastup": f"{int(a):d}-{int(b):d}"}, name)
             rows_all.extend(rows)
             if len(rows) < PAGE_SIZE:
                 break
@@ -367,7 +365,7 @@ class Collector:
             if truncated or (inner_dup == 0 and len(unique) >= allcount):
                 break
             if attempt == 1:
-                say("  · 받은 건수(%d)가 API의 건수(%d)와 달라서 이 구간을 한 번 더 받습니다." % (len(got), allcount))
+                say(f"  · 받은 건수({len(got):d})가 API의 건수({int(allcount):d})와 달라서 이 구간을 한 번 더 받습니다.")
         if truncated and len(unique) >= allcount:
             truncated = False
 
@@ -394,9 +392,7 @@ class Collector:
         if len(unique) != allcount:
             entry["count_mismatch"] = len(unique) - allcount
         self._finish(entry)
-        say("  구간 %s: API %d건 → 받음 %d, 저장 %d, 미성년 필터 제외 %d, 중복 %d%s"
-            % (fmt_range(a, b), allcount, len(unique), entry["saved"], entry["dropped_minor"], entry["duplicate"],
-               " [일부만 받음]" if truncated else ""))
+        say("  구간 {}: API {:d}건 → 받음 {:d}, 저장 {:d}, 미성년 필터 제외 {:d}, 중복 {:d}{}".format(fmt_range(a, b), int(allcount), len(unique), int(entry["saved"]), int(entry["dropped_minor"]), int(entry["duplicate"]), " [일부만 받음]" if truncated else ""))
         return True
 
     def _finish(self, entry):
@@ -420,7 +416,7 @@ class Collector:
                     continue
                 probed = max(probed, LEAF_CAPACITY + 1)
             parts = split_range(a, b, probed)
-            say("  구간 %s: %d건 → %d조각으로 나눕니다." % (fmt_range(a, b), probed, len(parts)))
+            say(f"  구간 {fmt_range(a, b)}: {int(probed):d}건 → {len(parts):d}조각으로 나눕니다.")
             state["queue"][0:1] = [[x, y, phase] for x, y in parts]
             self._save_state()
 
@@ -442,14 +438,13 @@ class Collector:
     def run(self):
         cfg, state = self.cfg, self.state
         say("")
-        say("=== %s → %s ===" % (cfg["label"], self.source))
+        say("=== {} → {} ===".format(cfg["label"], self.source))
         if self.writer.already:
-            say("  이미 저장된 기록 %d건, 끝난 구간 %d개, 남은 구간 %d개에서 이어서 진행합니다."
-                % (self.writer.already, len(state["done"]), len(state["queue"])))
+            say("  이미 저장된 기록 {:d}건, 끝난 구간 {:d}개, 남은 구간 {:d}개에서 이어서 진행합니다.".format(int(self.writer.already), len(state["done"]), len(state["queue"])))
         if state["api_allcount_at_start"] is None:
             state["api_allcount_at_start"] = self.count_total()
             self._save_state()
-        say("  API 총건수(첫 실행 시작 시점): %d건" % state["api_allcount_at_start"])
+        say("  API 총건수(첫 실행 시작 시점): {:d}건".format(int(state["api_allcount_at_start"])))
 
         # 1) 본 수집: 아직 받지 않은 구간을 오래된 것부터 받는다
         self.drain_queue()
@@ -494,26 +489,20 @@ class Collector:
         if stopped:
             extra["stopped"] = stopped
         self.writer.close(extra=extra)
-        say("  --- %s 요약(대상: %s) ---" % (self.source, self.key))
-        say("  API 총건수: 시작 %s건%s" % (
+        say(f"  --- {self.source} 요약(대상: {self.key}) ---")
+        say("  API 총건수: 시작 {}건{}".format(
             self.state["api_allcount_at_start"],
-            ", 종료 %d건(전체 구간으로 물으면 %d건)" % (check["api_allcount"], check["api_allcount_whole_range"]) if check else ""))
-        say("  이 대상이 저장한 기록(누적): %d건 / 미성년 필터로 제외(누적): %d건 / 합계(고유 작품): %d건"
-            % (saved_total, dropped_total, saved_total + dropped_total))
-        say("  기록 파일의 줄 수: %d줄" % file_lines)
-        say("  본 수집: 받은 행 %d, 같은 구간 안의 중복 %d, 구간 사이의 중복 %d"
-            % (main["rows"], main["inner_dup"], main["duplicate"]))
-        say("  따라잡기: 받은 행 %d, 새로 저장 %d, 필터 제외 %d, 이미 받은 작품(중복) %d"
-            % (catchup["rows"], catchup["saved"], catchup["dropped_minor"], catchup["duplicate"]))
+            ", 종료 {:d}건(전체 구간으로 물으면 {:d}건)".format(int(check["api_allcount"]), int(check["api_allcount_whole_range"])) if check else ""))
+        say(f"  이 대상이 저장한 기록(누적): {int(saved_total):d}건 / 미성년 필터로 제외(누적): {int(dropped_total):d}건 / 합계(고유 작품): {int(saved_total + dropped_total):d}건")
+        say(f"  기록 파일의 줄 수: {int(file_lines):d}줄")
+        say("  본 수집: 받은 행 {:d}, 같은 구간 안의 중복 {:d}, 구간 사이의 중복 {:d}".format(int(main["rows"]), int(main["inner_dup"]), int(main["duplicate"])))
+        say("  따라잡기: 받은 행 {:d}, 새로 저장 {:d}, 필터 제외 {:d}, 이미 받은 작품(중복) {:d}".format(int(catchup["rows"]), int(catchup["saved"]), int(catchup["dropped_minor"]), int(catchup["duplicate"])))
         if check:
-            say("  API 총건수와 받은 고유 작품 수의 차이: %+d건" % (saved_total + dropped_total - check["api_allcount"]))
-        say("  끝난 구간 %d개, 남은 구간 %d개, 요청 %d건(누적 %d건), %d초"
-            % (len(self.state["done"]), len(self.state["queue"]), self._used(),
-               self.state.get("requests_total", 0), int(time.time() - self.started)))
+            say("  API 총건수와 받은 고유 작품 수의 차이: {:+d}건".format(int(saved_total + dropped_total - check["api_allcount"])))
+        say("  끝난 구간 {:d}개, 남은 구간 {:d}개, 요청 {:d}건(누적 {:d}건), {:d}초".format(len(self.state["done"]), len(self.state["queue"]), int(self._used()), int(self.state.get("requests_total", 0)), int(time.time() - self.started)))
         mismatched = [e for e in self.state["done"] if e.get("count_mismatch") or e.get("truncated")]
         if mismatched:
-            say("  건수가 API와 달랐던 구간 %d개(차이의 합 %+d건)"
-                % (len(mismatched), sum(e.get("count_mismatch", 0) for e in mismatched)))
+            say("  건수가 API와 달랐던 구간 {:d}개(차이의 합 {:+d}건)".format(len(mismatched), int(sum(e.get("count_mismatch", 0) for e in mismatched))))
 
 
 def main():
@@ -536,11 +525,11 @@ def main():
             collector.report(check=check)
         except LimitReached:
             collector._save_state()
-            say("  시험용 요청 한도(%d건)에 도달하여 멈춥니다. 다시 실행하면 이어서 진행합니다." % args.max_requests)
+            say(f"  시험용 요청 한도({int(args.max_requests):d}건)에 도달하여 멈춥니다. 다시 실행하면 이어서 진행합니다.")
             collector.report(stopped="시험용 요청 한도")
         except StopCollection as exc:
             collector._save_state()
-            say("  !! 수집을 멈춥니다: %s" % exc)
+            say(f"  !! 수집을 멈춥니다: {exc}")
             collector.report(stopped=str(exc))
             exit_code = 2
             break

@@ -19,7 +19,7 @@ from pathlib import Path
 
 sys.path.append(site.getusersitepackages())
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import ADULT, DATA, LOGS, RECORDS, minor_risk, now_iso  # noqa: E402
+from common import ADULT, DATA, LOGS, RECORDS, minor_risk, now_iso
 
 SRC = DATA / "downloads" / "ao3-meta" / "combined_metadata.jsonl"
 RPF = re.compile(r"RPF|Real Person|\((Band|Musician|Musicians|Actor|Actors)\)|Bangtan|\bBTS\b|K-pop", re.IGNORECASE)
@@ -46,7 +46,7 @@ def to_int(value):
 
 def main():
     if not SRC.exists():
-        sys.exit("원본 파일이 없습니다: %s (scripts/01_download_files.sh 를 먼저 실행하십시오.)" % SRC)
+        sys.exit(f"원본 파일이 없습니다: {SRC} (scripts/01_download_files.sh 를 먼저 실행하십시오.)")
     for folder in (RECORDS, ADULT, LOGS):
         folder.mkdir(parents=True, exist_ok=True)
     stamp = now_iso()
@@ -82,7 +82,7 @@ def main():
             record = {
                 "source": "ao3_meta",
                 "source_id": row.get("id"),
-                "url": "https://archiveofourown.org/works/%s" % row.get("id"),
+                "url": "https://archiveofourown.org/works/{}".format(row.get("id")),
                 "dataset": "trentmkelly/archiveofourown-meta (CC BY-NC 4.0)",
                 "collected_at": stamp,
                 "age_rating": rating,
@@ -107,7 +107,7 @@ def main():
             counts["adult" if adult else "general"] += 1
             ratings[rating] = ratings.get(rating, 0) + 1
             if counts["total"] % 2000000 == 0:
-                print("진행: %d줄 처리, 일반 %d건, 성인 %d건" % (counts["total"], counts["general"], counts["adult"]), flush=True)
+                print("진행: {:d}줄 처리, 일반 {:d}건, 성인 {:d}건".format(int(counts["total"]), int(counts["general"]), int(counts["adult"])), flush=True)
     counts["ratings"] = ratings
     counts["finished_at"] = now_iso()
     with open(LOGS / "ao3_meta.stats.jsonl", "a", encoding="utf-8") as f:

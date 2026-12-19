@@ -161,7 +161,7 @@ def extract_parts(text, lang):
         if own or not parts[kind]:
             parts[kind].append([heading, [body] if body else []])
         else:
-            parts[kind][-1][1].append(("[%s]\n%s" % (heading, body)) if body else "[%s]" % heading)
+            parts[kind][-1][1].append((f"[{heading}]\n{body}") if body else f"[{heading}]")
     result = {"intro": sections[0][2], "headings": [h for _, h, _ in sections[1:]]}
     for kind in ("plot", "characters"):
         segments = [(h, "\n\n".join(chunks).strip()) for h, chunks in parts[kind]]
@@ -170,7 +170,7 @@ def extract_parts(text, lang):
         if len(filled) == 1:
             result[kind] = filled[0][1]
         else:
-            result[kind] = "\n\n".join("[%s]\n%s" % (h, t) for h, t in filled)
+            result[kind] = "\n\n".join(f"[{h}]\n{t}" for h, t in filled)
     return result
 
 
@@ -191,9 +191,9 @@ class Api:
         if self.level + 1 < len(self.levels):
             self.level += 1
             self.session.min_interval, self.session.max_interval = self.levels[self.level]
-            print("  ! %s을(를) 받아 요청 간격을 %.0f~%.0f초로 늘립니다." % (why, self.session.min_interval, self.session.max_interval), flush=True)
+            print(f"  ! {why}을(를) 받아 요청 간격을 {self.session.min_interval:.0f}~{self.session.max_interval:.0f}초로 늘립니다.", flush=True)
         else:
-            print("  ! %s을(를) 받았습니다. 요청 간격은 이미 가장 긴 단계(%.0f~%.0f초)입니다." % (why, self.session.min_interval, self.session.max_interval), flush=True)
+            print(f"  ! {why}을(를) 받았습니다. 요청 간격은 이미 가장 긴 단계({self.session.min_interval:.0f}~{self.session.max_interval:.0f}초)입니다.", flush=True)
 
     def get(self, lang, params):
         """(응답 JSON, 응답 객체)를 돌려준다."""
@@ -209,15 +209,15 @@ class Api:
                 self.slow_down("429/503 응답")
             if resp.status_code >= 500 and server_errors < 3:
                 server_errors += 1
-                print("  ! HTTP %s 응답. %d초 뒤에 다시 시도합니다." % (resp.status_code, 30 * server_errors), flush=True)
+                print(f"  ! HTTP {resp.status_code} 응답. {int(30 * server_errors):d}초 뒤에 다시 시도합니다.", flush=True)
                 time.sleep(30 * server_errors)
                 continue
             if resp.status_code != 200:
-                raise StopCollection("HTTP %s 응답을 받아 멈춥니다: %s" % (resp.status_code, resp.url))
+                raise StopCollection(f"HTTP {resp.status_code} 응답을 받아 멈춥니다: {resp.url}")
             try:
                 data = resp.json()
             except ValueError:
-                raise StopCollection("JSON이 아닌 응답을 받아 멈춥니다: %s" % resp.url)
+                raise StopCollection(f"JSON이 아닌 응답을 받아 멈춥니다: {resp.url}")
             error = data.get("error")
             if not error:
                 return data, resp
@@ -228,18 +228,18 @@ class Api:
                 if code == "ratelimited":
                     self.slow_down("요청 한도 초과 안내")
                 if lag_retries > MAX_LAG_RETRIES:
-                    raise StopCollection("서버의 지연/한도 안내(%s)가 %d회 이어져 멈춥니다: %s" % (code, lag_retries, resp.url))
+                    raise StopCollection(f"서버의 지연/한도 안내({code})가 {int(lag_retries):d}회 이어져 멈춥니다: {resp.url}")
                 retry_after = resp.headers.get("Retry-After", "")
                 wait = max(int(retry_after) if retry_after.isdigit() else 5, 5) * lag_retries
-                print("  ! 서버 안내(%s: %s). %d초 기다립니다." % (code, error.get("info", "")[:80], wait), flush=True)
+                print("  ! 서버 안내({}: {}). {:d}초 기다립니다.".format(code, error.get("info", "")[:80], int(wait)), flush=True)
                 time.sleep(min(wait, 120))
                 continue
-            raise RuntimeError("API 오류(%s): %s" % (code, error.get("info", "")))
+            raise RuntimeError("API 오류({}): {}".format(code, error.get("info", "")))
 
 
 def cat_slug(lang, category):
     """원문 보관 파일 이름에 쓸 짧은 식별자."""
-    return "%s_%s" % (lang, hashlib.md5(category.encode("utf-8")).hexdigest()[:10])
+    return "{}_{}".format(lang, hashlib.md5(category.encode("utf-8")).hexdigest()[:10])
 
 
 def list_category(api, lang, category):
@@ -252,7 +252,7 @@ def list_category(api, lang, category):
         if cont:
             params["cmcontinue"] = cont
         data, resp = api.get(lang, params)
-        save_raw(SOURCE, "cat_%s_%02d.json" % (cat_slug(lang, category), n), resp.content, resp.url)
+        save_raw(SOURCE, f"cat_{cat_slug(lang, category)}_{int(n):02d}.json", resp.content, resp.url)
         for m in data.get("query", {}).get("categorymembers", []):
             if m.get("type") == "subcat":
                 subcats.append(m["title"])
@@ -275,7 +275,7 @@ def build_targets(api, roots):
                 if not any(ex.get("title") == title and ex["lang"] == lang for ex in excluded):
                     excluded.append({"lang": lang, "title": title, "category": category, "reason": "목록 문서"})
                 continue
-            sid = "%s:%s" % (lang, pageid)
+            sid = f"{lang}:{pageid}"
             entry = pages.setdefault(sid, {"lang": lang, "pageid": pageid, "title": title, "categories": [], "kinds": []})
             if category not in entry["categories"]:
                 entry["categories"].append(category)
@@ -284,7 +284,7 @@ def build_targets(api, roots):
             kept += 1
         categories.append({"lang": lang, "category": category, "kind": kind, "role": role, "parent": parent,
                            "listed": len(members), "targets": kept})
-        print("  %-4s %-58s 문서 %4d건 (대상 %d건)" % (lang, category, len(members), kept), flush=True)
+        print(f"  {lang:<4} {category:<58} 문서 {len(members):4d}건 (대상 {int(kept):d}건)", flush=True)
 
     for lang, category, kind, expand, role in roots:
         members, subcats = list_category(api, lang, category)
@@ -312,25 +312,25 @@ def discover(api):
         for i, q in enumerate(queries):
             data, resp = api.get(lang, {"action": "query", "list": "search", "srnamespace": "14",
                                         "srsearch": q, "srlimit": "50", "srprop": ""})
-            save_raw(SOURCE, "catsearch_%s_%02d.json" % (lang, i), resp.content, resp.url)
+            save_raw(SOURCE, f"catsearch_{lang}_{int(i):02d}.json", resp.content, resp.url)
             for hit in data.get("query", {}).get("search", []):
                 if hit["title"] not in titles:
                     titles.append(hit["title"])
         info = {}
         for i in range(0, len(titles), 50):
             data, resp = api.get(lang, {"action": "query", "prop": "categoryinfo", "titles": "|".join(titles[i:i + 50])})
-            save_raw(SOURCE, "catinfo_%s_%02d.json" % (lang, i // 50), resp.content, resp.url)
+            save_raw(SOURCE, f"catinfo_{lang}_{int(i // 50):02d}.json", resp.content, resp.url)
             for p in data.get("query", {}).get("pages", []):
                 ci = p.get("categoryinfo", {})
                 info[p["title"]] = {"pages": ci.get("pages", 0), "subcats": ci.get("subcats", 0), "files": ci.get("files", 0)}
         summary[lang] = info
-        print("== %s 판: 분류 %d개" % (lang, len(titles)))
+        print(f"== {lang} 판: 분류 {len(titles):d}개")
         for t in titles:
             c = info.get(t, {})
-            print("   %-60s 문서 %6d  하위 분류 %4d  파일 %4d" % (t, c.get("pages", 0), c.get("subcats", 0), c.get("files", 0)))
+            print("   {:<60} 문서 {:6d}  하위 분류 {:4d}  파일 {:4d}".format(t, int(c.get("pages", 0)), int(c.get("subcats", 0)), int(c.get("files", 0))))
     DISCOVER_PATH.write_text(json.dumps({"searched_at": now_iso(), "queries": DISCOVER_QUERIES, "results": summary},
                                         ensure_ascii=False, indent=1), encoding="utf-8")
-    print("검색 결과를 저장했습니다: %s" % DISCOVER_PATH)
+    print(f"검색 결과를 저장했습니다: {DISCOVER_PATH}")
 
 
 # --- 건너뛴 문서 기록 -------------------------------------------------------------
@@ -406,10 +406,10 @@ def fetch_page(api, writer, sid, target, counters):
     elif not text.strip():
         reason = "본문 없음"
     if reason:
-        save_raw(SOURCE, "page_%s_%s.json" % (lang, pageid), resp.content, resp.url)
+        save_raw(SOURCE, f"page_{lang}_{pageid}.json", resp.content, resp.url)
         log_skipped(sid, reason)
         counters[reason] = counters.get(reason, 0) + 1
-        return "건너뜀(%s)" % reason
+        return f"건너뜀({reason})"
 
     title = page.get("title") or target["title"]
     check_texts = [title, text]
@@ -418,19 +418,19 @@ def fetch_page(api, writer, sid, target, counters):
         term, word = matched_word(check_texts)
         writer.write({"source_id": sid, "url": "", "age_rating": "general"}, adult=False, check_texts=check_texts)
         log_skipped(sid, "미성년 필터", matched=term, matched_word=word)
-        return "제외(미성년 필터: %s)" % word
+        return f"제외(미성년 필터: {word})"
 
-    save_raw(SOURCE, "page_%s_%s.json" % (lang, pageid), resp.content, resp.url)
+    save_raw(SOURCE, f"page_{lang}_{pageid}.json", resp.content, resp.url)
     parts = extract_parts(text, lang)
     record = {
         "source_id": sid,
-        "url": page.get("canonicalurl") or page.get("fullurl") or "https://%s.wikipedia.org/?curid=%s" % (lang, pageid),
+        "url": page.get("canonicalurl") or page.get("fullurl") or f"https://{lang}.wikipedia.org/?curid={pageid}",
         "title": title,
         "lang": lang,
         "age_rating": "general",
         "license": LICENSE,
         "license_url": LICENSE_URL,
-        "attribution": "Wikipedia contributors (%s.wikipedia.org)" % lang,
+        "attribution": f"Wikipedia contributors ({lang}.wikipedia.org)",
         "revision_id": page.get("lastrevid"),
         "page_touched": page.get("touched"),
         "wikidata_id": (page.get("pageprops") or {}).get("wikibase_item"),
@@ -453,7 +453,7 @@ def fetch_page(api, writer, sid, target, counters):
         counters["줄거리 있음"] = counters.get("줄거리 있음", 0) + 1
     if record["has_characters"]:
         counters["등장인물 있음"] = counters.get("등장인물 있음", 0) + 1
-    return "저장 — 줄거리 %d자, 등장인물 %d자" % (len(record["plot"]), len(record["characters"]))
+    return "저장 — 줄거리 {:d}자, 등장인물 {:d}자".format(len(record["plot"]), len(record["characters"]))
 
 
 def main():
@@ -481,7 +481,7 @@ def main():
         try:
             discover(api)
         except StopCollection as exc:
-            print("멈춤: %s" % exc)
+            print(f"멈춤: {exc}")
             return 2
         return 0
 
@@ -491,7 +491,7 @@ def main():
     for item in args.add:
         lang, _, category = item.partition(":")
         if lang not in _PLOT or not category:
-            parser.error("--add 는 '언어:분류' 꼴로 적습니다(언어: en, ja, ko, zh). 받은 값: %s" % item)
+            parser.error(f"--add 는 '언어:분류' 꼴로 적습니다(언어: en, ja, ko, zh). 받은 값: {item}")
         roots.append((lang, category, "added", False, "직접 지정"))
 
     writer = RecordWriter(SOURCE)
@@ -505,14 +505,14 @@ def main():
             cached = json.loads(TARGETS_PATH.read_text(encoding="utf-8"))
             if cached.get("roots") == [list(r) for r in roots]:
                 targets = cached
-                print("저장해 둔 문서 목록을 씁니다(%s에 받은 목록, 문서 %d건)." % (cached.get("listed_at"), len(cached["pages"])))
+                print("저장해 둔 문서 목록을 씁니다({}에 받은 목록, 문서 {:d}건).".format(cached.get("listed_at"), len(cached["pages"])))
         if targets is None:
             print("분류별 문서 목록을 받습니다.")
             targets = build_targets(api, roots)
             TARGETS_PATH.write_text(json.dumps(targets, ensure_ascii=False, indent=1), encoding="utf-8")
-            print("문서 목록을 저장했습니다: %s (겹치는 문서를 합쳐 %d건)" % (TARGETS_PATH, len(targets["pages"])))
+            print("문서 목록을 저장했습니다: {} (겹치는 문서를 합쳐 {:d}건)".format(TARGETS_PATH, len(targets["pages"])))
             for ex in targets["excluded"]:
-                print("  제외: %s %s (%s)" % (ex["lang"], ex.get("category") if "title" not in ex else ex["title"], ex["reason"]))
+                print("  제외: {} {} ({})".format(ex["lang"], ex.get("category") if "title" not in ex else ex["title"], ex["reason"]))
         if args.list_only:
             return 0
 
@@ -520,12 +520,10 @@ def main():
         skipped = load_skipped()
         todo = [(sid, t) for sid, t in targets["pages"].items() if sid not in writer.seen and sid not in skipped]
         total = len(targets["pages"])
-        print("대상 %d건 가운데 이미 저장 %d건, 이미 건너뜀 %d건, 남은 문서 %d건." % (
-            total, sum(1 for sid in targets["pages"] if sid in writer.seen),
-            sum(1 for sid in targets["pages"] if sid in skipped), len(todo)))
+        print("대상 {:d}건 가운데 이미 저장 {:d}건, 이미 건너뜀 {:d}건, 남은 문서 {:d}건.".format(int(total), int(sum(1 for sid in targets["pages"] if sid in writer.seen)), int(sum(1 for sid in targets["pages"] if sid in skipped)), len(todo)))
         if args.limit:
             todo = todo[:args.limit]
-            print("이번 실행에서는 %d건만 받습니다." % len(todo))
+            print(f"이번 실행에서는 {len(todo):d}건만 받습니다.")
         api_errors = 0
         for i, (sid, target) in enumerate(todo, 1):
             try:
@@ -535,14 +533,14 @@ def main():
                 # 이 문서는 건너뛴 것으로 적지 않으므로, 다음 실행에서 다시 받는다.
                 api_errors += 1
                 counters["API 오류"] = counters.get("API 오류", 0) + 1
-                outcome = "오류 — %s" % exc
+                outcome = f"오류 — {exc}"
                 if api_errors >= 5:
-                    raise StopCollection("API 오류가 %d회 이어져 멈춥니다: %s" % (api_errors, exc))
+                    raise StopCollection(f"API 오류가 {int(api_errors):d}회 이어져 멈춥니다: {exc}")
             fetched += 1
-            print("[%d/%d] %s %s — %s" % (i, len(todo), sid, target["title"], outcome), flush=True)
+            print("[{:d}/{:d}] {} {} — {}".format(int(i), len(todo), sid, target["title"], outcome), flush=True)
     except StopCollection as exc:
         stopped = str(exc)
-        print("멈춤: %s" % stopped)
+        print(f"멈춤: {stopped}")
     except KeyboardInterrupt:
         stopped = "사용자가 중단함"
         print("중단했습니다. 다시 실행하면 이어서 진행합니다.")
@@ -552,7 +550,7 @@ def main():
             "rate_limited_events": api.rate_limited, "lag_waits": api.lag_waits,
             "interval": [api.session.min_interval, api.session.max_interval], "stopped": stopped,
         })
-        print("요약: %s" % json.dumps(summary, ensure_ascii=False))
+        print(f"요약: {json.dumps(summary, ensure_ascii=False)}")
     return 2 if stopped else 0
 
 

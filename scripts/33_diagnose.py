@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """진단 3단계: 사용자 소설에 붙인 선택지 id로 수집 작품과의 겹침을 계산한다(AI를 쓰지 않는다).
 
 입력: data/index/works.jsonl(31번), data/index/cards.json(32번)
@@ -13,7 +12,6 @@
 """
 import bisect
 import collections
-import io
 import json
 import sys
 import threading
@@ -36,7 +34,7 @@ CLOSE_RATIO = (0.5, 0.6)  # 그 작품 설정 중 겹친 비율: 50%면 '주의'
 POP_HIGH, POP_LOW = 60, 42
 KEEP_SLOTS = {"era"}   # 시대·세계는 이야기 전체를 바꾸므로 바꾸기 추천에서 뺀다
 SUGGEST_MIN_N = 100    # 추천하는 설정은 작품이 100편 이상인 것만(인기 값이 흔들리지 않게)  # 설정의 인기 백분위(같은 출처 안에서 중간값): 60 이상 '인기 높음', 42 이하 '인기 낮음'
-BUCKET_NAMES = {"jp": u"일본 소설", "jp18": u"일본 소설(성인)", "en": u"AniList·MangaDex", "en18": u"AniList·MangaDex(성인)"}
+BUCKET_NAMES = {"jp": "일본 소설", "jp18": "일본 소설(성인)", "en": "AniList·MangaDex", "en18": "AniList·MangaDex(성인)"}
 
 _DATA = {}
 _LOCK = threading.Lock()
@@ -67,15 +65,17 @@ def load():
         st = _stamp()
         if _DATA and _DATA.get("stamp") == st:
             return _DATA
-        cards = json.load(io.open(IDX / "cards.json", encoding="utf-8"))
+        with open(IDX / "cards.json", encoding="utf-8") as fh:
+            cards = json.load(fh)
         groups = collections.OrderedDict()
-        for line in io.open(IDX / "works.jsonl", encoding="utf-8"):
-            w = json.loads(line)
-            if w.get("kind") == "anime":
-                continue
-            groups.setdefault(w["group"], []).append(w)
+        with open(IDX / "works.jsonl", encoding="utf-8") as fh:
+            for line in fh:
+                w = json.loads(line)
+                if w.get("kind") == "anime":
+                    continue
+                groups.setdefault(w["group"], []).append(w)
         units, inv = [], collections.defaultdict(list)
-        for gid, ms in groups.items():
+        for ms in groups.values():
             rep = next((m for m in ms if m["source"] == "anilist"), ms[0])
             opts = frozenset(o for m in ms for o in m["opts"])
             if not opts:
@@ -112,7 +112,7 @@ def resolve(names):
             continue
         hit = [k for k, v in opt.items() if v["label"] == n]
         if not hit:
-            raise KeyError(u"선택지를 찾지 못했습니다: %s" % n)
+            raise KeyError(f"선택지를 찾지 못했습니다: {n}")
         out.extend(hit)
     return out
 
@@ -126,7 +126,7 @@ def diagnose(opt_ids):
     unknown_ids = [o for o in dict.fromkeys(opt_ids) if o not in opt]
     mine = frozenset(o for o in mine_all if opt[o]["count"])        # 수집 자료에 나오는 것만 점수에 쓴다
     absent = [o for o in mine_all if not opt[o]["count"]]
-    idf = lambda o: opt[o]["idf"] if o in opt else 0.0   # noqa: E731
+    idf = lambda o: opt[o]["idf"] if o in opt else 0.0
     w_mine = sum(idf(o) for o in mine)
 
     shared_n = collections.Counter()
@@ -175,7 +175,7 @@ def diagnose(opt_ids):
     labels = {o: {"label": opt[o]["label"], "slot": opt[o]["slot"]} for o in set(mine_all) | set(have) | {x["to"] for x in sug if x.get("to")} if o in opt}
     return {"judge": judge, "suggest": sug, "mine": [card(o) for o in mine_all], "absent": absent, "unknown": unknown_ids, "near": near,
             "distinct": distinct, "common_missing": common, "labels": labels,
-            "note": (u"내 선택지 가운데 수집 자료에 나오는 것이 %d개뿐이라 가까운 작품을 찾지 않았습니다. " % len(mine) if len(mine) < MIN_SHARED else u"") + u"수집 자료(일본 소설 5.6만 편, AniList·MangaDex 약 2.6만 편)와 태그 겹침으로 계산했습니다. 가까운 작품이 없다고 독창적이라는 뜻은 아닙니다."}
+            "note": (f"내 선택지 가운데 수집 자료에 나오는 것이 {len(mine):d}개뿐이라 가까운 작품을 찾지 않았습니다. " if len(mine) < MIN_SHARED else "") + "수집 자료(일본 소설 5.6만 편, AniList·MangaDex 약 2.6만 편)와 태그 겹침으로 계산했습니다. 가까운 작품이 없다고 독창적이라는 뜻은 아닙니다."}
 
 
 def _judge(D, mine_all, absent, near, have, n_pool):
@@ -315,38 +315,37 @@ def synopsis(ids):
                 f = ROOT / "data" / rel
                 if not f.exists():
                     continue
-                for line in io.open(f, encoding="utf-8"):
-                    try:
-                        r = json.loads(line)
-                    except ValueError:
-                        continue
-                    t = r.get(field)
-                    if isinstance(t, str) and t.strip() and r.get("source_id") is not None:
-                        _SYN["%s:%s" % (name, r["source_id"])] = tag.sub("", t).strip()[:SYN_MAX]
+                with open(f, encoding="utf-8") as fh:
+                    for line in fh:
+                        try:
+                            r = json.loads(line)
+                        except ValueError:
+                            continue
+                        t = r.get(field)
+                        if isinstance(t, str) and t.strip() and r.get("source_id") is not None:
+                            _SYN["{}:{}".format(name, r["source_id"])] = tag.sub("", t).strip()[:SYN_MAX]
     return {i: _SYN.get(i, "") for i in ids}
 
 
 def _print(res):
     L = res["labels"]
-    lab = lambda o: L.get(o, {}).get("label", o)   # noqa: E731
-    print(u"내 선택지: " + u", ".join(u"%s(희귀도 %s)" % (c["label"], c["idf"]) for c in res["mine"]))
+    lab = lambda o: L.get(o, {}).get("label", o)
+    print("내 선택지: " + ", ".join("{}(희귀도 {})".format(c["label"], c["idf"]) for c in res["mine"]))
     if res["absent"]:
-        print(u"수집 자료에 없는 선택지: " + u", ".join(lab(o) for o in res["absent"]))
-    for b, v in res["near"].items():
-        print(u"\n[%s] 후보 %d편" % (v["name"], v["candidates"]))
+        print("수집 자료에 없는 선택지: " + ", ".join(lab(o) for o in res["absent"]))
+    for v in res["near"].values():
+        print("\n[{}] 후보 {:d}편".format(v["name"], int(v["candidates"])))
         for w in v["works"][:5]:
-            print(u"  %.3f %s %s | 겹침: %s | 그쪽만: %s" % (w["similarity"], u"★" if w["very_close"] else u" ", w["title"][:28], u", ".join(lab(o) for o in w["shared"]),
-                                                       u", ".join(lab(o) for o in w["only_theirs"][:4])))
+            print("  {:.3f} {} {} | 겹침: {} | 그쪽만: {}".format(w["similarity"], "★" if w["very_close"] else " ", w["title"][:28], ", ".join(lab(o) for o in w["shared"]),
+                                                       ", ".join(lab(o) for o in w["only_theirs"][:4])))
     J = res["judge"]
-    print(u"\n[종합] %s %s | 익숙한 설정 %d/%d | 드문 설정 %d | 독자 반응 %s(%s) | 겹침 위험 %s(%d개 겹침, 그 작품 %d개 중)" % (
-        J["verdict"], J["lean"], J["familiar"]["n"], J["familiar"]["of"], J["rare"]["n"], J["demand"]["avg"], J["demand"]["level"],
-        J["overlap"]["level"], J["overlap"]["shared"], J["overlap"]["of_theirs"]))
+    print("\n[종합] {} {} | 익숙한 설정 {:d}/{:d} | 드문 설정 {:d} | 독자 반응 {}({}) | 겹침 위험 {}({:d}개 겹침, 그 작품 {:d}개 중)".format(J["verdict"], J["lean"], int(J["familiar"]["n"]), int(J["familiar"]["of"]), int(J["rare"]["n"]), J["demand"]["avg"], J["demand"]["level"], J["overlap"]["level"], int(J["overlap"]["shared"]), int(J["overlap"]["of_theirs"])))
     for r in J["rows"]:
-        print(u"   %s 비율 %.2f%% 인기 %s %s%s" % (lab(r["id"]), r["share"], r["pop"], u"익숙" if r["familiar"] else u"드묾", u" 차별" if r["rare"] else u""))
+        print("   {} 비율 {:.2f}% 인기 {} {}{}".format(lab(r["id"]), r["share"], r["pop"], "익숙" if r["familiar"] else "드묾", " 차별" if r["rare"] else ""))
     for x in res["suggest"]:
-        print(u" 추천: %s → %s (인기 %s → %s, 함께 나온 내 설정 %d개) %s" % (lab(x["from"]) if x["from"] else u"(추가)", lab(x["to"]), x["pop_from"], x["pop_to"], x["fits"], x["why"]))
-    print(u"\n차별점(가까운 작품에 드문 내 선택지): " + u", ".join(u"%s(%d/%d)" % (lab(d["id"]), d["in_near"], d["of"]) for d in res["distinct"]))
-    print(u"가까운 작품들이 흔히 가진 것: " + u", ".join(u"%s(%d/%d)" % (lab(d["id"]), d["in_near"], d["of"]) for d in res["common_missing"]))
+        print(" 추천: {} → {} (인기 {} → {}, 함께 나온 내 설정 {:d}개) {}".format(lab(x["from"]) if x["from"] else "(추가)", lab(x["to"]), x["pop_from"], x["pop_to"], int(x["fits"]), x["why"]))
+    print("\n차별점(가까운 작품에 드문 내 선택지): " + ", ".join("{}({:d}/{:d})".format(lab(d["id"]), int(d["in_near"]), int(d["of"])) for d in res["distinct"]))
+    print("가까운 작품들이 흔히 가진 것: " + ", ".join("{}({:d}/{:d})".format(lab(d["id"]), int(d["in_near"]), int(d["of"])) for d in res["common_missing"]))
 
 
 if __name__ == "__main__":
@@ -355,5 +354,5 @@ if __name__ == "__main__":
     load()
     t1 = time.time()
     r = diagnose(resolve(sys.argv[1:]))
-    print(u"(색인 읽기 %.1f초, 계산 %.2f초)" % (t1 - t, time.time() - t1))
+    print(f"(색인 읽기 {t1 - t:.1f}초, 계산 {time.time() - t1:.2f}초)")
     _print(r)

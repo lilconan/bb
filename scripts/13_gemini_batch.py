@@ -23,8 +23,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import ADULT, LOGS, RECORDS, PoliteSession, RecordWriter, StopCollection, now_iso  # noqa: E402
-import importlib.util  # noqa: E402
+import importlib.util
+
+from common import ADULT, LOGS, RECORDS, RecordWriter, now_iso
 
 spec = importlib.util.spec_from_file_location("gx", str(Path(__file__).resolve().parent / "12_gemini_extract.py"))
 gx = importlib.util.module_from_spec(spec)
@@ -40,7 +41,7 @@ FAIL_FILE = LOGS / "gemini_failed.jsonl"
 PT = timezone(timedelta(hours=-8))  # 태평양 표준시(12월)
 
 
-class QuickSession(object):
+class QuickSession:
     """429 응답을 기다리지 않고 바로 돌려주는 세션. 요청 간격만 지킨다."""
     def __init__(self):
         import requests
@@ -59,7 +60,7 @@ class QuickSession(object):
 
 
 def log(*a):
-    print("[%s]" % datetime.now().strftime("%m-%d %H:%M:%S"), *a, flush=True)
+    print("[{}]".format(datetime.now().strftime("%m-%d %H:%M:%S")), *a, flush=True)
 
 
 def pt_day():
@@ -70,12 +71,15 @@ def sleep_until_reset():
     now = datetime.now(PT)
     nxt = (now + timedelta(days=1)).replace(hour=0, minute=10, second=0, microsecond=0)
     secs = (nxt - now).total_seconds()
-    log("오늘 한도를 다 썼습니다. %.1f시간 뒤(한국 시각 %s)에 이어서 진행합니다." % (secs / 3600, nxt.astimezone(timezone(timedelta(hours=9))).strftime("%m-%d %H:%M")))
+    log("오늘 한도를 다 썼습니다. {:.1f}시간 뒤(한국 시각 {})에 이어서 진행합니다.".format(secs / 3600, nxt.astimezone(timezone(timedelta(hours=9))).strftime("%m-%d %H:%M")))
     time.sleep(secs)
 
 
 def load_budget():
-    b = json.load(open(BUDGET_FILE)) if BUDGET_FILE.exists() else {}
+    b = {}
+    if BUDGET_FILE.exists():
+        with open(BUDGET_FILE) as fh:
+            b = json.load(fh)
     return b
 
 
@@ -83,7 +87,8 @@ def add_budget(sec):
     b = load_budget()
     d = pt_day()
     b[d] = b.get(d, 0) + (sec or 0)
-    json.dump(b, open(BUDGET_FILE, "w"), indent=1)
+    with open(BUDGET_FILE, "w") as fh:
+        json.dump(b, fh, indent=1)
     return b[d]
 
 
@@ -92,13 +97,15 @@ def done_ids():
     for folder in (RECORDS, ADULT):
         p = folder / "youtube_story.jsonl"
         if p.exists():
-            for line in open(p, encoding="utf-8"):
-                ids.add(json.loads(line)["source_id"])
+            with open(p, encoding="utf-8") as fh:
+                for line in fh:
+                    ids.add(json.loads(line)["source_id"])
     if FAIL_FILE.exists():
-        for line in open(FAIL_FILE, encoding="utf-8"):
-            r = json.loads(line)
-            if r.get("permanent"):
-                ids.add(r["source_id"])
+        with open(FAIL_FILE, encoding="utf-8") as fh:
+            for line in fh:
+                r = json.loads(line)
+                if r.get("permanent"):
+                    ids.add(r["source_id"])
     return ids
 
 
@@ -106,9 +113,9 @@ def queue(vids):
     ep_no = re.compile(r"(?:EP|E|ep|에피소드|Episode)\s*\.?\s*0*1\b|1화")
     asia = [v for v in vids if v["channel_group"] in ("ko_series", "zh_short")]
     en = [v for v in vids if v["channel_group"] == "en_longform"]
-    dur = lambda v: v["duration_sec"] or 0  # noqa: E731
-    views = lambda v: -(v["views"] or 0)  # noqa: E731
-    music = re.compile(r"\bOST\b|theme song|official audio|lyrics|가사|\bMV\b|music video|playlist|플레이리스트", re.I)
+    dur = lambda v: v["duration_sec"] or 0
+    views = lambda v: -(v["views"] or 0)
+    music = re.compile(r"\bOST\b|theme song|official audio|lyrics|가사|\bMV\b|music video|playlist|플레이리스트", re.IGNORECASE)
     late = [v for v in vids if music.search(v["title"]) and (v["duration_sec"] or 0) <= 900]
     vids = [v for v in vids if v not in late]
     asia = [v for v in vids if v["channel_group"] in ("ko_series", "zh_short")]
@@ -130,14 +137,14 @@ def main():
     quick = QuickSession()
     out_today, used_model = {}, MODEL
     writer = RecordWriter("youtube_story")
-    log("대상 %d편(우선순위별 %s), 이미 처리 %d편" % (len(q), {i: sum(1 for p, _ in q if p == i) for i in range(1, 6)}, len(done_ids())))
+    log(f"대상 {len(q):d}편(우선순위별 {({i: sum(1 for p, _ in q if p == i) for i in range(1, 6)})}), 이미 처리 {len(done_ids()):d}편")
     # 대기하게 만든 영상과 일시적으로 실패한 영상은 다음 바퀴에서 다시 시도한다.
     for round_no in range(1, 200):
         done = done_ids()
         pending = [(p, v) for p, v in q if v["source_id"] not in done]
         if not pending:
             break
-        log("%d번째 바퀴: 남은 영상 %d편" % (round_no, len(pending)))
+        log(f"{int(round_no):d}번째 바퀴: 남은 영상 {len(pending):d}편")
         progress, hard_streak, suspects = 0, 0, []
         for prio, v in pending:
             while load_budget().get(pt_day(), 0) + (v["duration_sec"] or 0) > DAILY_BUDGET_SEC:
@@ -150,7 +157,7 @@ def main():
                     story, meta = gx.extract(quick, key, model, v)
                     if story is None and meta.get("http") == 429:
                         out_today[model] = pt_day()
-                        log("%s 의 오늘 한도를 다 썼습니다. 다음 모델로 넘어갑니다." % model)
+                        log(f"{model} 의 오늘 한도를 다 썼습니다. 다음 모델로 넘어갑니다.")
                         continue
                     used_model = model
                     break
@@ -165,7 +172,8 @@ def main():
                     log("모든 모델의 오늘 한도를 다 썼습니다:", err[:120])
                     b = load_budget()
                     b[pt_day()] = DAILY_BUDGET_SEC
-                    json.dump(b, open(BUDGET_FILE, "w"), indent=1)
+                    with open(BUDGET_FILE, "w") as fh:
+                        json.dump(b, fh, indent=1)
                     sleep_until_reset()
                     continue
                 hard = meta.get("http") in (400, 403, 404)
@@ -175,7 +183,7 @@ def main():
                     suspects.append({"source_id": v["source_id"], "title": v["title"], "meta": meta, "at": now_iso()})
                     log("실패(판단 보류):", v["title"][:50], json.dumps(meta, ensure_ascii=False)[:160])
                     if hard_streak >= 4:
-                        log("같은 종류의 실패가 %d회 이어졌습니다. 키나 모델의 문제로 보고 영구 제외 없이 30분 쉽니다." % hard_streak)
+                        log(f"같은 종류의 실패가 {int(hard_streak):d}회 이어졌습니다. 키나 모델의 문제로 보고 영구 제외 없이 30분 쉽니다.")
                         suspects, hard_streak = [], 0
                         time.sleep(1800)
                 else:
@@ -202,11 +210,11 @@ def main():
                 "story": story,
             }
             writer.write(rec, adult=v["adult"])
-            log("완료 P%d | %-20s | %4ss | 오늘 사용 %.2f시간 | %s | %s" % (prio, v["channel_seed"][:20], v["duration_sec"], used / 3600, used_model.replace("gemini-", ""), v["title"][:40]))
+            log("완료 P{:d} | {:<20} | {:>4}s | 오늘 사용 {:.2f}시간 | {} | {}".format(int(prio), v["channel_seed"][:20], v["duration_sec"], used / 3600, used_model.replace("gemini-", ""), v["title"][:40]))
         if progress == 0:
             log("이번 바퀴에서 새로 처리한 영상이 없어 멈춥니다. 남은 영상은 다시 실행하면 이어서 시도합니다.")
             break
-    log("처리를 마쳤습니다. 남은 영상 %d편." % len([1 for p, v in q if v["source_id"] not in done_ids()]))
+    log("처리를 마쳤습니다. 남은 영상 {:d}편.".format(len([1 for p, v in q if v["source_id"] not in done_ids()])))
     writer.close({"models": MODELS})
 
 

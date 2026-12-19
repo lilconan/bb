@@ -46,27 +46,31 @@ def main():
     for prio, v in q:
         if v["source_id"] not in done:
             left_sec[prio] = left_sec.get(prio, 0) + (v["duration_sec"] or 0)
-    reported = json.load(open(REPORTED)) if REPORTED.exists() else []
+    reported = []
+    if REPORTED.exists():
+        with open(REPORTED) as fh:
+            reported = json.load(fh)
     finished = [p for p in sorted(total) if left.get(p, 0) == 0]
     fresh = [p for p in finished if p not in reported]
 
     budget = batch.load_budget()
     used = budget.get(batch.pt_day(), 0)
-    running = subprocess.run(["pgrep", "-f", "13_gemini_batch.py"], capture_output=True).returncode == 0
+    running = subprocess.run(["pgrep", "-f", "13_gemini_batch.py"], capture_output=True, check=False).returncode == 0
     now_kst = datetime.now(timezone(timedelta(hours=9))).strftime("%m-%d %H:%M")
 
-    print("[%s 한국 시각] 분석 프로세스: %s | 오늘(태평양 날짜 %s) 사용 %s / 7.5시간" % (now_kst, "켜져 있음" if running else "꺼져 있음", batch.pt_day(), hours(used)))
-    print("분석 끝난 영상 %d편" % len(done))
+    print("[{} 한국 시각] 분석 프로세스: {} | 오늘(태평양 날짜 {}) 사용 {} / 7.5시간".format(now_kst, "켜져 있음" if running else "꺼져 있음", batch.pt_day(), hours(used)))
+    print(f"분석 끝난 영상 {len(done):d}편")
     for p in sorted(total):
         d = total[p] - left.get(p, 0)
         state = "끝남" if left.get(p, 0) == 0 else "진행 중" if d else "대기"
-        print("  우선순위 %d %-18s %4d/%d편 %s%s" % (p, NAMES.get(p, ""), d, total[p], state, "" if left.get(p, 0) == 0 else " (남은 분량 %s)" % hours(left_sec.get(p, 0))))
+        print("  우선순위 {:d} {:<18} {:4d}/{:d}편 {}{}".format(int(p), NAMES.get(p, ""), int(d), int(total[p]), state, "" if left.get(p, 0) == 0 else f" (남은 분량 {hours(left_sec.get(p, 0))})"))
     remain = sum(left_sec.values())
-    print("남은 분량 %s, 하루 7.5시간 기준 약 %.0f일" % (hours(remain), remain / 3600.0 / 7.5))
+    print(f"남은 분량 {hours(remain)}, 하루 7.5시간 기준 약 {remain / 3600.0 / 7.5:.0f}일")
     if fresh:
-        print("새로 끝난 우선순위: " + ", ".join("%d(%s)" % (p, NAMES.get(p, "")) for p in fresh))
+        print("새로 끝난 우선순위: " + ", ".join("{:d}({})".format(int(p), NAMES.get(p, "")) for p in fresh))
         if mark:
-            json.dump(sorted(set(reported) | set(fresh)), open(REPORTED, "w"))
+            with open(REPORTED, "w") as fh:
+                json.dump(sorted(set(reported) | set(fresh)), fh)
             print("→ 알렸다고 기록했습니다.")
     else:
         print("새로 끝난 우선순위: 없음")

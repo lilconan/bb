@@ -43,7 +43,16 @@ import time
 from datetime import datetime, timezone
 
 import common
-from common import ADULT, LOGS, RECORDS, PoliteSession, RecordWriter, StopCollection, now_iso, save_raw
+from common import (
+    ADULT,
+    LOGS,
+    RECORDS,
+    PoliteSession,
+    RecordWriter,
+    StopCollection,
+    now_iso,
+    save_raw,
+)
 
 SOURCE = "reddit_arctic"
 BASE = "https://arctic-shift.photon-reddit.com"
@@ -137,8 +146,8 @@ def iso(ts):
 class Arctic:
     """요청을 한 번에 하나씩 보내고, 오류 응답을 받으면 기다렸다가 다시 보낸다."""
 
-    LEVELS = [(5.0, 10.0), (10.0, 20.0), (20.0, 40.0)]   # 요청 간격(초). 오류를 받으면 한 단계 늘리고, 5건을 잘 받으면 한 단계 줄인다
-    RETRY_WAITS = [20, 40, 80, 160, 300]                 # 같은 요청을 다시 보내기 전에 기다리는 시간(초)
+    LEVELS = ((5.0, 10.0), (10.0, 20.0), (20.0, 40.0))   # 요청 간격(초). 오류를 받으면 한 단계 늘리고, 5건을 잘 받으면 한 단계 줄인다
+    RETRY_WAITS = (20, 40, 80, 160, 300)                 # 같은 요청을 다시 보내기 전에 기다리는 시간(초)
     CALM_AFTER = 5
 
     def __init__(self):
@@ -153,7 +162,7 @@ class Arctic:
         if level != self.level:
             self.level = level
             self.session.min_interval, self.session.max_interval = self.LEVELS[level]
-            print("  ! %s: 요청 간격을 %.0f~%.0f초로 바꿉니다." % (why, self.session.min_interval, self.session.max_interval), flush=True)
+            print(f"  ! {why}: 요청 간격을 {self.session.min_interval:.0f}~{self.session.max_interval:.0f}초로 바꿉니다.", flush=True)
 
     def get(self, path, params):
         """(응답 JSON, 응답 객체)를 돌려준다."""
@@ -172,20 +181,20 @@ class Arctic:
                 self.ok_streak += 1
                 if self.ok_streak >= self.CALM_AFTER and self.level > 0:
                     self.ok_streak = 0
-                    self._set_level(self.level - 1, "오류 없이 %d건을 받음" % self.CALM_AFTER)
+                    self._set_level(self.level - 1, f"오류 없이 {int(self.CALM_AFTER):d}건을 받음")
                 return data, resp
             failures += 1
             self.error_responses += 1
             self.ok_streak = 0
             message = data.get("error") if isinstance(data, dict) else resp.text[:120]
-            print("  ! 오류 응답(HTTP %s): %s" % (resp.status_code, message), flush=True)
+            print(f"  ! 오류 응답(HTTP {resp.status_code}): {message}", flush=True)
             if resp.status_code in (401, 403):
-                raise StopCollection("접근이 거부되어 멈춥니다(HTTP %s): %s" % (resp.status_code, resp.url))
+                raise StopCollection(f"접근이 거부되어 멈춥니다(HTTP {resp.status_code}): {resp.url}")
             if failures > len(self.RETRY_WAITS):
-                raise StopCollection("오류 응답이 %d회 이어져 멈춥니다: %s" % (failures, resp.url))
+                raise StopCollection(f"오류 응답이 {int(failures):d}회 이어져 멈춥니다: {resp.url}")
             self._set_level(self.level + 1, "오류 응답을 받음")
             wait = self.RETRY_WAITS[failures - 1]
-            print("    %d초 기다렸다가 다시 보냅니다(%d번째 재시도)." % (wait, failures), flush=True)
+            print(f"    {int(wait):d}초 기다렸다가 다시 보냅니다({int(failures):d}번째 재시도).", flush=True)
             time.sleep(wait)
 
     def search_posts(self, subreddit, before, limit=PAGE_LIMIT):
@@ -247,7 +256,7 @@ def save_state(state):
 def scan_records():
     """이미 저장한 기록을 서브레딧별로 세고, 가장 오래된 글의 시각을 구한다."""
     found = {}
-    for path in (RECORDS / ("%s.jsonl" % SOURCE), ADULT / ("%s.jsonl" % SOURCE)):
+    for path in (RECORDS / (f"{SOURCE}.jsonl"), ADULT / (f"{SOURCE}.jsonl")):
         if not path.exists():
             continue
         with open(path, encoding="utf-8") as f:
@@ -271,10 +280,10 @@ def new_sub_state():
 def check_candidate(api, name, st, start_before):
     """최신 글 100건으로 글이 있는지, 글 중심인지 확인한다."""
     posts, resp = api.search_posts(name, start_before, CHECK_LIMIT)
-    archive_page("check_%s.json" % name, posts, resp)
+    archive_page(f"check_{name}.json", posts, resp)
     if not posts:
         st["status"] = "missing"
-        print("  %-18s 보관된 글이 없습니다(없는 서브레딧이거나 이름이 다름)." % name, flush=True)
+        print(f"  {name:<18} 보관된 글이 없습니다(없는 서브레딧이거나 이름이 다름).", flush=True)
         return
     removed = sum(1 for p in posts if is_removed(p.get("selftext")))
     with_text = sum(1 for p in posts if not is_removed(p.get("selftext")) and has_text(clean_body(p.get("selftext"))))
@@ -284,9 +293,7 @@ def check_candidate(api, name, st, start_before):
                     "adult": sum(1 for p in posts if p.get("over_18")), "text_ratio": round(ratio, 3)}
     # 구독자 수를 알려 주는 /api/subreddits/search 는 시간 초과 응답이 잦아서 부르지 않는다.
     st["status"] = "collecting" if ratio >= MIN_TEXT_RATIO else "excluded_image"
-    print("  %-18s 최신 %d건 가운데 본문 글 있음 %d, 본문 없음 %d, 삭제됨 %d → 글 비율 %.0f%% → %s" % (
-        name, len(posts), with_text, no_body, removed, ratio * 100,
-        "수집" if st["status"] == "collecting" else "제외(이미지·링크 중심)"), flush=True)
+    print("  {:<18} 최신 {:d}건 가운데 본문 글 있음 {:d}, 본문 없음 {:d}, 삭제됨 {:d} → 글 비율 {:.0f}% → {}".format(name, len(posts), int(with_text), int(no_body), int(removed), ratio * 100, "수집" if st["status"] == "collecting" else "제외(이미지·링크 중심)"), flush=True)
 
 
 def collect(api, writer, state, name, st, limits, start_before):
@@ -298,16 +305,16 @@ def collect(api, writer, state, name, st, limits, start_before):
     while True:
         if st["saved"] >= limits["per_sub"]:
             st["status"] = "cap"
-            return "서브레딧 한도(%d건)에 도달" % limits["per_sub"]
+            return "서브레딧 한도({:d}건)에 도달".format(int(limits["per_sub"]))
         if total_saved() >= limits["total"]:
-            return "전체 한도(%d건)에 도달" % limits["total"]
+            return "전체 한도({:d}건)에 도달".format(int(limits["total"]))
         if limits["max_pages"] and pages_this_run >= limits["max_pages"]:
-            return "시험 실행: 요청 %d건에서 멈춤" % pages_this_run
+            return f"시험 실행: 요청 {int(pages_this_run):d}건에서 멈춤"
 
         before = st["cursor"] or start_before
         boundary = set(st["boundary_ids"])
         posts, resp = api.search_posts(name, before)
-        flagged = archive_page("%s_before_%d.json" % (name, before), posts, resp)
+        flagged = archive_page(f"{name}_before_{int(before):d}.json", posts, resp)
         pages_this_run += 1
         st["pages"] += 1
 
@@ -329,7 +336,7 @@ def collect(api, writer, state, name, st, limits, start_before):
             raw_body = post.get("selftext") or ""
             flair = post.get("link_flair_text") or ""
             adult = bool(post.get("over_18"))
-            url = "https://www.reddit.com/r/%s/comments/%s/" % (post.get("subreddit") or name, pid)
+            url = "https://www.reddit.com/r/{}/comments/{}/".format(post.get("subreddit") or name, pid)
             if is_removed(raw_body):
                 page["removed"] += 1
                 continue
@@ -394,9 +401,7 @@ def collect(api, writer, state, name, st, limits, start_before):
         if all_ts:
             st["oldest_seen"] = iso(min(all_ts))
         save_state(state)
-        print("[%s] %d번째 요청: 새 글 %d (저장 %d, 삭제됨 %d, 본문 없음 %d, 필터 %d, 중복 %d) | 누적 저장 %d | %s까지" % (
-            name, st["pages"], page["new"], page["saved"], page["removed"], page["no_body"],
-            page["dropped_minor"], page["duplicate"], st["saved"], st.get("oldest_seen", "-")[:10]), flush=True)
+        print("[{}] {:d}번째 요청: 새 글 {:d} (저장 {:d}, 삭제됨 {:d}, 본문 없음 {:d}, 필터 {:d}, 중복 {:d}) | 누적 저장 {:d} | {}까지".format(name, int(st["pages"]), int(page["new"]), int(page["saved"]), int(page["removed"]), int(page["no_body"]), int(page["dropped_minor"]), int(page["duplicate"]), int(st["saved"]), st.get("oldest_seen", "-")[:10]), flush=True)
 
 
 def main():
@@ -408,7 +413,7 @@ def main():
     parser.add_argument("--total-max", type=int, default=TOTAL_MAX, help="전체 저장 최대 건수")
     args = parser.parse_args()
     if args.per_sub_max > PER_SUB_MAX or args.total_max > TOTAL_MAX:
-        parser.error("한도는 서브레딧마다 %d건, 전체 %d건보다 크게 줄 수 없습니다." % (PER_SUB_MAX, TOTAL_MAX))
+        parser.error(f"한도는 서브레딧마다 {int(PER_SUB_MAX):d}건, 전체 {int(TOTAL_MAX):d}건보다 크게 줄 수 없습니다.")
 
     names = args.only or CANDIDATES
     limits = {"per_sub": args.per_sub_max, "total": args.total_max, "max_pages": args.max_pages}
@@ -438,7 +443,7 @@ def main():
                 check_candidate(api, name, st, start_before)
                 save_state(state)
             else:
-                print("  %-18s 이미 확인함: %s (저장 %d건)" % (name, st["status"], st["saved"]), flush=True)
+                print("  {:<18} 이미 확인함: {} (저장 {:d}건)".format(name, st["status"], int(st["saved"])), flush=True)
         if not args.check_only:
             for name in names:
                 st = state["subreddits"][name]
@@ -446,13 +451,13 @@ def main():
                     st["status"] = "collecting"
                 if st["status"] != "collecting":
                     continue
-                print("== r/%s 수집을 시작합니다(이미 저장 %d건)." % (name, st["saved"]), flush=True)
+                print("== r/{} 수집을 시작합니다(이미 저장 {:d}건).".format(name, int(st["saved"])), flush=True)
                 reasons[name] = collect(api, writer, state, name, st, limits, start_before)
                 save_state(state)
-                print("== r/%s: %s. 저장 %d건." % (name, reasons[name], st["saved"]), flush=True)
+                print("== r/{}: {}. 저장 {:d}건.".format(name, reasons[name], int(st["saved"])), flush=True)
     except StopCollection as exc:
         stopped = str(exc)
-        print("멈춤: %s" % stopped)
+        print(f"멈춤: {stopped}")
     except KeyboardInterrupt:
         stopped = "사용자가 중단함"
         print("중단했습니다. 다시 실행하면 이어서 진행합니다.")
@@ -465,7 +470,7 @@ def main():
             "requests": api.session.request_count, "error_responses": api.error_responses,
             "rate_limited_events": api.rate_limited, "subreddits": per_sub, "stop_reasons": reasons, "stopped": stopped,
         })
-        print("요약: %s" % json.dumps(summary, ensure_ascii=False))
+        print(f"요약: {json.dumps(summary, ensure_ascii=False)}")
     return 2 if stopped else 0
 
 

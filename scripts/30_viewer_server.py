@@ -37,12 +37,12 @@ ROOT = Path(__file__).resolve().parent.parent
 VIEWER = ROOT / "viewer"
 LOGS = ROOT / "data" / "logs"
 USAGE = LOGS / "claude_usage.jsonl"
-WORK = Path(os.environ["BL_WORK_DIR"]).resolve() if os.environ.get("BL_WORK_DIR") else ROOT / u"작업"  # 시험할 때는 다른 폴더를 지정하여 실제 작업 내용을 건드리지 않는다
+WORK = Path(os.environ["BL_WORK_DIR"]).resolve() if os.environ.get("BL_WORK_DIR") else ROOT / "작업"  # 시험할 때는 다른 폴더를 지정하여 실제 작업 내용을 건드리지 않는다
 if os.environ.get("BL_WORK_DIR"):
     # 시험용 작업 폴더를 쓰는 서버는 사용량 기록도 그 폴더에 따로 둔다. 같이 쓰면 시험 요청이 실제 사용량 숫자에 섞인다.
     USAGE = WORK / "claude_usage.jsonl"
-STATE = WORK / u"상태.json"
-FOLDERS = {u"저장한 조합": ".md", u"내보내기": ".md", u"백업": ".json"}  # 뷰어가 파일을 쓸 수 있는 폴더와 확장자
+STATE = WORK / "상태.json"
+FOLDERS = {"저장한 조합": ".md", "내보내기": ".md", "백업": ".json"}  # 뷰어가 파일을 쓸 수 있는 폴더와 확장자
 MAX_STATE = 30 * 1024 * 1024
 PORT = int(os.environ.get("BL_VIEWER_PORT", "8791"))
 MODELS = [
@@ -100,7 +100,7 @@ def ask_claude(prompt, model, rid="", conn=None):
     # ANTHROPIC_BASE_URL 등)을 물려받는다. 그대로 넘기면 자식 claude 가 그 세션의 내부 통로로 요청을 보내고, 세션이 쉬는 동안에는
     # 응답이 오지 않아 7분 제한까지 멈춘다(2026-12-19 진단이 한 번도 끝나지 않던 원인). 이런 값은 모두 빼고 사용자 본인의 로그인으로 실행한다.
     env = {k: v for k, v in os.environ.items()
-           if not (k == "CLAUDECODE" or k.startswith("CLAUDE_CODE_") or k.startswith("ANTHROPIC_"))}
+           if not (k == "CLAUDECODE" or k.startswith(("CLAUDE_CODE_", "ANTHROPIC_")))}
     cmd = [CLAUDE, "-p", "--model", model, "--output-format", "json", "--tools", "", "--no-session-persistence",
            "--strict-mcp-config", "--setting-sources", "", "--disable-slash-commands", "--system-prompt", SYSTEM]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=str(WORKDIR), env=env)
@@ -158,22 +158,23 @@ def log_usage(model, usage):
 
 def usage_summary():
     today = datetime.now().strftime("%Y-%m-%d")
-    zero = lambda: {"calls": 0, "input": 0, "output": 0, "cost_usd": 0.0, "cancelled": 0}  # noqa: E731
+    zero = lambda: {"calls": 0, "input": 0, "output": 0, "cost_usd": 0.0, "cancelled": 0}
     s = {"today": zero(), "all": zero(), "date": today}
     if USAGE.exists():
-        for line in open(USAGE, encoding="utf-8"):
-            try:
-                r = json.loads(line)
-            except ValueError:
-                continue
-            for k in (["today", "all"] if r.get("at", "").startswith(today) else ["all"]):
-                if r.get("cancelled"):
-                    s[k]["cancelled"] += 1
+        with open(USAGE, encoding="utf-8") as fh:
+            for line in fh:
+                try:
+                    r = json.loads(line)
+                except ValueError:
                     continue
-                s[k]["calls"] += 1
-                s[k]["input"] += r.get("input", 0)
-                s[k]["output"] += r.get("output", 0)
-                s[k]["cost_usd"] = round(s[k]["cost_usd"] + r.get("cost_usd", 0), 4)
+                for k in (["today", "all"] if r.get("at", "").startswith(today) else ["all"]):
+                    if r.get("cancelled"):
+                        s[k]["cancelled"] += 1
+                        continue
+                    s[k]["calls"] += 1
+                    s[k]["input"] += r.get("input", 0)
+                    s[k]["output"] += r.get("output", 0)
+                    s[k]["cost_usd"] = round(s[k]["cost_usd"] + r.get("cost_usd", 0), 4)
     return s
 
 
@@ -186,13 +187,13 @@ def read_state():
     try:
         d = json.loads(STATE.read_text(encoding="utf-8"))
         if not isinstance(d, dict):
-            raise ValueError
+            raise TypeError
         return d
-    except ValueError:
+    except (ValueError, TypeError):
         # 읽을 수 없는 파일은 덮어쓰지 않고 백업 폴더로 옮겨 둔다(사람이 열어서 고쳐 볼 수 있게).
         try:
-            (WORK / u"백업").mkdir(exist_ok=True)
-            os.replace(str(STATE), str(WORK / u"백업" / (u"상태 손상 %s.json" % datetime.now().strftime("%Y-%m-%d %H%M%S"))))
+            (WORK / "백업").mkdir(exist_ok=True)
+            os.replace(str(STATE), str(WORK / "백업" / ("상태 손상 {}.json".format(datetime.now().strftime("%Y-%m-%d %H%M%S")))))
             CORRUPT["moved"] = True
         except OSError:
             pass
@@ -219,15 +220,15 @@ def write_state(data, base):
         if cur and str(cur.get("updated") or "") != str(base or ""):
             raise Stale()
         if STATE.exists():
-            bak = WORK / u"백업" / (u"상태 %s.json" % datetime.now().strftime("%Y-%m-%d"))
+            bak = WORK / "백업" / ("상태 {}.json".format(datetime.now().strftime("%Y-%m-%d")))
             if not bak.exists():
                 bak.parent.mkdir(exist_ok=True)
                 shutil.copyfile(str(STATE), str(bak))
                 # 최근 14일치만 둔다. '상태 손상 ….json'처럼 날짜 백업이 아닌 파일은 세지도 지우지도 않는다
-                daily = sorted(f for f in bak.parent.glob(u"상태 *.json") if re.match(r"^상태 \d{4}-\d{2}-\d{2}\.json$", f.name))
+                daily = sorted(f for f in bak.parent.glob("상태 *.json") if re.match(r"^상태 \d{4}-\d{2}-\d{2}\.json$", f.name))
                 for old in daily[:-14]:
                     old.unlink()
-        tmp = WORK / u"상태.json.tmp"
+        tmp = WORK / "상태.json.tmp"
         tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
         os.replace(str(tmp), str(STATE))
 
@@ -236,16 +237,16 @@ def write_file(folder, name, text):
     if folder not in FOLDERS:
         raise ValueError
     name = re.sub(r'[\\/:*?"<>|\x00-\x1f]', " ", name)
-    name = re.sub(r"\s+", " ", name).strip(" .")[:80] or u"이름 없음"
+    name = re.sub(r"\s+", " ", name).strip(" .")[:80] or "이름 없음"
     ensure_dirs()   # 서버가 켜진 채로 작업 폴더를 지웠어도 원래 구조대로 다시 만든다
     d = WORK / folder
     ext = FOLDERS[folder]
     (d / (name + ext)).write_text(text, encoding="utf-8")
-    if folder == u"백업":
-        for pat in (u"브라우저 사본 *.json", u"다른 창 사본 *.json"):
+    if folder == "백업":
+        for pat in ("브라우저 사본 *.json", "다른 창 사본 *.json"):
             for old in sorted(d.glob(pat))[:-20]:  # 종류마다 최근 20개만 둔다
                 old.unlink()
-    return u"작업/%s/%s%s" % (folder, name, ext)
+    return f"작업/{folder}/{name}{ext}"
 
 
 DIAG = {}
@@ -316,7 +317,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def log_message(self, fmt, *args):
         if self.path.startswith("/api/"):
-            sys.stderr.write("[%s] %s\n" % (datetime.now().strftime("%H:%M:%S"), fmt % args))
+            sys.stderr.write("[{}] {}\n".format(datetime.now().strftime("%H:%M:%S"), fmt % args))
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
@@ -324,7 +325,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def local_only(self):
         """이 컴퓨터의 뷰어 화면에서 보낸 요청만 받는다(다른 웹사이트가 몰래 보내는 요청을 막는다)."""
-        ok = ("127.0.0.1:%d" % PORT, "localhost:%d" % PORT)
+        ok = (f"127.0.0.1:{int(PORT):d}", f"localhost:{int(PORT):d}")
         if self.headers.get("Host") not in ok:
             return False
         origin = self.headers.get("Origin")
@@ -353,16 +354,16 @@ class Handler(SimpleHTTPRequestHandler):
                     one = cards_one(unquote(m.group(1)))
                     return self.send_json(200, one) if one else self.send_json(404, {"error": "없는 선택지입니다"})
                 except (OSError, KeyError, ValueError) as e:
-                    return self.send_json(503, {"error": "유형별 인기작 자료를 읽지 못했습니다(%s). scripts/31_build_works_index.py 와 32_build_cards.py 를 먼저 실행해 주세요" % e.__class__.__name__, "code": "noindex"})
-                except Exception as e:   # 예상하지 못한 오류도 응답 없이 끊지 않는다(끊기면 화면에는 '연결 프로그램이 꺼져 있음'으로 잘못 보인다)
-                    return self.send_json(500, {"error": "유형별 인기작 자료를 처리하다 오류가 났습니다(%s)" % e.__class__.__name__})
+                    return self.send_json(503, {"error": f"유형별 인기작 자료를 읽지 못했습니다({e.__class__.__name__}). scripts/31_build_works_index.py 와 32_build_cards.py 를 먼저 실행해 주세요", "code": "noindex"})
+                except Exception as e:  # noqa: BLE001 — 예상하지 못한 오류도 응답 없이 끊지 않는다(끊기면 화면에는 '연결 프로그램이 꺼져 있음'으로 잘못 보인다)
+                    return self.send_json(500, {"error": f"유형별 인기작 자료를 처리하다 오류가 났습니다({e.__class__.__name__})"})
             if self.path.startswith("/api/usage"):
                 return self.send_json(200, usage_summary())
             if self.path.startswith("/api/store"):
                 try:
                     data = read_state()
                 except OSError as e:
-                    return self.send_json(500, {"error": "'작업/상태.json'을 열 수 없습니다(%s). 브라우저에만 저장됩니다." % e.__class__.__name__})
+                    return self.send_json(500, {"error": f"'작업/상태.json'을 열 수 없습니다({e.__class__.__name__}). 브라우저에만 저장됩니다."})
                 moved, CORRUPT["moved"] = CORRUPT["moved"], False
                 return self.send_json(200, {"data": data, "corrupt": moved})
             return self.send_json(404, {"error": "없는 주소입니다"})
@@ -395,8 +396,8 @@ class Handler(SimpleHTTPRequestHandler):
                         raise ValueError
                     try:
                         return self.send_json(200, {"synopsis": synopsis(syn)})
-                    except Exception as e:
-                        return self.send_json(500, {"error": "줄거리를 읽지 못했습니다(%s)" % e.__class__.__name__})
+                    except Exception as e:  # noqa: BLE001 — 예상하지 못한 오류도 응답 없이 끊지 않는다
+                        return self.send_json(500, {"error": f"줄거리를 읽지 못했습니다({e.__class__.__name__})"})
                 opts = body.get("opts") if isinstance(body, dict) else None
                 if not isinstance(opts, list) or not opts or len(opts) > 200 or not all(isinstance(o, str) and len(o) < 64 for o in opts):
                     raise ValueError
@@ -406,9 +407,9 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(200, diagnose(opts))
             except (OSError, KeyError, ValueError) as e:
                 # 색인 파일(data/index)이 없거나 형식이 맞지 않을 때
-                return self.send_json(503, {"error": "진단 색인을 읽지 못했습니다(%s). scripts/31_build_works_index.py 와 32_build_cards.py 를 먼저 실행해 주세요" % e.__class__.__name__, "code": "noindex"})
-            except Exception as e:   # 예상하지 못한 오류도 응답 없이 끊지 않는다
-                return self.send_json(500, {"error": "진단을 계산하다 오류가 났습니다(%s)" % e.__class__.__name__})
+                return self.send_json(503, {"error": f"진단 색인을 읽지 못했습니다({e.__class__.__name__}). scripts/31_build_works_index.py 와 32_build_cards.py 를 먼저 실행해 주세요", "code": "noindex"})
+            except Exception as e:  # noqa: BLE001 — 예상하지 못한 오류도 응답 없이 끊지 않는다
+                return self.send_json(500, {"error": f"진단을 계산하다 오류가 났습니다({e.__class__.__name__})"})
         if self.path.startswith(("/api/store", "/api/file")):
             try:
                 n = int(self.headers.get("Content-Length") or 0)
@@ -416,7 +417,7 @@ class Handler(SimpleHTTPRequestHandler):
                     raise ValueError
                 req = json.loads(self.rfile.read(n).decode("utf-8"))
                 if not isinstance(req, dict):   # 객체가 아닌 JSON은 응답 없이 끊기지 않게 400으로 돌려준다
-                    raise ValueError
+                    raise TypeError
                 if self.path.startswith("/api/store"):
                     if not isinstance(req.get("data"), dict):
                         raise ValueError
@@ -426,10 +427,10 @@ class Handler(SimpleHTTPRequestHandler):
                         return self.send_json(409, {"error": "다른 창에서 먼저 저장했습니다", "code": "stale"})
                     return self.send_json(200, {"ok": True})
                 return self.send_json(200, {"ok": True, "path": write_file(str(req.get("folder") or ""), str(req.get("name") or ""), str(req.get("text") or ""))})
-            except (ValueError, UnicodeDecodeError):
+            except (ValueError, TypeError, UnicodeDecodeError):
                 return self.send_json(400, {"error": "요청 형식이 올바르지 않습니다"})
             except OSError as e:
-                return self.send_json(500, {"error": "파일을 쓰지 못했습니다: %s" % e.__class__.__name__})
+                return self.send_json(500, {"error": f"파일을 쓰지 못했습니다: {e.__class__.__name__}"})
         if not CLAUDE:
             return self.send_json(503, {"error": "Claude Code를 찾지 못했습니다. 터미널에서 claude 명령이 실행되는지 확인해 주세요"})
         try:
@@ -438,13 +439,13 @@ class Handler(SimpleHTTPRequestHandler):
                 raise ValueError
             req = json.loads(self.rfile.read(n).decode("utf-8"))
             if not isinstance(req, dict):
-                raise ValueError
+                raise TypeError
             prompt, model, rid = str(req.get("prompt") or "").strip(), str(req.get("model") or "sonnet"), str(req.get("id") or "")[:64]
             if len(prompt) > MAX_PROMPT:
-                return self.send_json(400, {"error": "보낼 글이 너무 깁니다(%s자). 한 번에 %s자까지만 보낼 수 있습니다. 원작 메모나 인물 시트를 줄여 주세요" % (format(len(prompt), ","), format(MAX_PROMPT, ",")), "code": "toolong"})
+                return self.send_json(400, {"error": "보낼 글이 너무 깁니다({}자). 한 번에 {}자까지만 보낼 수 있습니다. 원작 메모나 인물 시트를 줄여 주세요".format(format(len(prompt), ","), format(MAX_PROMPT, ",")), "code": "toolong"})
             if not prompt or model not in MODEL_IDS:
                 raise ValueError
-        except (ValueError, UnicodeDecodeError):
+        except (ValueError, TypeError, UnicodeDecodeError):
             return self.send_json(400, {"error": "요청 형식이 올바르지 않습니다"})
         if not SLOTS.acquire(blocking=False):
             return self.send_json(429, {"error": "이미 다른 요청 두 개를 쓰는 중입니다. 끝난 뒤에 다시 눌러 주세요"})
@@ -452,19 +453,19 @@ class Handler(SimpleHTTPRequestHandler):
             res = ask_claude(prompt, model, rid, self.connection)
         except Cancelled:
             log_cancel(model)
-            sys.stderr.write("[%s] 요청이 중단되었습니다\n" % datetime.now().strftime("%H:%M:%S"))
+            sys.stderr.write("[{}] 요청이 중단되었습니다\n".format(datetime.now().strftime("%H:%M:%S")))
             try:
                 return self.send_json(499, {"error": "중단했습니다", "code": "cancelled"})
             except OSError:
                 return None
         except subprocess.TimeoutExpired:
-            return self.send_json(504, {"error": "Claude의 응답이 %d분을 넘겨 멈췄습니다. 다시 시도하거나 더 빠른 모델을 골라 주세요" % (TIMEOUT // 60)})
+            return self.send_json(504, {"error": f"Claude의 응답이 {int(TIMEOUT // 60):d}분을 넘겨 멈췄습니다. 다시 시도하거나 더 빠른 모델을 골라 주세요"})
         except RuntimeError as e:
-            return self.send_json(502, {"error": "Claude 요청이 실패했습니다: %s" % e})
+            return self.send_json(502, {"error": f"Claude 요청이 실패했습니다: {e}"})
         except OSError as e:
             # claude 실행 파일이 없어졌거나 권한이 없을 때. 응답 없이 끊기면 화면에는 '연결 프로그램이 꺼져 있음'으로 잘못 보인다
             try:
-                return self.send_json(502, {"error": "Claude Code를 실행하지 못했습니다(%s). 터미널에서 claude 명령이 실행되는지 확인해 주세요" % e.__class__.__name__})
+                return self.send_json(502, {"error": f"Claude Code를 실행하지 못했습니다({e.__class__.__name__}). 터미널에서 claude 명령이 실행되는지 확인해 주세요"})
             except OSError:
                 return None
         finally:
@@ -478,14 +479,14 @@ def main():
     try:
         srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     except OSError:
-        sys.exit("포트 %d 를 이미 다른 프로그램이 쓰고 있습니다. 뷰어가 이미 열려 있다면 브라우저에서 http://127.0.0.1:%d 로 들어가면 됩니다." % (PORT, PORT))
+        sys.exit(f"포트 {int(PORT):d} 를 이미 다른 프로그램이 쓰고 있습니다. 뷰어가 이미 열려 있다면 브라우저에서 http://127.0.0.1:{int(PORT):d} 로 들어가면 됩니다.")
     try:
         ensure_dirs()
     except OSError as e:
         # 작업 폴더를 만들 수 없어도 서버는 켠다(화면과 AI 쓰기는 된다). 저장할 때 오류를 알린다
-        print("주의: 작업 폴더를 만들지 못했습니다(%s). 저장하려면 %s 를 확인해 주세요." % (e.__class__.__name__, WORK))
-    print("뷰어: http://127.0.0.1:%d" % PORT)
-    print("작업 폴더: %s" % WORK)
+        print(f"주의: 작업 폴더를 만들지 못했습니다({e.__class__.__name__}). 저장하려면 {WORK} 를 확인해 주세요.")
+    print(f"뷰어: http://127.0.0.1:{int(PORT):d}")
+    print(f"작업 폴더: {WORK}")
     print("Claude Code: %s" % (CLAUDE or "찾지 못함(AI로 채우기는 Gemini 키로만 쓸 수 있습니다)"))
     print("끝내려면 이 창에서 Control+C 를 누르거나 창을 닫습니다.")
     sys.stdout.flush()

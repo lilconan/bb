@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """진단 2단계: 장르 통계 카드와 유형(선택지)별 '괜찮은 작품'을 계산한다.
 
 입력: data/index/works.jsonl(31번 스크립트), data/records·adult 의 AO3 메타(태그만), 31번 스크립트의 태그 대응
@@ -13,7 +12,6 @@
 import ast
 import collections
 import importlib.util
-import io
 import json
 import math
 from pathlib import Path
@@ -29,8 +27,8 @@ spec = importlib.util.spec_from_file_location("works_index", str(ROOT / "scripts
 wi = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(wi)
 
-BUCKETS = [("jp", u"일본 소설"), ("jp18", u"일본 소설(성인)"), ("en", u"AniList·MangaDex"), ("en18", u"AniList·MangaDex(성인)"),
-           ("ao3", u"AO3"), ("ao3_18", u"AO3(성인)")]
+BUCKETS = [("jp", "일본 소설"), ("jp18", "일본 소설(성인)"), ("en", "AniList·MangaDex"), ("en18", "AniList·MangaDex(성인)"),
+           ("ao3", "AO3"), ("ao3_18", "AO3(성인)")]
 
 
 def bucket(w):
@@ -51,8 +49,9 @@ def main():
             if o["id"] == cid or cid not in info:   # 합친 선택지는 합친 쪽(대표 id)의 이름을 쓴다
                 info[cid] = {"slot": slot, "label": o["label"]}
 
-    works = [json.loads(l) for l in io.open(IDX / "works.jsonl", encoding="utf-8")]
-    by_id = {w["id"]: w for w in works}
+    with open(IDX / "works.jsonl", encoding="utf-8") as fh:
+        works = [json.loads(l) for l in fh]
+    {w["id"]: w for w in works}
 
     # 같은 작품(group)은 한 번만 센다. 대표는 AniList(인기 지표가 있음) 쪽, 선택지는 둘을 합친다.
     groups = collections.OrderedDict()
@@ -61,11 +60,11 @@ def main():
         g["members"].append(w)
         g["opts"] |= set(w["opts"])
     units = []
-    for gid, g in groups.items():
+    for g in groups.values():
         g["members"] = [m for m in g["members"] if m.get("kind") != "anime"]   # 애니는 원작 만화·소설과 같은 이야기라 뺀다
         if not g["members"]:
             continue
-        g["opts"] = set(o for m in g["members"] for o in m["opts"])
+        g["opts"] = {o for m in g["members"] for o in m["opts"]}
         rep = next((m for m in g["members"] if m["source"] == "anilist"), g["members"][0])
         units.append({"rep": rep, "opts": sorted(g["opts"]), "bucket": bucket(rep), "members": [m["id"] for m in g["members"]]})
 
@@ -77,24 +76,25 @@ def main():
 
     # AO3: 태그만 있어 빈도 통계에만 쓴다
     for rel, b in (("records/ao3_meta.jsonl", "ao3"), ("adult/ao3_meta.jsonl", "ao3_18")):
-        for line in io.open(ROOT / "data" / rel, encoding="utf-8"):
-            raw = json.loads(line).get("additional_tags") or []   # AO3는 태그가 이미 목록으로 저장돼 있다
-            total[b] += 1
-            if isinstance(raw, str):
-                try:
-                    raw = ast.literal_eval(raw) if raw[:1] == "[" else []
-                except Exception:
-                    raw = []
-            tags = raw
-            if not tags:
-                continue
-            ids = set()
-            for t in tags:
-                hit = tag2ids.get(str(t).strip().lower())
-                if hit:
-                    ids |= set(canon.get(x, x) for x in hit)
-            for o in ids:
-                count[o][b] += 1
+        with open(ROOT / "data" / rel, encoding="utf-8") as fh:
+            for line in fh:
+                raw = json.loads(line).get("additional_tags") or []   # AO3는 태그가 이미 목록으로 저장돼 있다
+                total[b] += 1
+                if isinstance(raw, str):
+                    try:
+                        raw = ast.literal_eval(raw) if raw[:1] == "[" else []
+                    except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
+                        raw = []
+                tags = raw
+                if not tags:
+                    continue
+                ids = set()
+                for t in tags:
+                    hit = tag2ids.get(str(t).strip().lower())
+                    if hit:
+                        ids |= {canon.get(x, x) for x in hit}
+                for o in ids:
+                    count[o][b] += 1
 
     # 함께 나오는 선택지(리프트 = 실제 함께 나온 비율 / 우연히 함께 나올 비율)
     n_units = len(units)
@@ -109,7 +109,7 @@ def main():
     # 태그 하나가 두 선택지에 함께 연결되는 쌍(예: 王子 → 왕자·왕족)은 당연히 함께 나오므로 뺀다
     same_tag = set()
     for ids in tag2ids.values():
-        cs = sorted(set(canon.get(x, x) for x in ids))
+        cs = sorted({canon.get(x, x) for x in ids})
         for a in range(len(cs)):
             for b in range(a + 1, len(cs)):
                 same_tag.add((cs[a], cs[b]))
@@ -160,7 +160,8 @@ def main():
                      for b, n, l in sorted(co.get(oid, []), key=lambda x: -x[2])[:8] if b in info],
             "top": top,
         }
-    json.dump(cards, io.open(IDX / "cards.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    with open(IDX / "cards.json", "w", encoding="utf-8") as fh:
+        json.dump(cards, fh, ensure_ascii=False, indent=1)
     write_md(cards)
     print(json.dumps({"options": len(cards["options"]), "used": sum(1 for v in cards["options"].values() if v["count"]), "totals": cards["totals"]}, ensure_ascii=False))
 
@@ -169,50 +170,51 @@ def write_md(cards):
     B = dict(BUCKETS)
     T = cards["totals"]
     O = cards["options"]
-    L = [u"# 장르 통계 카드 요약", u"", u"`scripts/32_build_cards.py`가 계산한 값입니다. 비율은 각 출처 전체 작품 중 그 선택지가 붙은 작품의 비율입니다.", u"",
-         u"출처별 작품 수: " + u", ".join(u"%s %s편" % (B[b], format(T.get(b, 0), ",")) for b, _ in BUCKETS), u"",
-         u"일본 소설과 AniList·MangaDex는 같은 작품을 하나로 묶은 수입니다. 괜찮은 작품은 일본 소설은 즐겨찾기 수(평가 %d건 이상), AniList는 인기도 순서입니다." % cards["min_votes"], u""]
+    L = ["# 장르 통계 카드 요약", "", "`scripts/32_build_cards.py`가 계산한 값입니다. 비율은 각 출처 전체 작품 중 그 선택지가 붙은 작품의 비율입니다.", "",
+         "출처별 작품 수: " + ", ".join("{} {}편".format(B[b], format(T.get(b, 0), ",")) for b, _ in BUCKETS), "",
+         "일본 소설과 AniList·MangaDex는 같은 작품을 하나로 묶은 수입니다. 괜찮은 작품은 일본 소설은 즐겨찾기 수(평가 {:d}건 이상), AniList는 인기도 순서입니다.".format(int(cards["min_votes"])), ""]
     slots = collections.OrderedDict()
     for oid, v in O.items():
         slots.setdefault(v["slot"], []).append((oid, v))
-    L += [u"## 1. 칸별로 많이 쓰는 선택지(일본 소설 일반·성인 합산 기준 상위 5개)", u""]
+    L += ["## 1. 칸별로 많이 쓰는 선택지(일본 소설 일반·성인 합산 기준 상위 5개)", ""]
     for slot, arr in slots.items():
         arr = [x for x in arr if x[1]["count"]]
         if not arr:
             continue
         arr.sort(key=lambda x: -(x[1]["count"].get("jp", 0) + x[1]["count"].get("jp18", 0)))
-        L.append(u"- **%s**: " % slot + u", ".join(u"%s(일본 %s%%, 영어권 %s%%, AO3 %s%%)" % (
+        L.append(f"- **{slot}**: " + ", ".join("{}(일본 {}%, 영어권 {}%, AO3 {}%)".format(
             v["label"], round((v["count"].get("jp", 0) + v["count"].get("jp18", 0)) * 100.0 / max(1, T.get("jp", 0) + T.get("jp18", 0)), 1),
             v["share"].get("en", 0), v["share"].get("ao3", 0)) for _, v in arr[:5]))
-    L += [u"", u"## 2. 출처마다 비중이 크게 다른 선택지(일본 소설 대 AO3)", u""]
+    L += ["", "## 2. 출처마다 비중이 크게 다른 선택지(일본 소설 대 AO3)", ""]
     diff = [(v["share"].get("jp", 0) - v["share"].get("ao3", 0), v) for v in O.values() if v["count"].get("jp", 0) >= 50 or v["count"].get("ao3", 0) >= 2000]
     diff.sort(key=lambda x: -x[0])
-    L.append(u"- 일본 소설에서 훨씬 많은 것: " + u", ".join(u"%s(%s%% 대 %s%%)" % (v["label"], v["share"].get("jp", 0), v["share"].get("ao3", 0)) for _, v in diff[:8]))
-    L.append(u"- AO3에서 훨씬 많은 것: " + u", ".join(u"%s(%s%% 대 %s%%)" % (v["label"], v["share"].get("jp", 0), v["share"].get("ao3", 0)) for _, v in diff[-8:][::-1]))
-    L += [u"", u"## 3. 함께 자주 나오는 조합(리프트 높은 순, 20편 이상)", u"", u"리프트는 우연히 함께 나올 때보다 몇 배 더 자주 함께 나오는지입니다.", u""]
+    L.append("- 일본 소설에서 훨씬 많은 것: " + ", ".join("{}({}% 대 {}%)".format(v["label"], v["share"].get("jp", 0), v["share"].get("ao3", 0)) for _, v in diff[:8]))
+    L.append("- AO3에서 훨씬 많은 것: " + ", ".join("{}({}% 대 {}%)".format(v["label"], v["share"].get("jp", 0), v["share"].get("ao3", 0)) for _, v in diff[-8:][::-1]))
+    L += ["", "## 3. 함께 자주 나오는 조합(리프트 높은 순, 20편 이상)", "", "리프트는 우연히 함께 나올 때보다 몇 배 더 자주 함께 나오는지입니다.", ""]
     seen, pairs = set(), []
     for oid, v in O.items():
         for w in v["with"]:
             k = tuple(sorted((oid, w["id"])))
             if k not in seen:
                 seen.add(k)
-                pairs.append((w["lift"], w["n"], u"%s(%s)" % (v["label"], v["slot"]), u"%s(%s)" % (w["label"], w["slot"])))
+                pairs.append((w["lift"], w["n"], "{}({})".format(v["label"], v["slot"]), "{}({})".format(w["label"], w["slot"])))
     for lift, n, a, b in sorted(pairs, reverse=True)[:25]:
-        L.append(u"- %s + %s: %s배(%d편)" % (a, b, lift, n))
-    L += [u"", u"## 4. 유형별 괜찮은 작품 표본", u""]
-    sample = [u"서로 싫어하는 사이", u"헤어졌다 다시 만난 사이", u"오메가버스", u"넘을 수 없는 신분 차이", u"계약 결혼", u"회귀"]
+        L.append(f"- {a} + {b}: {lift}배({int(n):d}편)")
+    L += ["", "## 4. 유형별 괜찮은 작품 표본", ""]
+    sample = ["서로 싫어하는 사이", "헤어졌다 다시 만난 사이", "오메가버스", "넘을 수 없는 신분 차이", "계약 결혼", "회귀"]
     for name in sample:
         hit = [(oid, v) for oid, v in O.items() if v["label"] == name]
         if not hit:
             continue
         oid, v = hit[0]
-        L.append(u"### %s (%s)" % (name, v["slot"]))
+        L.append("### {} ({})".format(name, v["slot"]))
         for b, _ in BUCKETS:
             lst = v["top"].get(b)
             if lst:
-                L.append(u"- %s: " % B[b] + u" / ".join(u"%s(%s, %s)" % (x["title"][:30].replace("|", "/"), x["year"], format(x["score"], ",")) for x in lst))
-        L.append(u"")
-    io.open(IDX / "cards.md", "w", encoding="utf-8").write(u"\n".join(L) + u"\n")
+                L.append(f"- {B[b]}: " + " / ".join("{}({}, {})".format(x["title"][:30].replace("|", "/"), x["year"], format(x["score"], ",")) for x in lst))
+        L.append("")
+    with open(IDX / "cards.md", "w", encoding="utf-8") as fh:
+        fh.write("\n".join(L) + "\n")
 
 
 if __name__ == "__main__":
