@@ -94,8 +94,12 @@ def client_gone(conn):
 
 def ask_claude(prompt, model, rid="", conn=None):
     WORKDIR.mkdir(exist_ok=True)
-    env = dict(os.environ)
-    env.pop("ANTHROPIC_API_KEY", None)  # 구독 로그인을 쓴다. 키가 있으면 키 요금으로 나가므로 뺀다.
+    # 구독 로그인을 쓴다. 키가 있으면 키 요금으로 나가므로 뺀다.
+    # 또 이 서버를 Claude Code 세션 안에서 켜면(예: '작업 시작'을 Claude가 실행) 그 세션의 내부 설정(CLAUDECODE, CLAUDE_CODE_*,
+    # ANTHROPIC_BASE_URL 등)을 물려받는다. 그대로 넘기면 자식 claude 가 그 세션의 내부 통로로 요청을 보내고, 세션이 쉬는 동안에는
+    # 응답이 오지 않아 7분 제한까지 멈춘다(2026-12-19 진단이 한 번도 끝나지 않던 원인). 이런 값은 모두 빼고 사용자 본인의 로그인으로 실행한다.
+    env = {k: v for k, v in os.environ.items()
+           if not (k == "CLAUDECODE" or k.startswith("CLAUDE_CODE_") or k.startswith("ANTHROPIC_"))}
     cmd = [CLAUDE, "-p", "--model", model, "--output-format", "json", "--tools", "", "--no-session-persistence",
            "--strict-mcp-config", "--setting-sources", "", "--disable-slash-commands", "--system-prompt", SYSTEM]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=str(WORKDIR), env=env)

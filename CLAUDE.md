@@ -33,7 +33,8 @@ BL 스토리 유튜브 AI 영상을 기획하는 프로젝트다. 수집한 자�
 
 - 사용자가 **"작업 시작"**이라고 하면 묻지 않고 뷰어 서버를 켜서 사용자 브라우저로 연다.
   1. `lsof -nP -iTCP:8791 -sTCP:LISTEN`으로 이미 켜져 있는지 본다.
-  2. 꺼져 있으면 BL 폴더에서 PATH에 `$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin`을 더한 뒤 `nohup python3 scripts/30_viewer_server.py ... & disown`으로 켠다. 미리보기(preview_start)로 8791을 켜지 않는다. 미리보기 서버는 앱을 닫으면 같이 꺼진다.
+  2. 꺼져 있으면 BL 폴더에서 PATH에 `$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin`을 더한 뒤 **이 세션의 내부 설정을 뺀 깨끗한 환경으로** 켠다: `env -i HOME="$HOME" PATH="$PATH" USER="$USER" LANG=ko_KR.UTF-8 TMPDIR="$TMPDIR" nohup python3 scripts/30_viewer_server.py >> data/logs/viewer_server.log 2>&1 & disown`.
+     - 그냥 켜면 Claude Code 세션의 `CLAUDECODE`, `CLAUDE_CODE_*`, `ANTHROPIC_BASE_URL`을 물려받아, 세션이 쉬는 동안 뷰어의 AI 요청이 7분 제한까지 멈춘다(2026-12-19, 진단이 한 번도 끝나지 않던 원인). 서버도 자식 claude 를 실행할 때 이 값들을 빼지만, 켤 때부터 깨끗하게 둔다. 미리보기(preview_start)로 8791을 켜지 않는다. 미리보기 서버는 앱을 닫으면 같이 꺼진다.
   3. `/api/status`에 Claude 모델 목록이 오는지 확인하고 `open "http://127.0.0.1:8791"`로 연다.
 - 사용자가 직접 열 때는 `뷰어 열기.command`를 더블 클릭한다. 주소는 `http://127.0.0.1:8791`이다.
 - `작업/` 폴더를 통째로 지워도 된다. 서버를 켜면 `작업/`과 하위 폴더(`저장한 조합/`, `내보내기/`, `백업/`)가 원래 구조대로 다시 생기고, 작업을 하면 `상태.json`과 파일이 차곡차곡 쌓인다. 서버가 켜진 채로 지워도 다음 저장 때 같은 구조로 다시 생긴다. 이 동작을 바꾸지 않는다.
