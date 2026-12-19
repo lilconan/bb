@@ -30,12 +30,71 @@ PKG = "BL 연결 프로그램"
 
 LAUNCH_MAC = f"""#!/bin/zsh
 # 더블 클릭하면 BL 뷰어 연결 프로그램을 켭니다. 이 창을 켜 둔 채로 뷰어 웹사이트를 쓰면 AI 기능이 이 컴퓨터의 Claude Code로 동작합니다.
+# 매번 켜기 귀찮으면 '자동으로 켜기 설정.command' 를 한 번 더블 클릭하세요. 그 뒤로는 맥을 켜면 저절로 켜집니다.
 cd "$(dirname "$0")"
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+if curl -s -o /dev/null http://127.0.0.1:8791/api/status; then echo "연결 프로그램이 이미 켜져 있습니다. 웹사이트를 엽니다."; open "{SITE}"; exit 0; fi
 if ! command -v python3 >/dev/null 2>&1; then echo "python3 가 없습니다. 터미널에서 xcode-select --install 을 실행해 설치한 뒤 다시 켜 주세요."; read; exit 1; fi
 if ! command -v claude >/dev/null 2>&1; then echo "Claude Code(claude)를 찾지 못했습니다. 뷰어 웹사이트의 '켜는 법'에 따라 설치하고 로그인한 뒤 다시 켜 주세요."; fi
 (sleep 1; open "{SITE}") &
 python3 scripts/30_viewer_server.py
+"""
+# 맥: 로그인할 때마다 연결 프로그램을 저절로 켠다(LaunchAgent). 다운로드·문서·데스크톱 폴더는 맥이 백그라운드 프로그램의 접근을 막으므로
+# 프로그램을 홈 폴더의 'BL 연결 프로그램' 으로 옮겨 그곳에서 돌린다. 기존 '작업' 과 받아 둔 색인은 덮어쓰지 않고 옮긴다.
+AUTO_MAC = f"""#!/bin/zsh
+# 한 번만 더블 클릭: 이제부터 맥을 켜면 BL 연결 프로그램이 저절로 켜집니다. 끄려면 '자동으로 켜기 끄기.command'.
+SRC="$(cd "$(dirname "$0")" && pwd)"
+DEST="$HOME/BL 연결 프로그램"
+LABEL="com.bl-viewer.connector"
+PL="$HOME/Library/LaunchAgents/$LABEL.plist"
+LOG="$HOME/Library/Logs/BL 연결 프로그램.log"
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+PY="$(command -v python3)"
+if [ -z "$PY" ]; then echo "python3 가 없습니다. 터미널에서 xcode-select --install 을 실행해 설치한 뒤 다시 해 주세요."; read; exit 1; fi
+command -v claude >/dev/null 2>&1 || echo "주의: Claude Code(claude)를 찾지 못했습니다. 웹사이트의 '켜는 법'대로 설치하고 로그인해 주세요."
+if [ "$SRC" != "$DEST" ]; then
+  mkdir -p "$DEST/scripts"
+  cp -f "$SRC"/scripts/*.py "$DEST/scripts/"
+  cp -f "$SRC"/*.command "$SRC"/*.txt "$DEST/" 2>/dev/null
+  for d in 작업 data; do [ -d "$SRC/$d" ] && rsync -a --ignore-existing "$SRC/$d/" "$DEST/$d/"; done
+fi
+mkdir -p "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
+cat > "$PL" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>Label</key><string>$LABEL</string>
+<key>ProgramArguments</key><array><string>$PY</string><string>$DEST/scripts/30_viewer_server.py</string></array>
+<key>WorkingDirectory</key><string>$DEST</string>
+<key>EnvironmentVariables</key><dict><key>PATH</key><string>$PATH</string><key>LANG</key><string>ko_KR.UTF-8</string></dict>
+<key>RunAtLoad</key><true/>
+<key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
+<key>ThrottleInterval</key><integer>30</integer>
+<key>StandardOutPath</key><string>$LOG</string>
+<key>StandardErrorPath</key><string>$LOG</string>
+</dict></plist>
+PLIST
+# 이미 손으로 켜 둔 연결 프로그램이 있으면 그 창을 닫아야 자동 켜기가 자리를 잡는다
+if curl -s -o /dev/null http://127.0.0.1:8791/api/status; then echo "지금 켜져 있는 연결 프로그램 창이 있으면 닫아 주세요(Control+C). 그러면 자동으로 다시 켜집니다."; fi
+launchctl bootout "gui/$(id -u)" "$PL" 2>/dev/null
+launchctl bootstrap "gui/$(id -u)" "$PL"
+for i in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1:8791/api/status && break; sleep 1; done
+if curl -s -o /dev/null http://127.0.0.1:8791/api/status; then
+  echo ""; echo "완료: 이제 맥을 켜면 연결 프로그램이 저절로 켜집니다. 검은 창을 켜 둘 필요가 없습니다."
+  echo "프로그램 위치: $DEST (이 폴더는 지우지 마세요)"
+  open "{SITE}"
+else
+  echo "아직 켜지지 않았습니다. 잠시 뒤 웹사이트에서 확인해 보고, 계속 안 되면 이 기록을 보여 주세요: $LOG"
+fi
+echo ""; read -k 1 "?아무 키나 누르면 창이 닫힙니다"
+"""
+AUTO_MAC_OFF = """#!/bin/zsh
+# 맥을 켤 때 BL 연결 프로그램이 저절로 켜지는 것을 끕니다. 다시 켜려면 '자동으로 켜기 설정.command'.
+PL="$HOME/Library/LaunchAgents/com.bl-viewer.connector.plist"
+launchctl bootout "gui/$(id -u)" "$PL" 2>/dev/null
+rm -f "$PL"
+echo "자동으로 켜기를 껐습니다. 필요할 때 '연결 프로그램 켜기.command' 로 켜면 됩니다."
+read -k 1 "?아무 키나 누르면 창이 닫힙니다"
 """
 LAUNCH_WIN = f"""@echo off
 rem 더블 클릭하면 BL 뷰어 연결 프로그램을 켭니다. 이 창을 켜 둔 채로 뷰어 웹사이트를 쓰면 AI 기능이 이 컴퓨터의 Claude Code로 동작합니다.
@@ -45,17 +104,43 @@ start "" "{SITE}"
 where py >nul 2>nul && (py -3 scripts\\30_viewer_server.py) || (python scripts\\30_viewer_server.py)
 pause
 """
+# 윈도우: 시작 프로그램 폴더에 창 없이 켜는 파일(.vbs)을 둔다. 한글 경로 문제를 피하려고 프로그램을 %USERPROFILE%\\BL-connector 로 옮긴다
+AUTO_WIN = f"""@echo off
+chcp 65001 >nul
+set "DEST=%USERPROFILE%\\BL-connector"
+set "VBS=%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\BL-connector.vbs"
+if not exist "%DEST%\\scripts" mkdir "%DEST%\\scripts"
+copy /Y "%~dp0scripts\\*.py" "%DEST%\\scripts\\" >nul
+if exist "%~dp0작업" robocopy "%~dp0작업" "%DEST%\\작업" /E /XC /XN /XO >nul
+if exist "%~dp0data" robocopy "%~dp0data" "%DEST%\\data" /E /XC /XN /XO >nul
+set "PYW=pythonw"
+where pyw >nul 2>nul && set "PYW=pyw -3"
+> "%VBS%" echo CreateObject("WScript.Shell").Run "cmd /c cd /d ""%DEST%"" && %PYW% scripts\\30_viewer_server.py", 0, False
+start "" wscript "%VBS%"
+echo 완료: 이제 컴퓨터를 켜면 연결 프로그램이 저절로 켜집니다. 프로그램 위치: %DEST%
+start "" "{SITE}"
+pause
+"""
+AUTO_WIN_OFF = """@echo off
+chcp 65001 >nul
+del "%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\BL-connector.vbs" 2>nul
+echo 자동으로 켜기를 껐습니다. 지금 켜져 있는 연결 프로그램은 컴퓨터를 다시 켜면 꺼집니다.
+pause
+"""
 README = f"""BL 뷰어 연결 프로그램
 
 뷰어 웹사이트({SITE})의 AI 기능(기획 쓰기, 인물 시트, 내 소설 진단)을
 이 컴퓨터의 Claude Code로 실행해 주는 작은 프로그램입니다. 사용량은 이 컴퓨터에서 로그인한 Claude 계정의 구독에서 쓰입니다.
 
+처음 한 번
 1. Claude Code를 설치하고 로그인합니다(웹사이트의 '켜는 법' 참고).
-2. 맥: '연결 프로그램 켜기.command'를 더블 클릭합니다. 처음에 경고가 뜨면 오른쪽 클릭 → 열기.
-   윈도우: '연결 프로그램 켜기.bat'을 더블 클릭합니다(파이썬 3이 필요합니다).
-3. 검은 창을 켜 둔 채로 웹사이트를 씁니다. 창을 닫으면 꺼집니다.
+2. 맥: '자동으로 켜기 설정.command' 를 더블 클릭합니다(처음에 경고가 뜨면 오른쪽 클릭 → 열기).
+   윈도우: '자동으로 켜기 설정.bat' 을 더블 클릭합니다(파이썬 3이 필요합니다).
+   이제부터 컴퓨터를 켜면 연결 프로그램이 저절로 켜집니다. 검은 창을 켜 둘 필요가 없습니다.
+   프로그램은 홈 폴더의 'BL 연결 프로그램'(윈도우는 BL-connector)으로 옮겨져 그곳에서 돕니다. 그 폴더는 지우지 마세요.
 
-이 폴더 안의 '작업' 폴더에 쓴 내용이 자동으로 저장되고, 'data/index' 에는 웹사이트에서 받은 작품 색인이 저장됩니다.
+자동으로 켜기를 쓰지 않으려면: '연결 프로그램 켜기' 를 그때그때 더블 클릭하고 창을 켜 둡니다. 끄려면 '자동으로 켜기 끄기'.
+줄거리 비교에 쓰는 원자료(data) 폴더는 다운로드·문서·데스크톱이 아닌 홈 폴더 아래에 두는 것이 좋습니다(맥이 백그라운드 프로그램의 접근을 막습니다).
 이 프로그램은 이 컴퓨터 안에서만 접속할 수 있고, 뷰어 웹사이트가 아닌 다른 웹사이트의 요청은 받지 않습니다.
 """
 HEADERS = """/*
@@ -231,6 +316,10 @@ def main():
             add_file(z, f"{PKG}/scripts/{f}", (ROOT / "scripts" / f).read_bytes())
         add_file(z, f"{PKG}/연결 프로그램 켜기.command", LAUNCH_MAC.encode("utf-8"), executable=True)
         add_file(z, f"{PKG}/연결 프로그램 켜기.bat", LAUNCH_WIN.replace("\n", "\r\n").encode("utf-8"))
+        add_file(z, f"{PKG}/자동으로 켜기 설정.command", AUTO_MAC.encode("utf-8"), executable=True)
+        add_file(z, f"{PKG}/자동으로 켜기 끄기.command", AUTO_MAC_OFF.encode("utf-8"), executable=True)
+        add_file(z, f"{PKG}/자동으로 켜기 설정.bat", AUTO_WIN.replace("\n", "\r\n").encode("utf-8"))
+        add_file(z, f"{PKG}/자동으로 켜기 끄기.bat", AUTO_WIN_OFF.replace("\n", "\r\n").encode("utf-8"))
         add_file(z, f"{PKG}/읽어 주세요.txt", README.encode("utf-8"))
 
     total = sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file())
