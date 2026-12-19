@@ -9,6 +9,7 @@
 - GET/POST /api/store           → 뷰어의 작업 내용 전체를 '작업/상태.json' 에서 읽고 쓴다(하루에 한 번 '작업/백업/'에 사본을 남긴다)
 - POST /api/file                → 저장한 조합이나 내보낸 글을 '작업/' 아래에 .md 파일로 쓴다
 - POST /api/diagnose {opts}     → 선택지 id 목록으로 수집 작품과의 겹침을 계산한다(33_diagnose.py, AI를 쓰지 않는다)
+- POST /api/diagnose {synopsis} → 작품 id 목록(10개까지)의 원자료 줄거리를 돌려준다(줄거리 비교에 쓴다)
 - GET  /api/cards               → 선택지마다 자료별 비율(유형별 인기작 화면의 막대). ?id=선택지 를 붙이면 그 선택지의 인기작과 함께 나오는 선택지
 '작업/' 폴더는 깃에 올라가지 않는다. 뷰어를 새 버전으로 받아도 그대로 남는다.
 API 키는 쓰지 않는다. Claude Code 에 로그인된 계정을 그대로 쓴다.
@@ -259,6 +260,13 @@ def diagnose(opts):
     return DIAG["mod"].diagnose(opts)
 
 
+def synopsis(ids):
+    with DIAG_LOCK:
+        if "mod" not in DIAG:
+            _load_diag()
+    return DIAG["mod"].synopsis(ids)
+
+
 def _load_diag():
     import importlib.util
     spec = importlib.util.spec_from_file_location("diagnose", str(ROOT / "scripts" / "33_diagnose.py"))
@@ -381,6 +389,14 @@ class Handler(SimpleHTTPRequestHandler):
             try:
                 n = int(self.headers.get("Content-Length") or 0)
                 body = json.loads(self.rfile.read(n).decode("utf-8")) if 0 < n < 20000 else None
+                syn = body.get("synopsis") if isinstance(body, dict) else None
+                if syn is not None:   # 줄거리 비교: 작품 id 목록 → 원자료 줄거리
+                    if not isinstance(syn, list) or not syn or len(syn) > 10 or not all(isinstance(o, str) and len(o) < 64 for o in syn):
+                        raise ValueError
+                    try:
+                        return self.send_json(200, {"synopsis": synopsis(syn)})
+                    except Exception as e:
+                        return self.send_json(500, {"error": "줄거리를 읽지 못했습니다(%s)" % e.__class__.__name__})
                 opts = body.get("opts") if isinstance(body, dict) else None
                 if not isinstance(opts, list) or not opts or len(opts) > 200 or not all(isinstance(o, str) and len(o) < 64 for o in opts):
                     raise ValueError

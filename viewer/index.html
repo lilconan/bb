@@ -422,12 +422,21 @@ svg.ck{width:13px;height:13px;flex:none;stroke:var(--green);fill:none;stroke-wid
 .sec.starts{flex-wrap:wrap}
 .tile.wide{flex:1 1 100%;flex-direction:row;align-items:center;padding:12px 14px}
 body.dgopen #btnDiag{background:var(--green-bg);box-shadow:inset 0 0 0 1.5px var(--green)}
-.dg{position:fixed;top:12px;right:12px;bottom:12px;width:min(560px,calc(100vw - 24px));background:#fff;border-radius:28px;box-shadow:0 12px 48px rgba(25,31,40,.22);transform:translateX(calc(100% + 24px));transition:transform .2s ease;display:flex;flex-direction:column;overflow:hidden}
-body.dgopen .dg{transform:none}
-.dg header{padding:24px 20px 0 28px;display:flex;align-items:center;gap:10px}
-.dg header h3{margin:0;font-size:20px;font-weight:700;flex:1;letter-spacing:-.01em}
-.dg .dgsub{margin:2px 28px 14px;font-size:13px;color:var(--text-3)}
-.dgbody{flex:1;overflow:auto;padding:0 28px 18px;overscroll-behavior:contain}
+/* 2026-12-19: 서랍 대신 '내 이야기로 시작하기'처럼 큰 창. 위쪽 탭으로 유형별 인기작과 오간다 */
+.dg,.gw{position:fixed;z-index:50;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1180px,calc(100vw - 40px));height:min(900px,calc(100vh - 40px));background:#fff;border-radius:28px;box-shadow:0 24px 70px rgba(17,24,39,.28);overflow:hidden}
+.dg{display:none;flex-direction:column}
+body.dgopen .dg{display:flex}
+.dxscrim{position:fixed;inset:0;z-index:49;background:rgba(25,31,40,.42);display:none}
+body.dgopen .dxscrim,body.gwopen .dxscrim{display:block}
+.dxhead{display:flex;align-items:flex-end;gap:6px;padding:16px 18px 0 28px;border-bottom:1px solid var(--line-2);flex:none}
+.dxtab{font-size:17px;font-weight:600;color:var(--text-3);padding:8px 2px 12px;margin-right:20px;border-bottom:2.5px solid transparent;margin-bottom:-1px}
+.dxtab:hover{color:var(--ink)}
+.dxtab[aria-selected=true]{color:var(--ink);font-weight:700;border-bottom-color:var(--ink)}
+.dxhead .dxsub{font-size:12.5px;color:var(--text-3);padding-bottom:14px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dxhead .ic{margin-bottom:8px}
+.dgbody{flex:1;overflow:auto;padding:18px 28px;overscroll-behavior:contain}
+.dgbody.res{padding:0;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) 390px}
+@media (max-width:900px){.dgbody.res{grid-template-columns:1fr;overflow:auto}.dgbody.res .dgpanel{order:-1}}
 .dgfoot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px 20px 18px 28px;border-top:1px solid var(--line-2)}
 .dgfoot .aistate{flex:1 1 100%;margin:0 0 4px}
 .dgfoot .aistate:empty{display:none}
@@ -479,11 +488,60 @@ button.dglink:hover{box-shadow:inset 0 0 0 1.5px var(--green-2)}
 .dgw .vc{font-size:11.5px;font-weight:700;color:var(--amber);background:var(--amber-bg);padding:1px 7px;border-radius:8px}
 .dgw .dgchips{margin-top:7px}
 .dgnote{font-size:12.5px;color:var(--text-3);line-height:1.55;margin:10px 0 0}
+/* 진단 결과(B안): 왼쪽 대화, 오른쪽 지금 상태 */
+.dgleft{display:flex;flex-direction:column;min-width:0;min-height:0;border-right:1px solid var(--line-2)}
+.dgchat{flex:1;overflow:auto;padding:20px 24px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
+.dgmsg{max-width:92%;padding:12px 15px;border-radius:18px;font-size:14px;line-height:1.65}
+.dgmsg.me{align-self:flex-end;background:var(--ink);color:#fff;border-bottom-right-radius:6px;white-space:pre-wrap}
+.dgmsg.ai{align-self:flex-start;background:var(--gray-bg);border-bottom-left-radius:6px}
+.dgmsg.ai strong{color:#0B7A59}
+.dgmsg .mh{font-size:12px;color:var(--text-3);font-weight:600;margin-bottom:4px}
+.dgmsg .vd{font-size:16px;font-weight:700;margin-bottom:4px}
+.dgmsg .ex{margin-top:8px;padding-top:8px;border-top:1px solid var(--line-2)}
+.dgmsg .dgchips{margin-top:6px}
+.dgsug{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:#fff;margin-top:6px;font-size:13.5px;flex-wrap:wrap}
+.dgsug .ar{color:var(--text-4)}
+.dgsug b{color:#0B7A59}
+.dgsug .gain{margin-left:auto;font-size:12px;color:var(--text-3);white-space:nowrap}
+.dgsug button,.dgmsg .lnk{font-size:12.5px;font-weight:600;color:var(--green);padding:3px 8px;border-radius:8px}
+.dgsug button:hover,.dgmsg .lnk:hover{background:var(--green-bg)}
+.dgsug small{flex:1 1 100%;font-size:12px;color:var(--text-3)}
+.dgdiff{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0}
+.dgdiff span{font-size:12px;padding:3px 9px;border-radius:999px;background:#fff;color:var(--text-2)}
+.dgdiff b{color:#0B7A59}
+.dgask{display:flex;gap:8px;padding:12px 18px 14px 24px;border-top:1px solid var(--line-2);flex:none}
+.dgask input{flex:1;min-width:0;height:44px;border:0;border-radius:22px;box-shadow:inset 0 0 0 1px var(--line);padding:0 18px;font:inherit;font-size:14.5px;outline:none;background:#fff;color:var(--ink)}
+.dgask input:focus{box-shadow:inset 0 0 0 2px var(--green)}
+.dgpanel{overflow:auto;padding:20px 22px;background:var(--gray-bg-2);overscroll-behavior:contain;min-height:0}
+.dgpanel .dgh:first-child{margin-top:0}
+.dggauge{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-top:6px}
+.dggauge i{height:10px;border-radius:5px;background:var(--green-2);position:relative}
+.dggauge i.end{background:var(--line-2)}
+.dggauge i.on::after{content:"";position:absolute;left:50%;top:-5px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 3px #fff}
+.dggl{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-top:7px;font-size:11.5px;color:var(--text-3);text-align:center}
+.dggl .on{color:var(--ink);font-weight:700}
+.dgcrit{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.dgcrit div{background:#fff;border-radius:14px;padding:10px 12px}
+.dgcrit .k{font-size:12px;color:var(--text-3)}
+.dgcrit .v{font-size:19px;font-weight:800;margin-top:1px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dgcrit .d{font-size:11.5px;color:var(--text-3);line-height:1.45;margin-top:3px}
+.dgpill{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:8px;white-space:nowrap}
+.dgpill.ok{background:var(--green-bg);color:#0B7A59}.dgpill.mid{background:var(--gray-bg);color:var(--text-2)}.dgpill.warn{background:var(--amber-bg);color:var(--amber)}
+.dgwk{padding:9px 0;border-top:1px solid var(--line-2);font-size:12.5px;line-height:1.5}
+.dgwk .mt{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--text-3);margin-bottom:2px}
+.dgwk .rv{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--text-2);padding:2px 8px;border-radius:8px;background:#fff;white-space:nowrap;margin-left:auto}
+.dgwk .rv svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2}
+.dgwk .tt{flex:1 1 100%;font-weight:600;color:var(--ink)}
+.dgwk .tt a{color:var(--green);font-weight:500;margin-left:6px}
+.dgmore{margin-top:16px}
+.dgmore summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--text-2)}
+.dgmore .dgw .sc{font-size:13px;width:58px}
 /* 유형별 인기작: 2026-12-19 C안 장르 지도 페이지(compare/good-works.html). 본문 전체를 덮는 화면 */
 body.gwopen #btnGw{background:var(--green-bg);box-shadow:inset 0 0 0 1.5px var(--green)}
-.gw{position:fixed;left:var(--side);right:0;top:0;bottom:0;background:#fff;overflow:auto;padding:36px 40px 48px;display:none;overscroll-behavior:contain}
-body.gwopen .gw{display:block}
-@media (max-width:820px){.gw{left:0;padding:24px 16px 40px}}
+.gw{display:none;flex-direction:column}
+body.gwopen .gw{display:flex}
+.gwin{flex:1;overflow:auto;padding:18px 28px 32px;overscroll-behavior:contain}
+@media (max-width:820px){.gwin{padding:16px}}
 .gwhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .gwhead .kicker{margin:0}
 .gwhead .gwsub{font-size:13px;color:var(--text-3)}
@@ -697,14 +755,16 @@ body.gwopen .gw{display:block}
   </div>
   </div>
 </div>
-<section class="gw" id="gw" aria-hidden="true" aria-labelledby="gwTitle" inert>
-  <div class="gwhead"><div class="kicker" id="gwTitle">유형별 인기작</div><span class="gwsub" id="gwSub"></span><div class="spacer"></div><button class="btn" id="gwClose">이번 조합으로 돌아가기</button></div>
+<div class="dxscrim" id="dxScrim"></div>
+<section class="gw" id="gw" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="gwTitle" inert>
+  <div class="dxhead" role="tablist"><button type="button" class="dxtab" role="tab" aria-selected="false" data-dx="dg">내 소설 진단</button><button type="button" class="dxtab" role="tab" aria-selected="true" id="gwTitle">유형별 인기작</button><span class="dxsub" id="gwSub"></span><button class="ic" id="gwClose" title="닫기 (Esc)" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="gwin">
   <div class="gwseg gwtabs" id="gwTabs" role="group" aria-label="볼 선택지 묶음"></div>
   <div class="gwgrid"><div class="gwlist" id="gwList"></div><div class="gwside" id="gwSide"></div></div>
+  </div>
 </section>
-<aside class="dg" id="dg" aria-hidden="true" aria-labelledby="dgTitle" inert>
-  <header><h3 id="dgTitle">내 소설 진단</h3><button class="ic" id="dgClose" title="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
-  <p class="dgsub" id="dgSub"></p>
+<aside class="dg" id="dg" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="dgTitle" inert>
+  <div class="dxhead" role="tablist"><button type="button" class="dxtab" role="tab" aria-selected="true" id="dgTitle">내 소설 진단</button><button type="button" class="dxtab" role="tab" aria-selected="false" data-dx="gw">유형별 인기작</button><span class="dxsub" id="dgSub"></span><button class="ic" id="dgClose" title="닫기 (Esc)" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="dgbody" id="dgBody"></div>
   <footer class="dgfoot"><span class="aistate" id="dgState"></span><button class="btn stop" id="dgStop" hidden>중단</button><div class="spacer"></div><span id="dgBtns"></span></footer>
 </aside>
@@ -1880,7 +1940,7 @@ $("imGo").onclick = analyze; $("imApply").onclick = applyImport;
 /* ---------- 내 소설 진단(2026-12-18 C안 오른쪽 서랍, compare/diagnose.html) ----------
    1) Claude가 소설을 선택지 id로 분류한다(/api/ai).
    2) 연결 프로그램이 수집 작품과 겹침을 계산한다(/api/diagnose, scripts/33_diagnose.py, AI를 쓰지 않음).
-   3) Claude가 그 계산 표로 설명문을 쓴다(/api/ai). 수집 작품의 제목과 줄거리는 Claude에 보내지 않는다.
+   3) Claude가 그 계산 표로 설명문을 쓴다(/api/ai). 수집 작품의 줄거리는 '줄거리 비교'를 누를 때만 보낸다(제목은 보내지 않는다).
    작품 제목은 기본으로 숨기고 '제목 보기'를 누르면 보인다(2026-12-18 사용자 결정). */
 var DG = null, DGD = KEY + "-dgdraft", DGR = KEY + "-diag", DGM = KEY + "-dgmodel", DG_MAX = 34000;
 // 진단에 쓰는 모델. 기본은 Sonnet이다(시험에서 분류 결과가 Opus와 같고, 빠르고 멈추지 않았다). 서랍에서 바꾸면 따로 기억한다
@@ -1912,10 +1972,10 @@ function dgQualify(list, valid){
 function dgOpen(){
   if(!DG){ var last = null; try{ last = JSON.parse(localStorage.getItem(DGR) || "null"); }catch(e){} DG = { step: "input", tab: "", reveal: {}, last: isObj(last) && Array.isArray(last.opts) ? last : null }; }
   closeDrawer(); gwClose(); document.body.classList.add("dgopen"); $("dg").setAttribute("aria-hidden", "false"); $("dg").inert = false; dgRender();
-  if(DG.step === "input" && $("dgText")) $("dgText").focus();
+  if(DG.step === "input" && $("dgText")) $("dgText").focus(); else if($("dgAsk")) $("dgAsk").focus();
 }
 function dgClose(){
-  if(DG && DG.running){ toast("진단하는 중입니다. 아래의 '중단'을 누른 뒤에 닫아 주세요"); return false; }
+  if(DG && DG.running){ toast("진단하거나 답하는 중입니다. 아래의 '중단'을 누른 뒤에 닫아 주세요"); return false; }
   document.body.classList.remove("dgopen"); $("dg").setAttribute("aria-hidden", "true"); $("dg").inert = true; return true;
 }
 function dgErr(m){ $("dgState").textContent = m; $("dgState").className = "aistate err"; }
@@ -1923,14 +1983,15 @@ function dgRender(){
   var b = $("dgBody"), btn = $("dgBtns");
   if(DG.step === "input"){
     var dr = ""; try{ dr = localStorage.getItem(DGD) || ""; }catch(e){}
-    $("dgSub").textContent = "써 둔 소설을 붙여 넣으면 수집한 작품 8만여 편 가운데 어디에 가까운지 알려 줍니다";
-    b.innerHTML = '<p class="dghelp">소설 본문이나 자세한 줄거리를 붙여 넣거나, .md · .txt 파일을 불러와 주세요. Claude가 이야기를 선택지로 나눈 뒤, 수집한 일본 소설·만화와 겹치는 정도를 계산하고 설명합니다. 수집 작품의 제목과 줄거리는 Claude에 보내지 않습니다.</p>'
+    b.className = "dgbody";
+    $("dgSub").textContent = "써 둔 소설이 수집한 작품들과 비교해 익숙함과 차별점의 균형이 맞는지 알려 줍니다";
+    b.innerHTML = '<p class="dghelp">소설 본문이나 자세한 줄거리를 붙여 넣거나, .md · .txt 파일을 불러와 주세요. Claude가 이야기를 선택지로 나눈 뒤, 수집한 일본 소설·만화와 비교해 익숙한 설정, 차별점, 독자 반응, 겹침 위험을 계산하고 설명합니다. 결과 화면에서 대화로 설정을 바꿔 가며 다시 볼 수 있습니다. 수집 작품의 줄거리는 \'줄거리 비교\'를 누를 때만 Claude에 보냅니다.</p>'
       + '<div class="dgmodel"><label for="dgModel">진단에 쓸 모델</label><select class="aisel" id="dgModel">'
       + CLAUDE_MODELS.map(function(m){ return '<option value="' + esc(m.id) + '">' + esc(m.label) + (m.id === "sonnet" ? ' (기본)' : '') + '</option>'; }).join("") + '<option value="gemini">Gemini (키 필요)</option></select>'
       + '<span>왼쪽 바의 AI 모델과 따로 정합니다. 기본은 빠르고 결과가 고른 Sonnet입니다.</span></div>'
       + '<textarea id="dgText" placeholder="여기에 소설이나 줄거리를 붙여 넣거나, .md · .txt 파일을 끌어다 놓으세요"></textarea>'
       + '<div class="dgfile"><button type="button" class="btn sm" id="dgPick">파일 불러오기</button><input type="file" id="dgFile" accept=".md,.markdown,.txt,text/plain,text/markdown" hidden>'
-      + '<span class="dgfn" id="dgFileName">' + (DG.fileName ? esc(DG.fileName) : '.md · .txt 파일을 이 서랍에 끌어다 놓아도 됩니다') + '</span><span class="dgcount" id="dgCount"></span></div>';
+      + '<span class="dgfn" id="dgFileName">' + (DG.fileName ? esc(DG.fileName) : '.md · .txt 파일을 이 창에 끌어다 놓아도 됩니다') + '</span><span class="dgcount" id="dgCount"></span></div>';
     $("dgText").value = DG.text || dr; dgCount();
     $("dgText").addEventListener("input", function(){ DG.text = this.value; try{ localStorage.setItem(DGD, this.value); }catch(e){} dgCount(); });
     $("dgPick").onclick = function(){ $("dgFile").click(); };
@@ -1941,49 +2002,262 @@ function dgRender(){
     $("dgGo").onclick = dgRun; if($("dgLast")) $("dgLast").onclick = dgShowLast;
     return;
   }
-  var r = DG.res || {}, lab = dgLabeler(r);
-  var dist = {}; (r.distinct || []).forEach(function(d){ dist[d.id] = d; });
-  var absent = {}; (r.absent || []).forEach(function(id){ absent[id] = 1; });
-  $("dgSub").textContent = "왼쪽의 이번 조합과 나란히 보며 고칠 수 있습니다" + (DG.at ? " · " + localStamp(DG.at) : "") + (DG.chars ? " · 소설 " + num(DG.chars) + "자" : "");
-  var h = DG.expl
-    ? '<div class="dgai"><div class="t">Claude의 설명' + (DG.model ? ' · ' + esc(DG.model) : '') + '</div>' + esc(DG.expl).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\n+/g, "<br>") + '</div>'
-    : '<div class="dgai err">' + esc(DG.explErr || "설명문은 없습니다. 아래 계산 결과만 보여 드립니다.") + '</div>';
-  // 2026-12-19 사용자 결정(1안): 색만으로 뜻을 알 수 없어서, 내 소설의 선택지를 뜻이 적힌 세 묶음으로 나눠 보여 준다
-  var mine = r.mine || [], pool = mine.length ? (mine[0].of || 0) : 0, few = pool < 5;
-  var gChip = function(m, cls){ var slot = SLOT[m.slot], tip = (slot ? slot.name : m.slot) + (m.of ? " · 가까운 작품 " + m.of + "편 중 " + (m.in_near || 0) + "편이 가짐" : "") + " · 누르면 유형별 인기작에서 봅니다";
-    return '<button type="button" class="dgchip dglink ' + cls + '" data-gwlink="' + esc(m.id) + '" title="' + esc(tip) + '">' + esc(lab(m.id)) + (m.of ? ' <i>' + (m.in_near || 0) + '/' + m.of + '</i>' : '') + '</button>'; };
-  var gDist = mine.filter(function(m){ return dist[m.id]; }), gAbsent = mine.filter(function(m){ return absent[m.id]; }), gShared = mine.filter(function(m){ return !dist[m.id] && !absent[m.id]; });
-  var group = function(title, desc, list, html){ return list.length ? '<div class="dgg"><div class="dgh">' + title + ' <small>' + list.length + '개 · ' + desc + '</small></div><div class="dgchips">' + html + '</div></div>' : ''; };
-  h += '<div class="dgh dgtop">Claude가 내 소설에서 읽어 낸 설정 ' + mine.length + '개 <small>칩을 누르면 유형별 인기작에서 봅니다. 숫자는 가까운 작품 몇 편이 그 설정을 가졌는지입니다</small></div>'
-    + group("내 소설만의 특징", "비슷한 작품들에는 거의 없는 설정", gDist, gDist.map(function(m){ return gChip(m, "a"); }).join(""))
-    + group(few ? "수집 자료에 있는 설정" : "비슷한 작품들과 겹치는 설정", few ? "가까운 작품이 적어서 특징인지 겹치는지 가리지 못했습니다" : "가까운 작품들도 흔히 가진 설정", gShared, gShared.map(function(m){ return gChip(m, ""); }).join(""))
-    + group("비교에서 빠진 설정", "수집 자료에 이 설정이 붙은 작품이 없어서 계산에 쓰지 못했습니다", gAbsent, gAbsent.map(function(m){ var slot = SLOT[m.slot]; return '<span class="dgchip x" title="' + esc((slot ? slot.name : m.slot) + " · 수집 자료에 없는 설정") + '">' + esc(lab(m.id)) + '</span>'; }).join(""));
-  var near = r.near || {}, tabs = DG_SRC.filter(function(x){ return near[x[0]] && near[x[0]].works.length; });
-  if(!tabs.length) h += '<p class="dgnote">수집 작품 가운데 선택지가 두 개 이상 겹치는 작품이 없습니다.</p>';
+  var r = DG.res || {};
+  b.className = "dgbody res";
+  $("dgSub").textContent = [DG.at ? localStamp(DG.at) : "", DG.chars ? "소설 " + num(DG.chars) + "자" : "", "진단 모델 " + dgModelName()].filter(Boolean).join(" · ");
+  if(!DG.chat || !DG.chat.length) DG.chat = [{ ai: true, html: dgIntro(r) }];
+  b.innerHTML = '<div class="dgleft"><div class="dgchat" id="dgChat" aria-live="polite">' + DG.chat.map(dgMsgHtml).join("") + '</div>'
+    + '<form class="dgask" id="dgAskF"><input id="dgAsk" placeholder="예: 공의 직업을 바꿔 봐 · 차별점을 하나 줄여 줘 · 왜 낯선 쪽이야?" autocomplete="off" maxlength="600"><button class="btn primary" id="dgSend">보내기</button></form></div>'
+    + '<div class="dgpanel" id="dgPanel">' + dgPanel(r) + '</div>';
+  dgBind(b);
+  var ch = $("dgChat"); ch.scrollTop = DG.chat.length > 1 ? ch.scrollHeight : 0;   // 처음에는 판단부터 읽게 맨 위를 보여 준다
+  $("dgAskF").onsubmit = function(e){ e.preventDefault(); dgAskAI($("dgAsk").value.trim()); };
+  btn.innerHTML = '<button class="btn" id="dgAgain">다시 진단</button> <button class="btn" id="dgPlag" title="설정이 가장 많이 겹치는 작품들의 줄거리와 내 소설의 전개를 Claude가 비교합니다">줄거리 비교(표절 점검)</button> <button class="btn" id="dgSave">MD로 저장</button> <button class="btn primary" id="dgApply">이 설정으로 조합 채우기</button>';
+  $("dgAgain").onclick = function(){ if(DG.running) return; DG.step = "input"; $("dgState").textContent = ""; $("dgState").className = "aistate"; dgRender(); };
+  $("dgPlag").onclick = dgPlag; $("dgSave").onclick = dgSave; $("dgApply").onclick = dgApply;
+}
+/* ---------- 진단 결과(2026-12-19 B안, compare/diagnose-judge.html): 왼쪽은 Claude와의 대화, 오른쪽은 지금 상태 ----------
+   판단 기준(익숙한 설정, 차별점, 독자 반응, 겹침 위험)은 33_diagnose.py 의 _judge 가 계산한다(reports/진단 판단 기준.md).
+   '바꿔 보기'는 AI 없이 다시 계산하고, 입력칸에 적은 말은 Claude가 설정을 바꾸거나 답한다. 바꿀 때마다 무엇이 달라졌는지 보여 준다. */
+function dgModelName(){ var id = dgModel(), m = CLAUDE_MODELS.filter(function(x){ return x.id === id; })[0]; return m ? m.label : id === "gemini" ? "Gemini" : id; }
+function dgMsgHtml(m){ return '<div class="dgmsg ' + (m.ai ? 'ai' : 'me') + '">' + (m.ai ? m.html : esc(m.text)) + '</div>'; }
+function dgMd(t){ return esc(t).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\n+/g, "<br>"); }
+function dgStrip(h){ var d = document.createElement("div"); d.innerHTML = h; [].forEach.call(d.querySelectorAll("button"), function(x){ x.remove(); }); return (d.innerText || d.textContent || "").replace(/\n{3,}/g, "\n\n").trim(); }
+var DG_STOPS = ["너무 낯섦", "낯선 쪽", "적당함", "익숙한 쪽", "흔함"];
+function dgPos(J){ var f = J.familiar, n = J.rare.n; if(f.of && f.n / f.of < J.rules.familiar_min) return 0; if(!n) return 4; if(n >= J.rules.rare_many) return 1; return n === 1 ? 3 : 2; }
+function dgVerdict(J){ return J.verdict + (J.lean ? "(" + J.lean + ")" : ""); }
+function dgSay(J, lab){
+  var f = J.familiar, n = J.rare.n, t;
+  if(J.verdict === "너무 닮음") t = "수집 작품 한 편과 설정이 " + J.overlap.shared + "개 겹칩니다(그 작품 설정 " + J.overlap.of_theirs + "개 중). 겹친 설정(" + J.overlap.shared_ids.map(lab).join(", ") + ") 가운데 하나둘을 바꾸는 것이 좋습니다.";
+  else if(J.verdict === "너무 낯섦") t = "독자에게 익숙한 설정이 " + f.of + "개 중 " + f.n + "개뿐이라, 어떤 이야기인지 잡기 어려울 수 있습니다. 드문 설정 하나를 익숙한 설정으로 바꿔 보세요.";
+  else if(J.verdict === "흔함") t = "익숙한 설정만 있고 차별점이 없어서, 비슷한 작품들 사이에 묻히기 쉽습니다. 드물지만 반응이 좋은 설정을 하나 더해 보세요.";
   else {
-    if(!DG.tab || !near[DG.tab]) DG.tab = tabs.slice().sort(function(a, c){ return near[c[0]].works[0].similarity - near[a[0]].works[0].similarity; })[0][0];
-    h += '<div class="dgh">가까운 작품 <small>점수는 겹친 선택지의 희귀도로 계산(100점 만점)</small></div><div class="dgtabs">'
-      + tabs.map(function(x){ return '<button type="button" data-tab="' + x[0] + '" aria-pressed="' + (DG.tab === x[0]) + '">' + x[1] + '<span>' + num(near[x[0]].candidates) + '</span></button>'; }).join("") + '</div>';
-    near[DG.tab].works.forEach(function(w){
-      var shown = DG.reveal[w.id], pop = (/^syosetu/.test(w.id) ? "즐겨찾기 " : "인기도 ") + num(w.popularity || 0);
-      h += '<div class="dgw"><div class="sc">' + Math.round(w.similarity * 100) + '</div><div class="bd"><div class="mt">'
-        + (shown ? '<span class="tt">' + esc(w.title || "(제목 없음)") + (w.url && /^https:\/\//.test(w.url) ? '<a href="' + esc(w.url) + '" target="_blank" rel="noopener">원문 보기</a>' : '') + '</span>' : '<button type="button" class="rv" data-reveal="' + esc(w.id) + '">' + DG_EYE + '제목 보기</button>')
-        + '<span>' + (w.year || "") + (w.year ? " · " : "") + pop + '</span>' + (w.very_close ? '<span class="vc">매우 가까움</span>' : '') + '</div>'
-        + '<div class="dgchips">' + w.shared.map(function(id){ return '<span class="dgchip g">' + esc(lab(id)) + '</span>'; }).join("")
-        + w.only_theirs.slice(0, 3).map(function(id){ return '<span class="dgchip o" title="그 작품에만 있는 선택지">' + esc(lab(id)) + '</span>'; }).join("") + '</div></div></div>';
-    });
-    if(/^en/.test(DG.tab)) h += '<p class="dgnote">AniList·MangaDex는 작품마다 태그가 적어서 선택지가 2~3개만 겹치는 경우가 많습니다. 참고로만 보세요.</p>';
+    t = "익숙한 설정 " + f.n + "개(" + f.ids.slice(0, 3).map(lab).join(", ") + (f.ids.length > 3 ? " 등" : "") + ") 위에 차별점이 " + n + "개 있습니다. ";
+    t += J.lean === "낯선 쪽" ? "차별점이 " + J.rules.rare_many + "개를 넘으면 수집 자료에서 인기가 조금 낮아지는 경향이 있어서, 하나쯤 익숙한 설정으로 바꾸면 균형이 좋아집니다."
+      : J.lean === "익숙한 쪽" ? "차별점이 하나뿐이라 조금 더 드러내도 좋습니다." : "익숙함과 차별점의 균형이 알맞습니다.";
   }
-  if((r.common_missing || []).length) h += '<div class="dgh">가까운 작품들이 흔히 가진 것 <small>내 소설에는 없는 선택지</small></div><div class="dgchips">'
-    + r.common_missing.map(function(d){ return '<button type="button" class="dgchip o dglink" data-gwlink="' + esc(d.id) + '" title="유형별 인기작에서 보기">' + esc(lab(d.id)) + ' <i>' + d.in_near + '/' + d.of + '</i></button>'; }).join("") + '</div>';
-  h += '<p class="dgnote">' + esc(r.note || "") + '</p>';
-  b.innerHTML = h;
-  [].forEach.call(b.querySelectorAll("[data-tab]"), function(x){ x.onclick = function(){ DG.tab = x.getAttribute("data-tab"); dgRender(); }; });
-  [].forEach.call(b.querySelectorAll("[data-reveal]"), function(x){ x.onclick = function(){ DG.reveal[x.getAttribute("data-reveal")] = 1; dgRender(); }; });
-  [].forEach.call(b.querySelectorAll("[data-gwlink]"), function(x){ x.onclick = function(){ gwShow(x.getAttribute("data-gwlink")); }; });
-  btn.innerHTML = '<button class="btn" id="dgAgain">다시 진단</button> <button class="btn" id="dgSave">MD로 저장</button> <button class="btn primary" id="dgApply">이 선택지로 조합 채우기</button>';
-  $("dgAgain").onclick = function(){ DG.step = "input"; $("dgState").textContent = ""; $("dgState").className = "aistate"; dgRender(); };
-  $("dgSave").onclick = dgSave; $("dgApply").onclick = dgApply;
+  if((J.absent || []).length) t += " 수집 자료에 없는 설정 " + J.absent.length + "개는 판단에서 뺐습니다.";
+  return t;
+}
+function dgSugHtml(r){
+  var lab = dgLabeler(r), sg = r.suggest || [];
+  if(!sg.length) return '<div class="ex">계산으로 따로 추천할 바꾸기는 없습니다. 궁금한 점이나 바꾸고 싶은 점을 아래 입력칸에 적어 주세요.</div>';
+  return '<div class="ex"><div class="mh">이렇게 바꿔 보세요 · 같은 칸에서 반응이 더 좋은 설정</div>' + sg.map(function(x){
+    return '<div class="dgsug">' + (x.from ? '<span>' + esc(lab(x.from)) + '</span><span class="ar">→</span>' : '<span class="ar">더하기</span>') + '<b>' + esc(lab(x.to)) + '</b>'
+      + '<span class="gain">반응 ' + (x.pop_from == null ? "–" : Math.round(x.pop_from)) + ' → ' + Math.round(x.pop_to) + '</span><button type="button" data-swap="' + esc((x.from || "") + "|" + x.to) + '">바꿔 보기</button><small>' + esc(x.why) + '</small></div>';
+  }).join("") + '</div>';
+}
+function dgIntro(r){
+  var J = r.judge, lab = dgLabeler(r);
+  var h = J ? '<div class="mh">종합 판단</div><div class="vd">' + esc(dgVerdict(J)) + '</div>' + esc(dgSay(J, lab)) : '<div class="mh">진단 결과</div>판단 기준이 없는 예전 결과입니다. 다시 진단하면 판단과 추천을 볼 수 있습니다.';
+  h += DG.expl ? '<div class="ex"><div class="mh">Claude의 설명' + (DG.model ? ' · ' + esc(DG.model) : '') + '</div>' + dgMd(DG.expl) + '</div>' : (DG.explErr ? '<div class="ex">' + esc(DG.explErr) + '</div>' : '');
+  return h + (J ? dgSugHtml(r) : '');
+}
+function dgWorks(r){
+  var all = [];
+  DG_SRC.forEach(function(x){ var v = r.near && r.near[x[0]]; if(v) v.works.forEach(function(w){ all.push({ w: w, b: x[0], name: x[1] }); }); });
+  var ratio = function(x){ return x.w.shared.length / Math.max(1, x.w.n_theirs || 1); };
+  var care = all.slice().sort(function(a, c){ return c.w.shared.length - a.w.shared.length || ratio(c) - ratio(a); }).slice(0, 2);
+  var ref = all.filter(function(x){ return (x.w.pop_pct || 0) >= 70 && care.indexOf(x) < 0; }).sort(function(a, c){ return c.w.shared.length - a.w.shared.length || c.w.pop_pct - a.w.pop_pct; }).slice(0, 2);
+  return { care: care, ref: ref, all: all };
+}
+function dgWorkHtml(x, lab, isCare){
+  var w = x.w, shown = DG.reveal[w.id];
+  return '<div class="dgwk"><div class="mt"><span>' + esc(x.name) + (w.year ? ' · ' + w.year : '') + (w.pop_pct != null ? ' · 인기 상위 ' + Math.max(1, 100 - w.pop_pct) + '%' : '') + '</span>'
+    + (shown ? '<span class="tt">' + esc(w.title || "(제목 없음)") + (w.url && /^https:\/\//.test(w.url) ? '<a href="' + esc(w.url) + '" target="_blank" rel="noopener">원문 보기</a>' : '') + '</span>' : '<button type="button" class="rv" data-reveal="' + esc(w.id) + '">' + DG_EYE + '제목 보기</button>') + '</div>'
+    + '<b>' + w.shared.length + '개 겹침</b> ' + esc(w.shared.map(lab).join(", ")) + (isCare && w.n_theirs ? ' <span style="color:var(--text-3)">(그 작품 설정 ' + w.n_theirs + '개 중)</span>' : '') + '</div>';
+}
+function dgPanel(r){
+  var J = r.judge, lab = dgLabeler(r);
+  if(!J) return '<p class="dgnote">판단 기준이 없는 예전 결과입니다. 아래의 \'다시 진단\'을 눌러 주세요.</p>';
+  var pos = dgPos(J), R = J.rules, f = J.familiar;
+  var h = '<div class="dgh">지금 상태 <small>' + esc(dgVerdict(J)) + (J.overlap.level !== "낮음" ? ' · 겹침 위험 ' + esc(J.overlap.level) : '') + '</small></div>'
+    + '<div class="dggauge" aria-hidden="true">' + DG_STOPS.map(function(x, i){ return '<i class="' + (i === 0 || i === 4 ? 'end' : '') + (i === pos ? ' on' : '') + '"></i>'; }).join("") + '</div>'
+    + '<div class="dggl">' + DG_STOPS.map(function(x, i){ return '<span class="' + (i === pos ? 'on' : '') + '">' + x + '</span>'; }).join("") + '</div>';
+  var crit = [
+    ["익숙한 설정", f.n + "/" + f.of, f.of && f.n / f.of < R.familiar_min ? ["warn", "적음"] : ["ok", "좋음"], "수집 작품의 " + R.common_share + "% 이상에 나오는 설정입니다. " + Math.round(R.familiar_min * 100) + "%는 넘어야 합니다"],
+    ["차별점", J.rare.n + "개", !J.rare.n ? ["warn", "없음"] : J.rare.n >= R.rare_many ? ["warn", "조금 많음"] : ["ok", "알맞음"], "드물거나 비슷한 작품에 거의 없는 설정입니다. 1~2개가 알맞습니다"],
+    ["독자 반응", J.demand.avg == null ? "–" : String(Math.round(J.demand.avg)), J.demand.level === "높음" ? ["ok", "높음"] : J.demand.level === "낮음" ? ["warn", "낮음"] : ["mid", J.demand.level || "모름"], "그 설정을 쓴 작품들의 인기 백분위입니다(50이 중간, " + R.pop_high + " 이상이면 높음)"],
+    ["겹침 위험", J.overlap.level, J.overlap.level === "낮음" ? ["ok", "안전"] : ["warn", J.overlap.level], "가장 닮은 작품과 " + J.overlap.shared + "개 겹칩니다(그 작품 설정 " + J.overlap.of_theirs + "개 중)"]];
+  h += '<div class="dgcrit">' + crit.map(function(c){ return '<div><div class="k">' + c[0] + '</div><div class="v">' + esc(c[1]) + ' <span class="dgpill ' + c[2][0] + '">' + esc(c[2][1]) + '</span></div><div class="d">' + esc(c[3]) + '</div></div>'; }).join("") + '</div>';
+  var rows = {}; J.rows.forEach(function(x){ rows[x.id] = x; });
+  h += '<div class="dgh">내 설정 ' + (r.mine || []).length + '개 <small>노랑 = 차별점 · 숫자 = 독자 반응 · 누르면 유형별 인기작</small></div><div class="dgchips">'
+    + (r.mine || []).map(function(m){ var x = rows[m.id];
+        if(!x) return '<span class="dgchip x" title="수집 자료에 없는 설정이라 판단에서 뺐습니다">' + esc(lab(m.id)) + '</span>';
+        return '<button type="button" class="dgchip dglink' + (x.rare ? ' a' : '') + '" data-gwlink="' + esc(m.id) + '" title="' + esc("수집 작품의 " + x.share + "%에 나옴" + (x.pop != null ? " · 독자 반응 " + Math.round(x.pop) : "") + (x.rare ? " · 차별점" : " · 익숙한 설정")) + '">' + esc(lab(m.id)) + (x.pop != null ? ' <i>' + Math.round(x.pop) + '</i>' : '') + '</button>'; }).join("") + '</div>';
+  var W = dgWorks(r);
+  h += '<div class="dgh">참고할 작품 <small>비슷하면서 인기 상위 30%에 드는 작품</small></div>' + (W.ref.length ? W.ref.map(function(x){ return dgWorkHtml(x, lab); }).join("") : '<p class="dgnote">비슷하면서 인기 상위 30%에 드는 작품이 없습니다.</p>');
+  h += '<div class="dgh">조심할 작품 <small>설정이 가장 많이 겹치는 작품</small></div>' + (W.care.length ? W.care.map(function(x){ return dgWorkHtml(x, lab, true); }).join("") : '<p class="dgnote">설정이 두 개 이상 겹치는 작품이 없습니다.</p>');
+  h += '<details class="dgmore" id="dgMore"' + (DG.more ? ' open' : '') + '><summary>자료별 가까운 작품 모두 보기</summary>' + dgNearHtml(r, lab) + '</details>';
+  return h + '<p class="dgnote">' + esc(r.note || "") + ' 판단 기준은 수집 자료에서 잰 경향이며, 성공을 예측하지는 않습니다.</p>';
+}
+function dgNearHtml(r, lab){
+  var near = r.near || {}, tabs = DG_SRC.filter(function(x){ return near[x[0]] && near[x[0]].works.length; }), h = "";
+  if(!tabs.length) return '<p class="dgnote">수집 작품 가운데 선택지가 두 개 이상 겹치는 작품이 없습니다.</p>';
+  if(!DG.tab || !near[DG.tab]) DG.tab = tabs[0][0];
+  h += '<div class="dgtabs" style="margin-top:10px">' + tabs.map(function(x){ return '<button type="button" data-tab="' + x[0] + '" aria-pressed="' + (DG.tab === x[0]) + '">' + x[1] + '<span>' + num(near[x[0]].candidates) + '</span></button>'; }).join("") + '</div>';
+  near[DG.tab].works.forEach(function(w){
+    var shown = DG.reveal[w.id];
+    h += '<div class="dgw"><div class="sc">' + w.shared.length + '개</div><div class="bd"><div class="mt">'
+      + (shown ? '<span class="tt">' + esc(w.title || "(제목 없음)") + (w.url && /^https:\/\//.test(w.url) ? '<a href="' + esc(w.url) + '" target="_blank" rel="noopener">원문 보기</a>' : '') + '</span>' : '<button type="button" class="rv" data-reveal="' + esc(w.id) + '">' + DG_EYE + '제목 보기</button>')
+      + '<span>' + (w.year || "") + (w.pop_pct != null ? (w.year ? " · " : "") + "인기 상위 " + Math.max(1, 100 - w.pop_pct) + "%" : "") + '</span></div>'
+      + '<div class="dgchips">' + w.shared.map(function(id){ return '<span class="dgchip g">' + esc(lab(id)) + '</span>'; }).join("")
+      + w.only_theirs.slice(0, 3).map(function(id){ return '<span class="dgchip o" title="그 작품에만 있는 선택지">' + esc(lab(id)) + '</span>'; }).join("") + '</div></div></div>';
+  });
+  return h + (/^en/.test(DG.tab) ? '<p class="dgnote">AniList·MangaDex는 작품마다 태그가 적어서 선택지가 2~3개만 겹치는 경우가 많습니다. 참고로만 보세요.</p>' : '');
+}
+function dgBind(root){
+  [].forEach.call(root.querySelectorAll("[data-tab]"), function(x){ x.onclick = function(){ DG.tab = x.getAttribute("data-tab"); dgPanelOnly(); }; });
+  [].forEach.call(root.querySelectorAll("[data-reveal]"), function(x){ x.onclick = function(){ DG.reveal[x.getAttribute("data-reveal")] = 1; dgPanelOnly(); }; });
+  [].forEach.call(root.querySelectorAll("[data-gwlink]"), function(x){ x.onclick = function(){ gwShow(x.getAttribute("data-gwlink")); }; });
+  [].forEach.call(root.querySelectorAll("[data-swap]"), function(x){ x.onclick = function(){ var v = x.getAttribute("data-swap").split("|"); dgSwap(v[0], v[1]); }; });
+  [].forEach.call(root.querySelectorAll("[data-undo]"), function(x){ x.onclick = function(){ dgUndo(+x.getAttribute("data-undo")); }; });
+  var more = root.querySelector("#dgMore"); if(more) more.addEventListener("toggle", function(){ DG.more = more.open; });
+}
+function dgPanelOnly(){ var p = $("dgPanel"); if(!p) return; var top = p.scrollTop; p.innerHTML = dgPanel(DG.res || {}); dgBind(p); p.scrollTop = top; }
+// 대화에 메시지를 더하고, 지난 결과로 다시 열 수 있게 저장한다
+function dgPush(m){
+  DG.chat.push(m); if(DG.chat.length > 60) DG.chat = DG.chat.slice(-60);
+  var c = $("dgChat"); if(c){ var d = document.createElement("div"); d.innerHTML = dgMsgHtml(m); var el = d.firstChild; c.appendChild(el); dgBind(el); c.scrollTop = c.scrollHeight; }
+  dgKeep();
+}
+function dgKeep(){ if(!DG.last) return; DG.last.opts = DG.opts; DG.last.chat = DG.chat.slice(-40); lsSet(DGR, JSON.stringify(DG.last)); }
+function dgDiffHtml(a, b, oldOpts, newOpts){
+  var L = {}, k; for(k in (a.labels || {})) L[k] = a.labels[k]; for(k in (b.labels || {})) L[k] = b.labels[k];
+  var lab = dgLabeler({ labels: L }), A = a.judge, B = b.judge;
+  var gone = oldOpts.filter(function(o){ return newOpts.indexOf(o) < 0; }), added = newOpts.filter(function(o){ return oldOpts.indexOf(o) < 0; });
+  var h = '<div class="mh">바꾼 설정</div>' + (gone.length ? esc(gone.map(lab).join(", ")) + ' → ' : '') + (added.length ? '<b>' + esc(added.map(lab).join(", ")) + '</b>' : '(뺌)');
+  if(!A || !B) return h;
+  var ch = function(name, x, y, good){ return '<span>' + name + ' ' + (x === y ? esc(String(y)) + ' 그대로' : esc(String(x)) + '→<b>' + esc(String(y)) + '</b>') + '</span>'; };
+  var dm = function(J){ return J.demand.avg == null ? "–" : Math.round(J.demand.avg); };
+  h += '<div class="dgdiff">' + ch("종합", dgVerdict(A), dgVerdict(B)) + ch("익숙한 설정", A.familiar.n + "/" + A.familiar.of, B.familiar.n + "/" + B.familiar.of) + ch("차별점", A.rare.n, B.rare.n) + ch("독자 반응", dm(A), dm(B)) + ch("겹침 위험", A.overlap.level, B.overlap.level) + '</div>';
+  var msg = dgVerdict(A) === dgVerdict(B) ? "종합 판단은 그대로입니다." : "종합 판단이 '" + dgVerdict(A) + "'에서 '" + dgVerdict(B) + "'(으)로 바뀌었습니다.";
+  var lost = added.filter(function(o){ return (B.absent || []).indexOf(o) >= 0; });
+  if(lost.length) msg += " 새로 넣은 " + lost.map(lab).join(", ") + "은(는) 수집 자료에 없어 판단에 쓰지 못했습니다.";
+  return h + msg;
+}
+// 설정을 바꿔 다시 계산한다(AI 없음). 바꾸기 전 상태는 DG.hist 에 두어 되돌릴 수 있게 한다
+function dgChange(newOpts, say){
+  if(DG.running || busy){ toast("다른 작업이 끝난 뒤에 다시 눌러 주세요"); return Promise.resolve(false); }
+  var prev = { opts: DG.opts.slice(), res: DG.res };
+  DG.running = true; busy = true; $("dgState").className = "aistate"; $("dgState").textContent = "다시 계산하는 중입니다";
+  var end = function(){ DG.running = false; busy = false; };
+  return dgFetch(newOpts).then(function(res){
+    end(); $("dgState").textContent = "";
+    DG.hist = DG.hist || []; DG.hist.push(prev); if(DG.hist.length > 30) DG.hist.shift();
+    DG.opts = newOpts; DG.res = res;
+    dgPush({ ai: true, html: (say ? dgMd(say) + '<div class="ex">' : '<div>') + dgDiffHtml(prev.res, res, prev.opts, newOpts) + ' <button type="button" class="lnk" data-undo="' + (DG.hist.length - 1) + '">바꾸기 전으로 되돌리기</button></div>' + (res.judge ? dgSugHtml(res) : '') });
+    dgPanelOnly(); return true;
+  }).catch(function(e){ end(); dgErr(String(e.message || e)); return false; });
+}
+function dgSwap(from, to){
+  var r = DG.res || {}, lab = dgLabeler(r), L = r.labels || {}, valid = dgIds();
+  if(!valid[to]) return toast("이 선택지는 지금 뷰어에 없습니다");
+  // 진단 결과의 id는 같은 선택지를 하나로 센 대표 id일 수 있으므로, 칸과 이름이 같은 것도 함께 뺀다
+  var same = function(o){ return o === from || (from && L[from] && valid[o] === L[from].slot && lab(o) === lab(from)); };
+  var next = DG.opts.filter(function(o){ return !same(o); }); if(next.indexOf(to) < 0) next.push(to);
+  dgPush({ ai: false, text: from ? "'" + lab(from) + "' 대신 '" + lab(to) + "' 넣어 보기" : "'" + lab(to) + "' 더해 보기" });
+  dgChange(next);
+}
+function dgUndo(i){
+  var h = DG.hist && DG.hist[i]; if(!h) return toast("되돌릴 기록이 없습니다");
+  if(DG.running || busy) return toast("다른 작업이 끝난 뒤에 다시 눌러 주세요");
+  var cur = { opts: DG.opts.slice(), res: DG.res };
+  DG.hist.push(cur); DG.opts = h.opts.slice(); DG.res = h.res;
+  dgPush({ ai: true, html: '<div class="mh">되돌렸습니다</div>' + dgDiffHtml(cur.res, h.res, cur.opts, DG.opts) + ' <button type="button" class="lnk" data-undo="' + (DG.hist.length - 1) + '">다시 앞의 상태로</button>' });
+  dgPanelOnly();
+}
+function dgOptLines(){
+  var gname = {}; (D.groups || []).forEach(function(g){ gname[g.id] = g.name; });
+  return D.slots.map(function(s){
+    var os = s.options.filter(function(o){ return !o.custom && !o.preset; }), seen = {};
+    os = os.filter(function(o){ if(seen[o.label]) return false; seen[o.label] = 1; return true; });
+    return "- " + s.id + " (" + (gname[s.group] ? gname[s.group] + " · " : "") + s.name + "): " + os.map(function(o){ return o.id + "=" + o.label; }).join(" / ");
+  }).join("\n");
+}
+function dgJudgeText(r){
+  var J = r.judge, lab = dgLabeler(r); if(!J) return "(판단 없음)";
+  return ["- 종합: " + dgVerdict(J), "- 익숙한 설정(수집 작품의 " + J.rules.common_share + "% 이상): " + J.familiar.n + "/" + J.familiar.of + " — " + J.familiar.ids.map(lab).join(", "),
+    "- 차별점(드물거나 비슷한 작품에 드묾, 1~2개가 알맞음): " + J.rare.n + "개 — " + (J.rare.ids.map(lab).join(", ") || "없음"),
+    "- 독자 반응(설정을 쓴 작품들의 인기 백분위 평균, 50이 중간): " + (J.demand.avg == null ? "모름" : Math.round(J.demand.avg)) + " (" + (J.demand.level || "") + ")",
+    "- 겹침 위험: " + J.overlap.level + " (가장 닮은 작품과 " + J.overlap.shared + "개 겹침, 그 작품 설정 " + J.overlap.of_theirs + "개 중)",
+    "- 수집 자료에 없어 판단에서 뺀 설정: " + ((J.absent || []).map(lab).join(", ") || "없음")].join("\n");
+}
+function dgChatPrompt(text){
+  var r = DG.res || {}, lab = dgLabeler(r), valid = dgIds();
+  var cur = DG.opts.map(function(q){ var sl = SLOT[valid[q]]; return "- " + q + " = " + lab(q) + " (" + (sl ? sl.name : valid[q]) + ")"; }).join("\n");
+  var sug = (r.suggest || []).map(function(x){ return "- " + (x.from ? lab(x.from) + " → " : "더하기: ") + lab(x.to) + " (" + x.why + ")"; }).join("\n") || "- 없음";
+  var hist = DG.chat.slice(-6).map(function(m){ return (m.ai ? "Claude: " : "사용자: ") + (m.ai ? dgStrip(m.html) : m.text).slice(0, 500); }).join("\n");
+  return ["너는 사용자가 쓴 BL 소설의 설정을 함께 다듬는 도우미다. 사용자의 소설을 수집 작품 약 6만 편(일본 소설, 만화)과 태그로 비교한 진단 결과가 아래에 있다.", "",
+    "[지금 설정] 칸id:선택지id = 이름 (칸)", cur, "", "[판단]", dgJudgeText(r), "", "[계산으로 나온 바꾸기 추천]", sug, "",
+    "[최근 대화]", hist, "", "[사용자의 말]", text, "",
+    "[선택지 목록] 칸 id (구역 · 칸 이름): 선택지id=이름 / …", dgOptLines(), "",
+    "규칙",
+    "1. 사용자가 설정을 바꾸거나 더하거나 빼라고 하면 change에 적는다. id는 '칸id:선택지id' 형식이고, 더하는 것은 [선택지 목록]에 있는 것만 쓴다. 한 칸에는 2개까지만 둔다.",
+    "2. 사용자가 무엇을 바꿀지 맡기면(예: 차별점을 하나 줄여 줘) 판단과 추천을 근거로 직접 골라 바꾼다.",
+    "3. 질문이거나 바꿀 것이 없으면 change의 두 목록을 비운다.",
+    "4. say는 높임말 2~4문장이다. 무엇을 왜 바꿨는지, 또는 질문의 답을 쓴다. 바꾼 뒤의 숫자는 화면이 다시 계산해 보여 주므로 짐작해 쓰지 않는다. 판단 숫자는 위 표에 있는 것만 쓴다.",
+    "5. 등장인물은 모두 성인이고, 성적인 묘사는 쓰지 않는다.", "",
+    "출력은 아래 형식의 JSON 하나뿐이다.",
+    '{"say":"사용자에게 할 말","change":{"remove":["칸id:선택지id"],"add":["칸id:선택지id"]}}'].join("\n");
+}
+function dgAskAI(text){
+  if(!text) return;
+  if(DG.running || busy) return dgErr((BUSY_LABEL ? BUSY_LABEL.replace(/ 중입니다$/, " 중") : "AI가 다른 글을 쓰는 중") + "입니다. 끝난 뒤에 다시 보내 주세요");
+  var dm = dgModel();
+  if(dm === "gemini" && !getKey()) return dgErr("Gemini는 키가 있어야 쓸 수 있습니다. '다시 진단'에서 진단에 쓸 모델을 Claude로 골라 주세요");
+  $("dgAsk").value = ""; dgPush({ ai: false, text: text });
+  busy = true; DG.running = true; $("dgSend").disabled = true;
+  var pg = startProg($("dgState"), "diagChat", "Claude가 답하는 중입니다", dm), valid = dgIds();
+  var end = function(){ busy = false; DG.running = false; if($("dgSend")) $("dgSend").disabled = false; };
+  callAI(dgChatPrompt(text), dm).then(function(v){
+    pg.done(true); pg = null; end(); $("dgState").textContent = ""; $("dgState").className = "aistate";
+    var r; try{ r = parseJSON(v.text); }catch(e){ r = { say: String(v.text || "").trim() }; }
+    var say = typeof r.say === "string" && r.say.trim() ? r.say.trim() : "답을 읽지 못했습니다. 다시 말씀해 주세요.";
+    var c = isObj(r.change) ? r.change : {};
+    var q = function(list){ return Array.isArray(list) ? dgQualify(list.filter(function(x){ return typeof x === "string"; }), valid) : []; };
+    var rm = q(c.remove), add = q(c.add);
+    var next = DG.opts.filter(function(o){ return rm.indexOf(o) < 0; }); add.forEach(function(o){ if(next.indexOf(o) < 0) next.push(o); });
+    var same = next.length === DG.opts.length && next.every(function(o){ return DG.opts.indexOf(o) >= 0; });
+    if(same || next.length < 2){ dgPush({ ai: true, html: dgMd(say) + (next.length < 2 && !same ? '<div class="ex">설정이 두 개보다 적어지면 비교할 수 없어서 바꾸지 않았습니다.</div>' : '') }); return; }
+    dgChange(next, say);
+  }).catch(function(err){ if(pg) pg.done(false); end(); dgErr(err && err.stopped ? "중단했습니다" : String((err && err.message) || err)); });
+}
+// 줄거리 비교(표절 점검): 설정이 가장 많이 겹치는 작품의 원자료 줄거리와 내 소설을 Claude가 비교한다. 이때만 수집 작품의 줄거리를 Claude에 보낸다
+function dgPlag(){
+  if(DG.running || busy) return dgErr("다른 작업이 끝난 뒤에 다시 눌러 주세요");
+  var text = (DG.text || (function(){ try{ return localStorage.getItem(DGD) || ""; }catch(e){ return ""; } })()).trim();
+  if(text.length < 200) return dgErr("비교할 소설 원문이 없습니다. '다시 진단'에서 소설을 넣은 뒤 진단해 주세요");
+  var r = DG.res || {}, lab = dgLabeler(r), W = dgWorks(r);
+  var pick = W.all.slice().sort(function(a, c){ return c.w.shared.length - a.w.shared.length || c.w.similarity - a.w.similarity; }).slice(0, 8);
+  if(!pick.length) return dgErr("설정이 겹치는 작품이 없어 비교할 줄거리가 없습니다");
+  var dm = dgModel(); if(dm === "gemini" && !getKey()) return dgErr("Gemini는 키가 있어야 쓸 수 있습니다");
+  busy = true; DG.running = true; var pg = null;
+  var end = function(){ busy = false; DG.running = false; };
+  dgPush({ ai: false, text: "줄거리 비교(표절 점검)" });
+  $("dgState").className = "aistate"; $("dgState").textContent = "가까운 작품의 줄거리를 찾는 중입니다";
+  fetch("/api/diagnose", { method: "POST", headers: { "Content-Type": "application/json", "X-Viewer-Token": TOKEN }, body: JSON.stringify({ synopsis: pick.map(function(x){ return x.w.id; }) }) })
+  .then(function(q){ return q.json().then(function(j){ if(!q.ok) throw new Error(j.error || "줄거리를 읽지 못했습니다"); return j.synopsis || {}; }); }, function(){ throw new Error("연결 프로그램이 꺼져 있습니다"); })
+  .then(function(syn){
+    var got = pick.filter(function(x){ return (syn[x.w.id] || "").length >= 40; }).slice(0, 4);
+    if(!got.length) throw new Error("가까운 작품들의 원자료에 줄거리가 없어 비교하지 못했습니다");
+    var nm = "ABCD", src = text.length > 14000 ? text.slice(0, 10000) + "\n\n…(중간 생략)…\n\n" + text.slice(-4000) : text;
+    DG.plagMap = got.map(function(x, i){ return "작품 " + nm[i] + " = " + x.name + (x.w.year ? " · " + x.w.year : "") + " · 설정 " + x.w.shared.length + "개 겹침"; });
+    var prompt = ["아래는 사용자가 쓴 BL 소설과, 설정이 많이 겹치는 수집 작품들의 공개 줄거리다. 사용자는 자기 소설이 기존 작품을 베낀 것처럼 보이지 않는지 점검하고 싶어 한다.", "",
+      "[사용자의 소설]", src, "",
+      got.map(function(x, i){ return "[작품 " + nm[i] + "] 겹친 설정: " + x.w.shared.map(lab).join(", ") + "\n" + syn[x.w.id]; }).join("\n\n"), "",
+      "작품마다 아래를 쓴다.",
+      "- 닮음 정도: 낮음 / 주의 / 높음 중 하나. 설정(직업, 관계 구도, 장르 관습)만 같은 것은 '낮음'이다. 사건의 순서, 핵심 장면, 인물 관계의 전개, 결말이 구체적으로 같을 때만 '주의'나 '높음'이다.",
+      "- 닮은 점과 다른 점을 한두 문장으로.",
+      "맨 끝에 한두 문장으로 전체 정리와, 닮음이 '주의' 이상이면 무엇을 바꾸면 좋을지 쓴다.",
+      "규칙: 높임말로 쓴다. 작품 제목은 쓰지 않고 '작품 A'처럼 부른다. 줄거리는 원문이 일본어나 영어일 수 있다. 이것은 법적 판단이 아니라 참고용 점검이라는 점을 마지막에 한 번 밝힌다. 성적인 묘사는 쓰지 않는다.",
+      "형식: '**작품 A · 닮음 정도**' 줄로 시작하는 짧은 문단을 작품마다 하나씩 쓰고, 마지막에 정리 문단을 쓴다."].join("\n");
+    pg = startProg($("dgState"), "diagPlag", "줄거리를 비교하는 중입니다", dm);
+    return callAI(prompt, dm);
+  }).then(function(v){
+    if(pg){ pg.done(true); pg = null; } end(); $("dgState").textContent = ""; $("dgState").className = "aistate";
+    dgPush({ ai: true, html: '<div class="mh">줄거리 비교 · 설정이 가장 많이 겹치는 작품 ' + DG.plagMap.length + '편</div><div style="font-size:12.5px;color:var(--text-3);margin-bottom:6px">' + esc(DG.plagMap.join(" / ")) + '</div>' + dgMd(String(v.text || "").trim()) });
+  }).catch(function(err){ if(pg) pg.done(false); end(); dgErr(err && err.stopped ? "중단했습니다" : String((err && err.message) || err)); });
 }
 // 소설 파일 넣기(2026-12-19 사용자 요청): '파일 불러오기' 버튼이나, 서랍 어디에든 .md·.txt 파일을 끌어다 놓으면 입력칸에 넣는다
 function dgReadFile(f){
@@ -2016,12 +2290,7 @@ function dgCount(){
 }
 function dgTagPrompt(text){
   var src = text.length > DG_MAX ? text.slice(0, 24000) + "\n\n…(중간 생략)…\n\n" + text.slice(-10000) : text;
-  var gname = {}; (D.groups || []).forEach(function(g){ gname[g.id] = g.name; });
-  var lines = D.slots.map(function(s){
-    var os = s.options.filter(function(o){ return !o.custom && !o.preset; }), seen = {};
-    os = os.filter(function(o){ if(seen[o.label]) return false; seen[o.label] = 1; return true; });
-    return "- " + s.id + " (" + (gname[s.group] ? gname[s.group] + " · " : "") + s.name + "): " + os.map(function(o){ return o.id + "=" + o.label; }).join(" / ");
-  }).join("\n");
+  var lines = dgOptLines();
   return ["아래는 사용자가 직접 쓴 BL 소설이다. 이 소설에 해당하는 선택지를 [선택지 목록]에서 골라 id로 답해 줘.", "",
     "[사용자의 소설]", src, "",
     "[선택지 목록] 칸 id (구역 · 칸 이름): 선택지id=이름 / …", lines, "",
@@ -2047,7 +2316,8 @@ function dgExplainPrompt(r){
     "[내 소설의 선택지]", mine, "", "[자료별 가까운 작품]", near, "",
     "[차별점: 가까운 작품들에는 드문 내 선택지]", (r.distinct || []).map(function(d){ return "- " + lab(d.id) + " (가까운 " + d.of + "편 중 " + d.in_near + "편)"; }).join("\n") || "- 없음", "",
     "[가까운 작품들이 흔히 가졌는데 내 소설에는 없는 것]", (r.common_missing || []).map(function(d){ return "- " + lab(d.id) + " (" + d.of + "편 중 " + d.in_near + "편)"; }).join("\n") || "- 없음", "",
-    "쓸 내용: 1) 가장 가까운 유형을 선택지 이름으로 2) 비슷한 작품이 어느 자료에 몰려 있는지 3) 차별점 4) 강조하거나 보완할 점 한두 가지.",
+    "[판단] 남들과 비슷하면서 차별점이 있는지를 본다. 화면에는 이 판단이 따로 보인다.", dgJudgeText(r), "",
+    "쓸 내용: 1) 가장 가까운 유형을 선택지 이름으로 2) 비슷한 작품이 어느 자료에 몰려 있는지 3) 판단의 이유를 소설의 내용과 이어서(왜 익숙하고 어디가 다른지) 4) 강조하거나 보완할 점 한두 가지. 판단을 그대로 되풀이하지 않는다.",
     "규칙: 4~6문장의 문단 하나로 쓴다. 제목이나 목록을 쓰지 않는다. 작품 제목과 고유명사는 쓰지 않는다(표에 없다). 숫자는 표에 있는 것만 쓴다. 가장 중요한 선택지 이름 두세 개만 **굵게** 표시한다. 높임말(~습니다)로 쓴다."].join("\n");
 }
 function dgFetch(ids, retried, signal){
@@ -2079,7 +2349,7 @@ function dgRun(){
     if(isObj(r.opts)) for(var sk in r.opts) (Array.isArray(r.opts[sk]) ? r.opts[sk] : [r.opts[sk]]).forEach(function(id){ if(typeof id !== "string") return; var q = valid[id] && id.indexOf(sk + ":") === 0 ? id : sk + ":" + id; if(valid[q] && ids.indexOf(q) < 0) ids.push(q); });
     else ids = dgQualify(Array.isArray(r.opts) ? r.opts : [], valid);   // 칸 없이 목록으로 답한 경우
     if(ids.length < 2) throw new Error("소설에서 선택지를 거의 찾지 못했습니다. 줄거리를 더 자세히 붙여 넣어 주세요");
-    DG.opts = ids; DG.chars = text.length; DG.tagNote = typeof r.note === "string" ? r.note : "";
+    DG.opts = ids; DG.chars = text.length; DG.text = text; DG.tagNote = typeof r.note === "string" ? r.note : "";
     $("dgState").className = "aistate"; $("dgState").textContent = "수집 작품과 겹침을 계산하는 중입니다(2/3)";
     var run = newRun(false); $("dgStop").hidden = false; BUSY_LABEL = "수집 작품과 겹침을 계산하는 중입니다";   // 계산 단계에서도 중단할 수 있게 한다(처음에는 색인을 읽느라 몇 초 걸린다)
     var off = function(){ $("dgStop").hidden = true; if(RUN === run) RUN = null; BUSY_LABEL = ""; };
@@ -2090,7 +2360,7 @@ function dgRun(){
     return callAI(dgExplainPrompt(res), dm).then(function(v){ pg.done(true); pg = null; DG.expl = v.text; DG.model = v.model; DG.explErr = ""; return v; },
       function(err){ if(pg){ pg.done(false); pg = null; } DG.expl = ""; DG.explErr = err && err.stopped ? "설명문 쓰기를 중단했습니다. 계산 결과만 보여 드립니다." : "설명문을 쓰지 못했습니다(" + String(err.message || err) + "). 계산 결과만 보여 드립니다."; return null; });
   }).then(function(v){
-    finish(); DG.at = new Date().toISOString(); DG.step = "result";
+    finish(); DG.at = new Date().toISOString(); DG.step = "result"; DG.chat = []; DG.hist = []; DG.more = false;
     DG.last = { opts: DG.opts, expl: DG.expl || "", model: DG.model || "", at: DG.at, chars: DG.chars }; lsSet(DGR, JSON.stringify(DG.last));
     $("dgState").className = "aistate"; $("dgState").textContent = Math.round((Date.now() - t0) / 1000) + "초 걸렸습니다" + (v && v.usage ? " · " + usageText(v.usage) : "") + (DG.tagNote ? " · 분류 메모: " + DG.tagNote : "");
     dgRender();
@@ -2111,6 +2381,8 @@ function dgShowLast(){
   dgFetch(opts).then(function(res){
     done(); if(DG.running || DG.step !== "input") return;
     DG.res = res; DG.opts = opts; DG.expl = l.expl; DG.model = l.model; DG.at = l.at; DG.chars = l.chars; DG.explErr = ""; DG.reveal = {}; DG.tab = ""; DG.step = "result";
+    DG.chat = Array.isArray(l.chat) ? l.chat.filter(function(m){ return isObj(m) && (m.ai ? typeof m.html === "string" : typeof m.text === "string"); }) : []; DG.hist = []; DG.more = false;
+    DG.chat.forEach(function(m){ if(m.ai) m.html = m.html.replace(/<button[^>]*data-undo[^>]*>[^<]*<\/button>/g, ""); });   // 되돌리기 기록은 저장하지 않으므로 버튼을 뺀다
     $("dgState").textContent = ""; dgRender();
   }).catch(function(err){ done(); dgErr(String(err.message || err)); });
 }
@@ -2127,11 +2399,11 @@ function dgApply(){
 }
 function dgSave(){
   var r = DG.res || {}, lab = dgLabeler(r);
-  var md = ["# 내 소설 진단 (" + localStamp(DG.at || new Date().toISOString()) + ")", "", DG.expl ? DG.expl : "(설명문 없음)", "",
+  var md = ["# 내 소설 진단 (" + localStamp(DG.at || new Date().toISOString()) + ")", "", "## 판단", dgJudgeText(r), "", "## 대화", (DG.chat || []).map(function(m){ return (m.ai ? "**Claude**: " : "**나**: ") + (m.ai ? dgStrip(m.html) : m.text); }).join("\n\n"), "",
     "## 내 소설의 선택지", (r.mine || []).map(function(m){ return "- " + lab(m.id); }).join("\n"), ""];
   DG_SRC.forEach(function(x){ var v = r.near && r.near[x[0]]; if(!v) return;
     md.push("## " + x[1] + " (후보 " + v.candidates + "편)");
-    v.works.forEach(function(w){ md.push("- " + Math.round(w.similarity * 100) + "점 · " + (w.title || "") + " (" + (w.year || "") + ") " + (w.url || "") + " · 겹침: " + w.shared.map(lab).join(", ")); });
+    v.works.forEach(function(w){ md.push("- " + w.shared.length + "개 겹침 · " + (w.title || "") + " (" + (w.year || "") + ") " + (w.url || "") + " · 겹침: " + w.shared.map(lab).join(", ")); });
     md.push(""); });
   if((r.common_missing || []).length) md.push("## 가까운 작품들이 흔히 가진 것", r.common_missing.map(function(d){ return "- " + lab(d.id) + " (" + d.in_near + "/" + d.of + ")"; }).join("\n"), "");
   md.push(r.note || "");
@@ -2149,8 +2421,8 @@ function gwGet(url){
 }
 function gwOpen(){
   // 진단 서랍이 인기작 화면의 오른쪽을 가리지 않게 먼저 닫는다(진단 중이면 그대로 둔다)
-  closeDrawer(); if(document.body.classList.contains("dgopen") && !(DG && DG.running)) dgClose();
-  document.body.classList.add("gwopen"); $("gw").setAttribute("aria-hidden", "false"); $("gw").inert = false; $("gw").scrollTop = 0;
+  closeDrawer(); if(document.body.classList.contains("dgopen") && !dgClose()) return;   // 진단하는 중이면 탭을 바꾸지 않는다(dgClose가 알려 준다)
+  document.body.classList.add("gwopen"); $("gw").setAttribute("aria-hidden", "false"); $("gw").inert = false; $("gw").querySelector(".gwin").scrollTop = 0;
   if(GW.sum){ gwRender(); return; }
   $("gwList").innerHTML = '<div class="gwempty">자료를 불러오는 중입니다</div>'; $("gwSide").innerHTML = ""; $("gwTabs").innerHTML = "";
   gwGet("/api/cards").then(function(j){ GW.sum = j; gwRender(); }).catch(function(e){ $("gwList").innerHTML = '<div class="gwempty">' + esc(e.message) + '</div>'; });
@@ -2184,7 +2456,7 @@ function gwRender(){
       + items.map(function(it){ var sl = SLOT[it.slot], none = !Object.keys(it.count).length;
           return '<button type="button" class="gwrow' + (none ? " none" : "") + '" data-gw="' + esc(it.id) + '" aria-pressed="' + (it.id === GW.sel) + '"><div><b>' + esc(it.label) + '</b><small>' + esc((sl ? sl.name : it.slot) + (none ? " · 수집 자료에 없음" : "")) + '</small></div><div class="gwbars">' + bar(gwPct(it.count, "jp", "jp18"), "#0B7A59") + bar(gwPct(it.count, "ao3", "ao3_18"), "var(--text-4)") + '</div></button>'; }).join("");
   }
-  [].forEach.call(document.querySelectorAll("#gwTabs [data-gwtab]"), function(b){ b.onclick = function(){ GW.tab = b.getAttribute("data-gwtab"); GW.sel = ""; gwRender(); $("gw").scrollTop = 0; }; });
+  [].forEach.call(document.querySelectorAll("#gwTabs [data-gwtab]"), function(b){ b.onclick = function(){ GW.tab = b.getAttribute("data-gwtab"); GW.sel = ""; gwRender(); $("gw").querySelector(".gwin").scrollTop = 0; }; });
   [].forEach.call(document.querySelectorAll("#gwList [data-gw]"), function(b){ b.onclick = function(){ gwSelect(b.getAttribute("data-gw")); }; });
   gwSide();
 }
@@ -2239,18 +2511,22 @@ function gwShow(id){
     var c = gwCanon(id), o = GW.sum.options[c], sl = o && SLOT[o.slot];
     if(!o) return toast("이 선택지는 수집 자료에 없습니다");
     GW.tab = sl ? sl.group : "now"; GW.sel = c; GW.bk = "";
-    dgClose(); gwOpen(); gwReveal(c);
+    gwOpen(); if(document.body.classList.contains("gwopen")) gwReveal(c);
   };
   if(GW.sum) go(); else gwGet("/api/cards").then(function(j){ GW.sum = j; go(); }).catch(function(e){ toast(e.message); });
 }
 $("btnGw").onclick = function(){ if(document.body.classList.contains("gwopen")) gwClose(); else gwOpen(); };
 $("gwClose").onclick = gwClose;
+// 위쪽 탭: 같은 큰 창 안에서 내 소설 진단과 유형별 인기작을 오간다
+[].forEach.call(document.querySelectorAll("[data-dx]"), function(b){ b.onclick = function(){ if(b.getAttribute("data-dx") === "gw") gwOpen(); else { gwClose(); dgOpen(); } }; });
+$("dxScrim").onclick = function(){ if(document.body.classList.contains("gwopen")) gwClose(); else dgClose(); };
 var _renderMain = render;
 render = function(){ _renderMain.apply(this, arguments); if(GW.sum && GW.tab === "now" && document.body.classList.contains("gwopen")) gwRender(); };   // 인기작 화면이 열린 채 왼쪽 바에서 조합을 바꾼 경우
 var DG_DOWN = false;   // 마지막으로 누른 곳이 진단 서랍 안인가
 document.addEventListener("pointerdown", function(e){ DG_DOWN = !!(e.target.closest && e.target.closest("#dg")); }, true);
 $("btnDiag").onclick = function(){ if(document.body.classList.contains("dgopen")) dgClose(); else dgOpen(); };
 $("dgClose").onclick = dgClose;
+$("gw").addEventListener("keydown", function(e){ if(e.key === "Escape"){ e.stopPropagation(); gwClose(); } });
 $("dgStop").onclick = stopAI;
 $("dg").addEventListener("keydown", function(e){ if(e.key === "Escape"){ e.stopPropagation(); dgClose(); } });
 $("imBack").onclick = function(){ imStep(1); };
@@ -3131,6 +3407,8 @@ $("file").onchange = function(e){
 function topLayer(){
   var open = ["rd","im","me","sv","wc","sp","cf"].map(function(id){ return $(id); }).filter(function(m){ return m && !m.hidden; });
   if(document.body.classList.contains("open")) open.push($("drawer"));
+  if(document.body.classList.contains("dgopen")) open.push($("dg"));
+  if(document.body.classList.contains("gwopen")) open.push($("gw"));
   open.sort(function(a, b){ return (+getComputedStyle(b).zIndex || 0) - (+getComputedStyle(a).zIndex || 0); });
   return open[0] || null;
 }

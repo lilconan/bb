@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>비교: 내 소설 진단 큰 창과 가까운 작품</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+
+:root{--green:#10AB7D;--green-2:#7DDCB3;--green-bg:#EDFAF6;--ink:#191F28;--text-2:#6B7684;--text-3:#8B95A1;--text-4:#B0B8C1;--line:#D1D6DB;--line-2:#E5E8EB;--gray-bg:#F5F6F8;--gray-bg-2:#F9FAFB;--shadow:0 4px 20px rgba(107,118,132,.2);--amber:#B7791F;--amber-bg:#FFF4DB;
+ --c-jp:#10AB7D;--c-jp18:#0B7A59;--c-en:#6B8AF2;--c-en18:#3F5BC4}
+*{box-sizing:border-box}
+body{margin:0;background:#EEF0F3;color:var(--ink);font:15px/1.5 Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+.page{max-width:1500px;margin:0 auto;padding:40px 32px 80px}
+.page h1{font-size:26px;margin:0 0 6px;letter-spacing:-.02em}
+.page>p{margin:0 0 10px;color:var(--text-2)}
+.page>p.note{font-size:13.5px;color:var(--text-3);margin-bottom:36px}
+.opt-s{margin-bottom:60px}
+.opt-s h2{font-size:20px;margin:0 0 4px} .opt-s h2 b{color:var(--green);margin-right:8px}
+.opt-s .why{margin:0 0 14px;color:var(--text-2);font-size:14.5px;max-width:980px}
+.frame{position:relative;aspect-ratio:16/10;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 6px 24px rgba(17,24,39,.12)}
+.vp{position:absolute;left:0;top:0;width:1440px;height:900px;transform-origin:0 0;display:grid;grid-template-columns:292px 1fr;overflow:hidden}
+svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- 왼쪽 바(실제 뷰어 모양) ---------- */
+.side{border-right:1px solid var(--line-2);padding:22px 16px 16px;display:flex;flex-direction:column;background:#fff;position:relative;z-index:1}
+.side>*+*{margin-top:18px}
+.brand{display:flex;gap:10px;align-items:center;padding:0 6px}
+.brand i{width:30px;height:30px;border-radius:9px;background:var(--green);display:grid;place-items:center;color:#fff;font-style:normal;font-weight:700}
+.brand b{display:block;font-size:15px} .brand span{display:block;font-size:12px;color:var(--text-3)}
+.starts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line-2);font-size:14px;font-weight:600;line-height:1.35}
+.tile svg{color:var(--green);width:20px;height:20px}
+.tile.wide{grid-column:1/3;flex-direction:row;align-items:center;padding:12px 14px}
+.tile.on{background:var(--green-bg);box-shadow:inset 0 0 0 1.5px var(--green)}
+.tile .new{margin-left:auto;font-size:11px;font-weight:700;color:var(--green)}
+.row{display:flex;align-items:center;gap:8px;padding:0 4px;font-size:13px;color:var(--text-2)}
+.row .seg{margin-left:auto;display:flex;border-radius:9px;background:var(--gray-bg);padding:2px}
+.row .seg span{font-size:11.5px;padding:3px 8px;border-radius:7px;color:var(--text-3)} .row .seg span.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.row .sel{margin-left:auto;font-size:12px;padding:5px 10px;border-radius:9px;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink)}
+.side h4{margin:0;padding:14px 6px 0;border-top:1px solid var(--line-2);font-size:13px}
+.sitem{padding:8px 8px;border-radius:10px;font-size:12.5px;line-height:1.45;color:var(--ink)} .sitem small{display:block;color:var(--text-3);font-size:11.5px}
+.foot{margin-top:auto;font-size:11.5px;color:var(--text-3);padding:0 6px}
+
+/* ---------- 본문 공통 ---------- */
+.main{background:#fff;position:relative;overflow:hidden}
+.kicker{font-size:13px;color:var(--green);font-weight:600;margin-bottom:10px}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--gray-bg);color:var(--ink);white-space:nowrap}
+.chip.g{background:var(--green-bg);color:#0B7A59} .chip.a{background:var(--amber-bg);color:var(--amber)} .chip.o{background:#fff;box-shadow:inset 0 0 0 1px var(--line-2);color:var(--text-2);font-weight:500}
+.chip i{font-style:normal;font-weight:500;color:var(--text-3);font-size:11px}
+.src{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text-2);font-weight:600}
+.src::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.hid{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;flex:none;font-size:12px;color:var(--text-3);padding:3px 9px;border-radius:8px;background:var(--gray-bg)}
+.hid svg{width:13px;height:13px}
+.bar{height:6px;border-radius:3px;background:var(--line-2);overflow:hidden} .bar b{display:block;height:100%;background:var(--green);border-radius:3px}
+.ai{font-size:15px;line-height:1.7;color:var(--ink)} .ai em{font-style:normal;font-weight:700;color:#0B7A59}
+.ai-tag{display:inline-flex;gap:5px;align-items:center;font-size:11.5px;color:var(--text-3);margin-bottom:6px}
+.muted{color:var(--text-3);font-size:12.5px}
+.scrim{position:absolute;inset:0;background:rgba(25,31,40,.42);z-index:2}
+.bg-hero{padding:44px 40px}
+.bg-hero .hero{border-radius:28px;box-shadow:var(--shadow);padding:28px 30px}
+.bg-hero .hero p{font-size:22px;line-height:1.55;margin:0;font-weight:700}
+.bg-hero .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:24px}
+.bg-hero .card{background:var(--gray-bg-2);border-radius:24px;height:200px}
+
+.tile.on2{background:var(--green-bg);box-shadow:inset 0 0 0 1.5px var(--green)}
+.mwrap{position:absolute;inset:0;z-index:3;display:grid;place-items:center}
+.modalx{width:1060px;height:852px;background:#fff;border-radius:26px;box-shadow:0 24px 70px rgba(17,24,39,.28);display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
+.mhead{display:flex;align-items:center;gap:6px;padding:20px 26px 0;border-bottom:1px solid var(--line-2)}
+.mtab{font-size:17px;font-weight:600;color:var(--text-3);padding:10px 4px 14px;margin-right:18px;border-bottom:2.5px solid transparent}
+.mtab.on{color:var(--ink);font-weight:700;border-bottom-color:var(--ink)}
+.mhead .x{margin-left:auto;color:var(--text-3)}
+.mbody{display:grid;grid-template-columns:470px 1fr;gap:26px;padding:20px 26px;overflow:hidden}
+.mfoot{display:flex;align-items:center;gap:8px;padding:14px 26px;border-top:1px solid var(--line-2)}
+.mfoot .st{font-size:13px;color:var(--text-3);flex:1}
+.b{padding:10px 16px;border-radius:20px;font-size:14px;box-shadow:inset 0 0 0 1px var(--line)}
+.b.p{background:var(--green);color:#fff;box-shadow:none;font-weight:600}
+.ai2{background:var(--green-bg);border-radius:16px;padding:14px 16px;font-size:14px;line-height:1.65}
+.ai2 .t{font-size:12px;color:#0B7A59;font-weight:600;margin-bottom:4px}
+.ai2 b{color:#0B7A59}
+.grp{margin-top:12px;padding:11px 13px;border-radius:14px;background:var(--gray-bg-2)}
+.grp h5{margin:0 0 7px;font-size:13.5px}
+.grp h5 small{font-weight:500;color:var(--text-3);font-size:12px;margin-left:6px}
+.c{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1px var(--line-2);margin:0 4px 5px 0;white-space:nowrap}
+.c.a{background:var(--amber-bg);color:var(--amber);box-shadow:none}
+.c.g{background:var(--green-bg);color:#0B7A59;box-shadow:none}
+.c.x{color:var(--text-4)}
+.c i{font-style:normal;font-weight:500;opacity:.7;font-size:11px}
+.rh{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
+.rh h4{margin:0;font-size:16px}
+.rh span{font-size:12.5px;color:var(--text-3)}
+.srcd{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--text-2);font-weight:600;white-space:nowrap}
+.srcd::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}
+.meter{display:flex;gap:3px}
+.meter i{width:14px;height:8px;border-radius:2px;background:var(--line-2)}
+.meter i.on{background:var(--green)}
+.meter i.ond{background:var(--amber)}
+.hid2{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--text-2);padding:2px 8px;border-radius:7px;background:var(--gray-bg)}
+.lvl{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:8px}
+.more{font-size:13px;color:var(--green);font-weight:600;margin-top:10px}
+.q{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--gray-bg);color:var(--text-3);font-size:11px;font-weight:700}
+</style>
+</head>
+<body>
+<div class="page">
+<h1>내 소설 진단: 큰 창 + 가까운 작품 시안 6개</h1>
+<p style="display:inline-block;background:#F5F6F8;color:#6B7684;font-weight:700;padding:6px 12px;border-radius:10px">고르지 않음: 시안마다 보이는 데이터가 달라 비교할 수 없다는 의견으로 diagnose-judge.html(같은 내용 6안)로 다시 만들었습니다</p>
+<p>내 소설 진단을 '내 이야기로 시작하기'처럼 큰 창으로 띄우고, 위쪽에 <b>내 소설 진단 | 유형별 인기작</b> 탭을 두어 오갈 수 있게 했습니다(공통 틀). 시안 6개는 오른쪽 <b>가까운 작품</b> 부분만 다르게 보여 줍니다. 맨 아래에는 같은 창의 유형별 인기작 탭을 참고로 붙였습니다.</p>
+<p class="note">데이터는 「유약이 마르기 전에」를 실제로 분류한 결과(설정 13개, 수집 자료에 있는 것 9개)로 계산했습니다. 점수(희귀도 반영)는 화면에서 빼고 순서를 정하는 데만 씁니다. 작품 제목은 숨긴 상태이고, 누르면 보입니다. Claude 설명문은 예시 문장입니다.</p>
+<div id="opts"></div>
+</div>
+<script>
+var D = {"mine": [{"label": "현대 도시", "slot": "era", "dist": false, "absent": false, "in": 26, "of": 40}, {"label": "대기업 본사", "slot": "stage", "dist": false, "absent": false, "in": 26, "of": 40}, {"label": "기억 상실", "slot": "special", "dist": false, "absent": false, "in": 9, "of": 40}, {"label": "상처를 숨기고 사는", "slot": "top_nature", "dist": true, "absent": false, "in": 4, "of": 40}, {"label": "뒤늦게 후회한다", "slot": "top_attitude", "dist": true, "absent": false, "in": 5, "of": 40}, {"label": "재벌가 후계자", "slot": "top_role", "dist": true, "absent": false, "in": 5, "of": 40}, {"label": "무심하고 담담한", "slot": "bot_nature", "dist": true, "absent": false, "in": 1, "of": 40}, {"label": "한쪽만 기억하는 첫사랑", "slot": "start", "dist": false, "absent": true, "in": 0, "of": 40}, {"label": "계약 관계", "slot": "adhesion", "dist": true, "absent": false, "in": 2, "of": 40}, {"label": "집안의 반대", "slot": "obstacle", "dist": false, "absent": false, "in": 13, "of": 40}, {"label": "계약의 진짜 목적", "slot": "frame", "dist": false, "absent": true, "in": 0, "of": 40}, {"label": "돌아온 사람", "slot": "frame", "dist": false, "absent": true, "in": 0, "of": 40}, {"label": "잔잔하고 서정적으로", "slot": "tone", "dist": false, "absent": true, "in": 0, "of": 40}], "known": 9, "near": {"jp": {"cand": 423, "works": [{"src": "jp", "year": 2025, "pop": 0, "sim": 0.27, "shared": ["뒤늦게 후회한다", "재벌가 후계자", "현대 도시"], "sharedDist": ["뒤늦게 후회한다", "재벌가 후계자"], "theirs": ["뒤늦게 후회한다", "재벌가 후계자", "첫 키스", "애절하고 아프게"]}, {"src": "jp", "year": 2026, "pop": 19, "sim": 0.21, "shared": ["뒤늦게 후회한다", "기억 상실"], "sharedDist": ["뒤늦게 후회한다"], "theirs": ["뒤늦게 후회한다", "파혼", "기억 반전", "복수"]}, {"src": "jp", "year": 2026, "pop": 6, "sim": 0.21, "shared": ["뒤늦게 후회한다", "기억 상실"], "sharedDist": ["뒤늦게 후회한다"], "theirs": ["뒤늦게 후회한다", "파혼", "기억 반전", "복수"]}, {"src": "jp", "year": 2025, "pop": 0, "sim": 0.208, "shared": ["계약 관계", "대기업 본사", "현대 도시"], "sharedDist": ["계약 관계"], "theirs": ["연하인", "미스터리 추적", "전문직", "지극히 아껴준다"]}, {"src": "jp", "year": 2021, "pop": 2, "sim": 0.208, "shared": ["집안의 반대", "대기업 본사", "현대 도시"], "sharedDist": [], "theirs": ["회사원"]}, {"src": "jp", "year": 2026, "pop": 6, "sim": 0.205, "shared": ["뒤늦게 후회한다", "기억 상실"], "sharedDist": ["뒤늦게 후회한다"], "theirs": ["뒤늦게 후회한다", "다크 판타지", "기억 반전", "주인과 아랫사람"]}]}, "jp18": {"cand": 928, "works": [{"src": "jp18", "year": 2022, "pop": 292, "sim": 0.281, "shared": ["재벌가 후계자", "상처를 숨기고 사는", "대기업 본사", "현대 도시"], "sharedDist": ["재벌가 후계자", "상처를 숨기고 사는"], "theirs": ["재벌가 후계자", "상처가 많아 마음을 닫은", "의젓한", "눈에 띄게 아름다운"]}, {"src": "jp18", "year": 2026, "pop": 23, "sim": 0.249, "shared": ["재벌가 후계자", "집안의 반대", "현대 도시"], "sharedDist": ["재벌가 후계자"], "theirs": ["재벌가 후계자", "풋풋한 짝사랑", "오메가버스", "지극히 아껴준다"]}, {"src": "jp18", "year": 2025, "pop": 10, "sim": 0.237, "shared": ["계약 관계", "상처를 숨기고 사는"], "sharedDist": ["계약 관계", "상처를 숨기고 사는"], "theirs": ["상처가 많아 마음을 닫은", "어둡고 피폐하게", "차원이동", "시리어스하고 진지하게"]}, {"src": "jp18", "year": 2022, "pop": 96, "sim": 0.225, "shared": ["무심하고 담담한", "대기업 본사", "현대 도시"], "sharedDist": ["무심하고 담담한"], "theirs": ["회사원", "연상의", "나이 차이가 나는 사이", "말랑말랑하고 달콤하게"]}, {"src": "jp18", "year": 2019, "pop": 36, "sim": 0.22, "shared": ["재벌가 후계자", "집안의 반대"], "sharedDist": ["재벌가 후계자"], "theirs": ["재벌가 후계자", "아이돌", "소꿉친구 사이", "지극히 아껴준다"]}, {"src": "jp18", "year": 2024, "pop": 70, "sim": 0.216, "shared": ["뒤늦게 후회한다", "기억 상실"], "sharedDist": ["뒤늦게 후회한다"], "theirs": ["뒤늦게 후회한다", "집안이 정해 준 약혼자", "기억 반전", "풀리지 않는 오해"]}]}, "en": {"cand": 30, "works": [{"src": "en", "year": 2021, "pop": 93, "sim": 0.174, "shared": ["집안의 반대", "대기업 본사"], "sharedDist": [], "theirs": ["코믹하고 경쾌하게"]}, {"src": "en", "year": 2018, "pop": 14749, "sim": 0.168, "shared": ["집안의 반대", "대기업 본사"], "sharedDist": [], "theirs": ["구원과 성장", "코믹하고 경쾌하게"]}, {"src": "en", "year": 2015, "pop": 409, "sim": 0.157, "shared": ["기억 상실", "대기업 본사"], "sharedDist": [], "theirs": ["가상 게임 세계", "차원이동", "초능력", "이세계 판타지"]}, {"src": "en", "year": 2023, "pop": 3508, "sim": 0.142, "shared": ["집안의 반대", "현대 도시"], "sharedDist": [], "theirs": ["구원과 성장", "모범적인 사람과 제멋대로인 사람", "잔잔한 일상처럼"]}, {"src": "en", "year": 2003, "pop": 18592, "sim": 0.127, "shared": ["기억 상실", "현대 도시"], "sharedDist": [], "theirs": ["로드트립", "기억 상실", "기억 반전", "아슬아슬하고 긴장감 있게"]}, {"src": "en", "year": 2020, "pop": 318, "sim": 0.097, "shared": ["대기업 본사", "현대 도시"], "sharedDist": [], "theirs": []}]}, "en18": {"cand": 20, "works": [{"src": "en18", "year": 2023, "pop": 1959, "sim": 0.166, "shared": ["기억 상실", "대기업 본사"], "sharedDist": [], "theirs": ["복수"]}, {"src": "en18", "year": 2021, "pop": 169, "sim": 0.097, "shared": ["대기업 본사", "현대 도시"], "sharedDist": [], "theirs": []}, {"src": "en18", "year": 2017, "pop": 506, "sim": 0.096, "shared": ["대기업 본사", "현대 도시"], "sharedDist": [], "theirs": ["코믹하고 경쾌하게"]}, {"src": "en18", "year": 2015, "pop": 404, "sim": 0.096, "shared": ["대기업 본사", "현대 도시"], "sharedDist": [], "theirs": ["코믹하고 경쾌하게"]}, {"src": "en18", "year": 2018, "pop": 768, "sim": 0.095, "shared": ["대기업 본사", "현대 도시"], "sharedDist": [], "theirs": ["초능력", "코믹하고 경쾌하게"]}, {"src": "en18", "year": 2019, "pop": 1652, "sim": 0.094, "shared": ["대기업 본사", "현대 도시"], "sharedDist": [], "theirs": ["집착하는", "집착하는"]}]}}}, G = {"rows": [{"label": "현대 도시", "jp": 19.87, "ao3": 3.68}, {"label": "대기업 본사", "jp": 3.58, "ao3": 0.14}, {"label": "기억 상실", "jp": 0.38, "ao3": 0.33}, {"label": "상처를 숨기고 사는", "jp": 0.25, "ao3": 0.45}, {"label": "뒤늦게 후회한다", "jp": 0.05, "ao3": 0.11}, {"label": "재벌가 후계자", "jp": 0.16, "ao3": 0.0}, {"label": "무심하고 담담한", "jp": 0.07, "ao3": 0.0}, {"label": "계약 관계", "jp": 0.08, "ao3": 0.0}, {"label": "집안의 반대", "jp": 0.27, "ao3": 0.34}], "sel": {"label": "재벌가 후계자", "count": {"jp": 16, "jp18": 76}, "share": {"jp": 0.07, "jp18": 0.24}, "top": [{"year": 2022, "score": 2421}, {"year": 2014, "score": 1852}, {"year": 2014, "score": 1582}, {"year": 2013, "score": 1459}, {"year": 2013, "score": 1315}], "with": [["회사원", 9.22], ["지극히 아껴준다", 6.32], ["현대 도시", 3.79], ["나이 차이가 나는 사이", 3.52], ["말랑말랑하고 달콤하게", 2.54]]}};
+var SRC = { jp18: ["일본 소설(성인)", "--c-jp18"], jp: ["일본 소설", "--c-jp"], en18: ["만화(성인)", "--c-en18"], en: ["만화", "--c-en"] };
+var K = D.known;
+var ALL = []; Object.keys(D.near).forEach(function(b){ D.near[b].works.forEach(function(w){ ALL.push(w); }); });
+ALL.sort(function(a, b){ return b.sim - a.sim; });
+var X = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+var EYE = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+function src(b){ return '<span class="srcd" style="--c:var(' + SRC[b][1] + ')">' + SRC[b][0] + '</span>'; }
+function hid(){ return '<span class="hid2">' + EYE + '제목 보기</span>'; }
+function meta(w){ return '<span class="muted" style="font-size:12px">' + (w.year || "") + ' · ' + (/^jp/.test(w.src) ? "즐겨찾기 " : "인기도 ") + w.pop.toLocaleString() + '</span>'; }
+function meter(w){ var s = ''; for(var i = 0; i < K; i++) s += '<i class="' + (i < w.sharedDist.length ? 'ond' : i < w.shared.length ? 'on' : '') + '"></i>'; return '<span class="meter">' + s + '</span>'; }
+function chips(list, cls, dist){ return list.map(function(x){ return '<span class="c ' + (dist && dist.indexOf(x) >= 0 ? 'a' : cls) + '">' + x + '</span>'; }).join(""); }
+function level(w){ var n = w.shared.length; return n >= 4 ? ['많이 겹침', 'var(--green-bg)', '#0B7A59'] : n >= 3 ? ['꽤 겹침', '#EEF2FF', '#3F5BC4'] : ['조금 겹침', 'var(--gray-bg)', 'var(--text-2)']; }
+
+function side(){
+  return '<aside class="side"><div class="brand"><i>#</i><div><b>디자인 레퍼런스 분석</b><span>선택지 474개</span></div></div>'
+   + '<div class="starts"><div class="tile">인기작에서<br>시작하기</div><div class="tile">내 이야기로<br>시작하기</div><div class="tile wide on2">내 소설 진단하기</div><div class="tile wide">유형별 인기작</div></div>'
+   + '<div class="row">흔치 않은 설정<div class="seg"><span>안 섞기</span><span class="on">하나만</span><span>마음껏</span></div></div>'
+   + '<div class="row">조합 맞추기<div class="seg"><span class="on">시대에 맞게</span><span>아무거나</span></div></div>'
+   + '<div class="row">AI 모델<span class="sel">Claude Opus 5.5 ▾</span></div>'
+   + '<h4>저장한 조합</h4><div><div class="sitem">다크 판타지의 기사단 숙소. 과묵한 기사단장과</div></div>'
+   + '<div class="foot">● 작업 내용은 \'작업\' 폴더에 자동 저장됩니다 · 버전 1</div></aside>';
+}
+function bg(){ return '<div style="padding:44px 40px"><div class="kicker">이번 조합</div><div style="border-radius:28px;box-shadow:var(--shadow);padding:28px 30px"><p style="font-size:22px;line-height:1.55;margin:0;font-weight:700">현대 도시의 대기업 본사, 기억 상실. 상처를 숨기고 사는 재벌가 후계자와 무심하고 담담한 도예가. 계약 관계로 묶이지만 집안의 반대가 둘을 가로막는다.</p></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:24px"><div style="background:var(--gray-bg-2);border-radius:24px;height:200px"></div><div style="background:var(--gray-bg-2);border-radius:24px;height:200px"></div></div></div>'; }
+function leftCol(){
+  var g = function(title, desc, list, cls){ return list.length ? '<div class="grp"><h5>' + title + '<small>' + list.length + '개 · ' + desc + '</small></h5>' + list.map(function(m){ return '<span class="c ' + cls + '">' + m.label + (m.absent ? '' : ' <i>' + m.in + '/' + m.of + '</i>') + '</span>'; }).join("") + '</div>' : ''; };
+  return '<div style="overflow:hidden"><div class="ai2"><div class="t">Claude의 설명 · Sonnet</div>가장 가까운 유형은 <b>재벌가 후계자</b>와 <b>계약 관계</b>가 얽힌 현대 오피스물입니다. 비슷한 작품은 성인 일본 소설에 몰려 있지만, 공이 <b>상처를 숨기고 사는</b> 인물이라는 점과 무심한 수의 조합은 드뭅니다. 기억을 잃은 쪽이 끝내 기억을 되찾지 않는 결말을 앞세우면 더 뚜렷해집니다.</div>'
+   + '<div style="margin-top:14px;font-size:14px;font-weight:700">Claude가 읽어 낸 설정 ' + D.mine.length + '개</div>'
+   + g("내 소설만의 특징", "비슷한 작품들에는 거의 없음", D.mine.filter(function(m){ return m.dist; }), "a")
+   + g("비슷한 작품들과 겹치는 설정", "가까운 작품들도 흔히 가짐", D.mine.filter(function(m){ return !m.dist && !m.absent; }), "")
+   + g("비교에서 빠진 설정", "수집 자료에 없어 계산하지 못함", D.mine.filter(function(m){ return m.absent; }), "x") + '</div>';
+}
+function modal(right, tab){
+  return '<main class="main">' + bg() + '<div class="scrim"></div><div class="mwrap"><div class="modalx">'
+   + '<div class="mhead"><span class="mtab' + (tab !== "gw" ? ' on' : '') + '">내 소설 진단</span><span class="mtab' + (tab === "gw" ? ' on' : '') + '">유형별 인기작</span><span class="muted" style="font-size:12.5px;margin-bottom:6px">' + (tab === "gw" ? '선택지마다 수집 작품의 비율과 인기작' : '2026-12-19 16:20 · 소설 6,448자 · 진단 모델 Sonnet') + '</span><span class="x">' + X + '</span></div>'
+   + right
+   + '<div class="mfoot"><span class="st">' + (tab === "gw" ? '' : '17초 걸렸습니다') + '</span>' + (tab === "gw" ? '<span class="b">이번 조합으로 돌아가기</span>' : '<span class="b">다시 진단</span><span class="b">MD로 저장</span><span class="b p">이 선택지로 조합 채우기</span>') + '</div>'
+   + '</div></div></main>';
+}
+function body(rightHTML){ return '<div class="mbody">' + leftCol() + '<div style="overflow:hidden">' + rightHTML + '</div></div>'; }
+var HEAD = function(extra){ return '<div class="rh"><h4>가까운 작품</h4><span>내 설정 ' + K + '개 중 많이 겹치는 순서' + (extra || '') + '</span> <span class="q" title="희귀한 설정이 겹칠수록 위로 갑니다">?</span></div>'; };
+
+/* A: 개수 막대 목록(자료 섞음) */
+function A(){
+  var rows = ALL.slice(0, 5).map(function(w, i){ return '<div style="padding:11px 0;border-top:1px solid var(--line-2)"><div style="display:flex;align-items:center;gap:10px"><b style="font-size:14px;width:84px">' + K + '개 중 ' + w.shared.length + '개</b>' + meter(w) + '<span style="margin-left:auto">' + src(w.src) + '</span></div>'
+    + '<div style="display:flex;gap:8px;align-items:center;margin:6px 0 4px">' + hid() + meta(w) + '</div><div style="font-size:12.5px;color:var(--text-2)"><b style="color:var(--ink)">겹침</b> ' + w.shared.join(", ") + ' · <b style="color:var(--ink)">그 작품에만</b> ' + (w.theirs.join(", ") || "없음") + '</div></div>'; }).join("");
+  return body(HEAD() + rows + '<div class="more">자료별로 보기 ›</div>');
+}
+/* B: 단계별 묶음 */
+function B(){
+  var by = {}; ALL.slice(0, 8).forEach(function(w){ var l = level(w)[0]; (by[l] = by[l] || []).push(w); });
+  var h = HEAD();
+  ['많이 겹침', '꽤 겹침', '조금 겹침'].forEach(function(l){ var ws = by[l]; if(!ws) return; var lv = level(ws[0]);
+    h += '<div style="margin:12px 0 4px;display:flex;align-items:center;gap:8px"><span class="lvl" style="background:' + lv[1] + ';color:' + lv[2] + '">' + l + '</span><span class="muted" style="font-size:12px">' + ws.length + '편</span></div>'
+      + ws.slice(0, 3).map(function(w){ return '<div style="display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--gray-bg-2);margin-bottom:6px">' + src(w.src) + hid() + '<span style="flex:1;font-size:12.5px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + w.shared.join(" · ") + '</span></div>'; }).join(""); });
+  return body(h + '<div class="more">자료별로 보기 ›</div>');
+}
+/* C: 가장 가까운 한 편을 크게 */
+function C(){
+  var w = ALL[0];
+  var big = '<div style="border-radius:18px;box-shadow:0 2px 12px rgba(17,24,39,.08);padding:16px 18px"><div style="display:flex;align-items:center;gap:8px"><span class="lvl" style="background:var(--ink);color:#fff">가장 가까운 작품</span>' + src(w.src) + '<span style="margin-left:auto">' + hid() + '</span></div>'
+    + '<div style="font-size:22px;font-weight:700;margin:10px 0 4px">내 설정 ' + K + '개 중 ' + w.shared.length + '개가 같습니다</div>' + meter(w)
+    + '<div style="margin-top:10px">' + chips(w.shared, 'g', w.sharedDist) + '</div><div class="muted" style="margin-top:4px;font-size:12.5px">그 작품에만 있는 것: ' + (w.theirs.join(", ") || "없음") + ' · ' + (w.year || '') + '</div></div>';
+  var rest = ALL.slice(1, 6).map(function(x){ return '<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line-2)"><b style="width:46px">' + x.shared.length + '/' + K + '</b>' + src(x.src) + '<span style="flex:1;font-size:12.5px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + x.shared.join(", ") + '</span>' + hid() + '</div>'; }).join("");
+  return body(HEAD() + big + '<div style="margin-top:14px;font-size:13px;font-weight:700">다음으로 가까운 작품</div>' + rest);
+}
+/* D: 체크 표 */
+function D_(){
+  var known = D.mine.filter(function(m){ return !m.absent; }), cols = ALL.slice(0, 6);
+  var head = '<tr><th style="text-align:left;font-size:12px;color:var(--text-3);font-weight:500;padding:0 0 8px">내 설정</th>' + cols.map(function(w){ return '<th style="padding:0 2px 8px"><div style="width:7px;height:7px;border-radius:50%;background:var(' + SRC[w.src][1] + ');margin:0 auto 4px"></div><div style="font-size:13px">' + w.shared.length + '/' + K + '</div></th>'; }).join("") + '</tr>';
+  var rows = known.map(function(m){ return '<tr><td style="padding:6px 8px 6px 0;border-top:1px solid var(--line-2)"><span class="c ' + (m.dist ? 'a' : '') + '" style="margin:0">' + m.label + '</span></td>' + cols.map(function(w){ var on = w.shared.indexOf(m.label) >= 0; return '<td style="text-align:center;border-top:1px solid var(--line-2)">' + (on ? '<span style="color:#0B7A59;font-weight:800">✓</span>' : '<span style="color:var(--line)">·</span>') + '</td>'; }).join("") + '</tr>'; }).join("");
+  var foot = '<tr><td style="padding-top:8px;font-size:12px;color:var(--text-3)">제목</td>' + cols.map(function(){ return '<td style="text-align:center;padding-top:8px;color:var(--text-3)">' + EYE + '</td>'; }).join("") + '</tr>';
+  return body(HEAD(' · ✓가 겹친 설정') + '<table style="width:100%;border-collapse:collapse">' + head + rows + foot + '</table>');
+}
+/* E: 자료별 요약 카드 + 펼침 */
+function E(){
+  var cards = ['jp18', 'jp', 'en18', 'en'].map(function(b, i){ var v = D.near[b], w = v.works[0]; return '<div style="border-radius:14px;padding:11px 13px;background:' + (i === 0 ? 'var(--green-bg)' : 'var(--gray-bg-2)') + ';box-shadow:' + (i === 0 ? 'inset 0 0 0 1.5px var(--green)' : 'none') + '">' + src(b) + '<div style="font-size:17px;font-weight:700;margin:6px 0 2px">' + w.shared.length + '/' + K + ' 겹침</div><div class="muted" style="font-size:11.5px">가장 가까운 작품 · 후보 ' + v.cand.toLocaleString() + '편</div></div>'; }).join("");
+  var list = D.near.jp18.works.slice(0, 4).map(function(w){ return '<div style="padding:9px 0;border-top:1px solid var(--line-2)"><div style="display:flex;align-items:center;gap:8px"><b>' + w.shared.length + '/' + K + '</b>' + hid() + meta(w) + '</div><div style="margin-top:5px">' + chips(w.shared, 'g', w.sharedDist) + '</div></div>'; }).join("");
+  return body(HEAD() + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">' + cards + '</div><div style="font-size:13px;font-weight:700;margin-bottom:2px">일본 소설(성인)에서 가까운 작품</div>' + list);
+}
+/* F: 문장형 */
+function F(){
+  var rows = ALL.slice(0, 6).map(function(w, i){ return '<div style="padding:12px 0;border-top:1px solid var(--line-2);font-size:13.5px;line-height:1.7"><div style="display:flex;gap:8px;align-items:center;margin-bottom:3px"><b style="font-size:15px">' + (i + 1) + '</b>' + src(w.src) + meta(w) + '<span style="margin-left:auto">' + hid() + '</span></div>'
+    + '내 설정 가운데 <b>' + w.shared.map(function(x){ return w.sharedDist.indexOf(x) >= 0 ? '<span style="color:var(--amber)">' + x + '</span>' : x; }).join(", ") + '</b>, 이렇게 ' + w.shared.length + '개가 같습니다. ' + (w.theirs.length ? '이 작품에는 <b>' + w.theirs.slice(0, 2).join(", ") + '</b> 설정이 더 있습니다.' : '이 작품에만 있는 설정은 없습니다.') + '</div>'; }).join("");
+  return body(HEAD() + rows);
+}
+/* 참고: 유형별 인기작 탭 */
+function GWTAB(){
+  var mx = 20, rows = G.rows.map(function(r, i){ var bar = function(v, c){ return '<div style="display:flex;gap:6px;align-items:center"><span style="flex:1;height:7px;border-radius:4px;background:var(--line-2);overflow:hidden"><i style="display:block;height:100%;width:' + Math.max(1.5, v / mx * 100) + '%;background:' + c + '"></i></span><em style="font-style:normal;font-size:11px;color:var(--text-3);width:44px">' + v + '%</em></div>'; };
+    return '<div style="display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:center;padding:8px 10px;border-radius:10px;' + (r.label === G.sel.label ? 'background:var(--green-bg)' : '') + '"><b style="font-size:13px">' + r.label + '</b><div style="display:grid;gap:3px">' + bar(r.jp, '#0B7A59') + bar(r.ao3, 'var(--text-4)') + '</div></div>'; }).join("");
+  var card = '<div style="background:var(--gray-bg-2);border-radius:18px;padding:16px 18px"><b style="font-size:16px">' + G.sel.label + '</b><div style="display:flex;gap:4px;margin:10px 0 4px"><span class="lvl" style="background:var(--ink);color:#fff">일본 소설(성인)</span><span class="lvl" style="color:var(--text-2)">일본 소설</span><span class="lvl" style="color:var(--text-2)">만화</span></div>'
+    + G.sel.top.map(function(x, i){ return '<div style="display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line-2)"><b style="width:16px;color:' + (i ? 'var(--text-4)' : 'var(--green)') + '">' + (i + 1) + '</b>' + hid() + '<span class="muted" style="font-size:12px">' + (x.year || '') + '</span><b style="margin-left:auto;font-size:13px">' + x.score.toLocaleString() + '</b></div>'; }).join("")
+    + '<div style="margin-top:10px;font-size:12.5px;font-weight:700">함께 자주 나오는 것</div><div style="margin-top:6px">' + G.sel.with.map(function(w){ return '<span class="c">' + w[0] + ' <i>' + w[1] + '배</i></span>'; }).join("") + '</div></div>';
+  return '<div style="display:grid;grid-template-rows:auto 1fr;overflow:hidden"><div style="padding:14px 26px 0;display:flex;gap:4px;align-items:center">' + ['이번 조합', '세계관', '공', '수', '관계', '줄거리'].map(function(t, i){ return '<span class="lvl" style="font-size:12.5px;padding:5px 11px;' + (i === 0 ? 'background:var(--ink);color:#fff' : 'color:var(--text-2)') + '">' + t + '</span>'; }).join("") + '</div>'
+    + '<div class="mbody" style="grid-template-columns:1fr 400px;padding-top:12px"><div style="border-radius:20px;box-shadow:var(--shadow);padding:14px">' + rows + '</div>' + card + '</div></div>';
+}
+var OPTS = [
+  ["A", "개수 막대 목록", "자료를 섞어 가까운 순서로 6편을 보여 줍니다. '9개 중 4개'처럼 개수와 칸 막대로 얼마나 겹치는지 보이고, 겹친 설정과 그 작품에만 있는 설정을 한 줄에 적습니다. 노란 칸은 내 특징이 겹친 것입니다.", A],
+  ["B", "단계별 묶음", "점수 대신 '많이 겹침 / 꽤 겹침 / 조금 겹침' 세 단계로 묶습니다. 작품 한 편은 한 줄로 짧게, 겹친 설정만 보여 줍니다.", B],
+  ["C", "가장 가까운 한 편을 크게", "맨 위에 가장 가까운 작품 한 편을 큰 카드로 두고 '내 설정 9개 중 4개가 같습니다'라고 문장으로 말합니다. 나머지는 아래에 작게 줄 세웁니다.", C],
+  ["D", "체크 표", "내 설정을 줄로, 가까운 작품 6편을 칸으로 놓고 겹친 곳에 ✓를 찍습니다. 어떤 설정이 어디서 겹치는지 한눈에 보입니다.", D_],
+  ["E", "자료별 요약 카드", "자료 네 곳마다 가장 가까운 작품의 겹침 개수를 카드로 먼저 보여 주고, 고른 자료의 작품 목록을 아래에 펼칩니다.", E],
+  ["F", "문장형", "작품마다 '내 설정 가운데 ○○, ○○이 같고, 이 작품에는 ○○이 더 있습니다'처럼 한 문장으로 설명합니다. 숫자 없이 읽기만 하면 됩니다.", F]
+];
+document.getElementById("opts").innerHTML = OPTS.map(function(o){
+  return '<section class="opt-s"><h2><b>' + o[0] + '안</b>' + o[1] + '</h2><p class="why">' + o[2] + '</p><div class="frame"><div class="vp">' + side() + modal(o[3]()) + '</div></div></section>';
+}).join("") + '<section class="opt-s"><h2><b>참고</b>같은 창의 유형별 인기작 탭</h2><p class="why">위쪽 탭을 누르면 같은 큰 창 안에서 유형별 인기작으로 바뀝니다(지금의 장르 지도 화면을 창 안으로 옮긴 모습). 시안 선택과 관계없이 공통입니다.</p><div class="frame"><div class="vp">' + side() + modal(GWTAB(), "gw") + '</div></div></section>';
+function fit(){ [].forEach.call(document.querySelectorAll(".frame"), function(f){ f.firstChild.style.transform = "scale(" + (f.clientWidth / 1440) + ")"; }); }
+fit(); addEventListener("resize", fit);
+</script>
+</body>
+</html>

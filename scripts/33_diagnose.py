@@ -298,6 +298,34 @@ def _suggest(D, mine_all, J, limit=4):
     return out[:limit]
 
 
+_SYN = {}
+SYN_FILES = [("syosetu", "records/syosetu.jsonl", "story"), ("syosetu_r18", "adult/syosetu_r18.jsonl", "story"),
+             ("anilist", "records/anilist.jsonl", "description"), ("anilist", "adult/anilist.jsonl", "description"),
+             ("mangadex", "records/mangadex.jsonl", "description"), ("mangadex", "adult/mangadex.jsonl", "description")]
+SYN_MAX = 1500   # 작품 한 편의 줄거리는 이만큼만 쓴다
+
+
+def synopsis(ids):
+    """작품 id('출처:번호')로 원자료의 줄거리를 돌려준다. 줄거리 비교(표절 점검)에 쓴다. 처음 부를 때 원자료를 한 번 읽어 둔다(몇 초)."""
+    with _LOCK:
+        if not _SYN:
+            import re
+            tag = re.compile(r"<[^>]+>")
+            for name, rel, field in SYN_FILES:
+                f = ROOT / "data" / rel
+                if not f.exists():
+                    continue
+                for line in io.open(f, encoding="utf-8"):
+                    try:
+                        r = json.loads(line)
+                    except ValueError:
+                        continue
+                    t = r.get(field)
+                    if isinstance(t, str) and t.strip() and r.get("source_id") is not None:
+                        _SYN["%s:%s" % (name, r["source_id"])] = tag.sub("", t).strip()[:SYN_MAX]
+    return {i: _SYN.get(i, "") for i in ids}
+
+
 def _print(res):
     L = res["labels"]
     lab = lambda o: L.get(o, {}).get("label", o)   # noqa: E731
