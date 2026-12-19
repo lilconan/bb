@@ -456,8 +456,11 @@ body.dgopen .dxscrim,body.gwopen .dxscrim{display:block}
 .dxhead .dxsub{font-size:12.5px;color:var(--text-3);padding-bottom:14px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dxhead .ic{margin-bottom:8px}
 .dgbody{flex:1;overflow:auto;padding:18px 28px;overscroll-behavior:contain}
-.dgbody.res{padding:0;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) clamp(390px,30%,480px)}
-@media (max-width:900px){.dgbody.res{grid-template-columns:1fr;grid-template-rows:minmax(0,42%) minmax(0,1fr)}.dgbody.res .dgpanel{order:-1;border-bottom:1px solid var(--line-2)}.dgbody.res .dgleft{border-right:0}}
+/* 진단 결과(2026-12-20 M3안): 판단 | 내 설정·작품 | 채팅 = 1 : 1 : 2. 정보 두 칸을 .dginfo 로 묶고(2) 채팅(2)과 나눈다 */
+.dgbody.res{padding:0;overflow:hidden;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,2fr)}
+.dginfo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:0;overflow:hidden}
+.dgjudge{overflow:auto;padding:22px 20px 22px 24px;min-height:0;overscroll-behavior:contain}
+@media (max-width:900px){.dgbody.res{grid-template-columns:1fr;grid-template-rows:minmax(0,46%) minmax(0,1fr)}.dgbody.res .dginfo{display:block;overflow:auto;border-bottom:1px solid var(--line-2)}.dgbody.res .dgjudge,.dgbody.res .dgpanel{overflow:visible}.dgbody.res .dgleft{border-left:0}}
 .dgfoot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px 20px 18px 28px;border-top:1px solid var(--line-2)}
 .dgfoot .aistate{flex:1 1 100%;margin:0 0 4px}
 .dgfoot .aistate:empty{display:none}
@@ -510,7 +513,7 @@ button.dglink:hover{box-shadow:inset 0 0 0 1.5px var(--green-2)}
 .dgw .dgchips{margin-top:7px}
 .dgnote{font-size:12.5px;color:var(--text-3);line-height:1.55;margin:10px 0 0}
 /* 진단 결과(B안): 왼쪽 대화, 오른쪽 지금 상태 */
-.dgleft{display:flex;flex-direction:column;min-width:0;min-height:0;border-right:1px solid var(--line-2)}
+.dgleft{display:flex;flex-direction:column;min-width:0;min-height:0;border-left:1px solid var(--line-2)}
 .dgchat{flex:1;overflow:auto;padding:20px 24px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
 .dgmsg{max-width:92%;padding:12px 15px;border-radius:18px;font-size:14px;line-height:1.65}
 .dgmsg.me{align-self:flex-end;background:var(--ink);color:#fff;border-bottom-right-radius:6px;white-space:pre-wrap}
@@ -537,13 +540,14 @@ button.dglink:hover{box-shadow:inset 0 0 0 1.5px var(--green-2)}
 .dgask{display:flex;gap:8px;padding:12px 18px 14px 24px;border-top:1px solid var(--line-2);flex:none}
 .dgask input{flex:1;min-width:0;height:44px;border:0;border-radius:22px;box-shadow:inset 0 0 0 1px var(--line);padding:0 18px;font:inherit;font-size:14.5px;outline:none;background:#fff;color:var(--ink)}
 .dgask input:focus{box-shadow:inset 0 0 0 2px var(--green)}
-.dgpanel{overflow:auto;padding:20px 22px;background:var(--gray-bg-2);overscroll-behavior:contain;min-height:0}
+.dgpanel{overflow:auto;padding:22px 24px 22px 20px;overscroll-behavior:contain;min-height:0}
 .dgpanel .dgh:first-child{margin-top:0}
 .dggauge{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-top:6px}
 .dggauge i{height:10px;border-radius:5px;background:var(--green-2);position:relative}
 .dggauge i.end{background:var(--line-2)}
 .dggauge i.on::after{content:"";position:absolute;left:50%;top:-5px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 3px #fff}
-.dggl{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-top:7px;font-size:11.5px;color:var(--text-3);text-align:center}
+.dggl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;margin-top:7px;font-size:11px;letter-spacing:-.03em;color:var(--text-3);text-align:center}
+.dggl span{white-space:nowrap;overflow:hidden;text-overflow:clip}
 .dggl .on{color:var(--ink);font-weight:700}
 .dggl span{cursor:help}
 .dggl .end:not(.on){color:var(--text-4)}
@@ -557,11 +561,24 @@ button.dglink:hover{box-shadow:inset 0 0 0 1.5px var(--green-2)}
 .dgghelp th{white-space:nowrap;color:var(--ink);font-weight:700}
 .dgghelp tr.on{background:var(--green-bg)}
 .dgghelp b{color:var(--ink)}
-.dgcrit{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
-.dgcrit>div{background:#fff;border-radius:14px;padding:10px 12px}
-.dgcrit .k{font-size:12px;color:var(--text-3);line-height:1.3}
-.dgcrit .v{font-size:19px;font-weight:800;line-height:1.25;margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.dgcrit .d{font-size:11.5px;color:var(--text-3);line-height:1.45;margin-top:7px}
+.dgjcard{border-radius:22px;padding:20px 20px 16px;background:linear-gradient(160deg,var(--green-bg),#F9FAFB 72%)}
+.dgjcard .cap{font-size:12px;color:var(--text-3)}
+.dgbig{font-size:19px;font-weight:700;line-height:1.5;letter-spacing:-.02em;margin:6px 0 16px;color:var(--ink)}
+.dgbig em{font-style:normal;color:#C77B12}
+.dgcrit{margin-top:14px;background:#fff;border-radius:14px;padding:2px 14px}
+.dgcr{display:flex;align-items:baseline;gap:8px;padding:9px 0;cursor:help}
+.dgcr+.dgcr{border-top:1px solid var(--line-2)}
+.dgcr i{width:8px;height:8px;border-radius:50%;border:2px solid var(--green);align-self:center;flex:none}
+.dgcr i.warn{border-color:#C77B12}.dgcr i.mid{border-color:var(--text-4)}
+.dgcrit .k{font-size:13px;color:var(--text-2);flex:1;min-width:0}
+.dgcrit .v{font-size:15px;font-weight:800}.dgcrit .v.warn{color:#C77B12}
+.dgcrit .d{font-size:12px;color:var(--text-3);min-width:54px;text-align:right}
+.dgsug2{display:flex;align-items:center;gap:8px;padding:10px 0;font-size:13.5px;flex-wrap:wrap}
+.dgsug2+.dgsug2{border-top:1px solid var(--line-2)}
+.dgsug2 .ar{color:var(--text-4)}.dgsug2 b{color:var(--ink)}
+.dgsug2 button{margin-left:auto;font-size:12.5px;font-weight:700;color:var(--green);padding:3px 8px;border-radius:8px}
+.dgsug2 button:hover{background:var(--green-bg)}
+.dgjudge .dgh{margin-top:20px}
 .dgpill{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:8px;white-space:nowrap}
 .dgpill.ok{background:var(--green-bg);color:#0B7A59}.dgpill.mid{background:var(--gray-bg);color:var(--text-2)}.dgpill.warn{background:var(--amber-bg);color:var(--amber)}
 .dgwk{padding:9px 0;border-top:1px solid var(--line-2);font-size:12.5px;line-height:1.5}
@@ -594,9 +611,10 @@ body.gwopen .gw{display:flex}
 .gwseg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .gwseg button:disabled{color:var(--text-4);cursor:default}
 .gwtabs{margin-top:14px}
-.gwgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,400px);gap:26px;margin-top:16px;align-items:start}
+.gwgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(360px,1fr);gap:26px;margin-top:16px;align-items:start}
 @media (max-width:1240px){.gwgrid{grid-template-columns:1fr}.gwside{order:-1;position:static}}   /* 한 줄일 때는 고른 선택지의 카드를 목록 위에 둔다 */
-.gwlist{border-radius:24px;box-shadow:var(--shadow);padding:18px}
+.gwlist{border-radius:22px;background:#F9FAFB;padding:16px 12px}
+.gwlist .gwrow:hover{background:#fff}
 .gwleg{display:flex;gap:16px;margin:0 12px 10px;font-size:12px;color:var(--text-2);font-weight:600;align-items:center;flex-wrap:wrap}
 .gwleg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
 .gwleg span.n{margin-left:auto;font-weight:500;color:var(--text-3)}
@@ -614,7 +632,12 @@ body.gwopen .gw{display:flex}
 .gwbar em{width:50px;font-style:normal;font-size:11px;color:var(--text-3);font-variant-numeric:tabular-nums}
 .gwempty{padding:24px 12px;font-size:14px;color:var(--text-2);line-height:1.6}
 .gwside{position:sticky;top:0}
-.gwcard{background:var(--gray-bg-2);border-radius:22px;padding:18px 20px}
+.gwcard{background:linear-gradient(160deg,var(--green-bg),#F9FAFB 72%);border-radius:22px;padding:20px 20px 18px}
+.gwcard .cap{font-size:12px;color:var(--text-3)}
+.gwcard .dgbig b{color:var(--green)}
+.gwcard .dgcrit{margin:0 0 14px}
+.gwrank{background:#fff;border-radius:14px;padding:2px 14px}
+.gwrank .gwrk:first-child{border-top:0}
 .gwcard .h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .gwcard .h b{font-size:17px}
 .gwcard .h span{font-size:12.5px;color:var(--text-3)}
@@ -628,7 +651,7 @@ body.gwopen .gw{display:flex}
 .gwrk .pop small{display:block;font-size:11px;color:var(--text-3);font-weight:500}
 .gwrk .tt{flex:1 1 100%;order:9;padding-left:30px;font-size:13.5px;font-weight:600}
 .gwrk .tt a{color:var(--green);font-weight:500;font-size:12.5px;margin-left:6px}
-.gwrk .rv{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--text-2);padding:3px 9px;border-radius:8px;background:#fff;white-space:nowrap}
+.gwrk .rv{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--text-2);padding:3px 9px;border-radius:8px;background:var(--gray-bg-2);white-space:nowrap}
 .gwrk .rv svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2}
 .gwwith{margin-top:16px}
 .gwwith b{font-size:13px}
@@ -684,7 +707,9 @@ body.gwopen .gw{display:flex}
 .skel table{table-layout:auto}
 .skel,.aiout{overflow-x:auto}
 /* 진단·인기작 큰 창 반응형(2026-12-20): 기본 규칙보다 뒤에 두어야 적용된다. 넓은 화면은 두 단, 900px 아래는 한 단, 640px 아래는 창이 화면을 꽉 채운다 */
-@media (max-width:1200px){.dgchat{padding:16px 18px}.dgpanel{padding:16px 16px}.dxhead{padding:12px 12px 0 20px}.dgfoot{padding:12px 14px 14px 20px}}
+@media (max-width:1280px){.dgbody.res{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.dginfo{display:block;overflow:auto}.dgjudge,.dgpanel{overflow:visible}.dgjudge{padding-bottom:4px}}
+@media (max-width:900px){.dgbody.res{grid-template-columns:1fr}}
+@media (max-width:1200px){.dgchat{padding:16px 18px}.dgpanel,.dgjudge{padding:16px 16px}.dxhead{padding:12px 12px 0 20px}.dgfoot{padding:12px 14px 14px 20px}}
 @media (max-width:640px){.dg,.gw{width:100vw;height:100vh;height:100dvh;border-radius:0}.dxtab{font-size:15px;margin-right:14px}.dxhead .dxsub{display:none}.dxhead .ic{margin-left:auto}.dgfoot .btn{flex:1 1 auto}.dgmsg{max-width:100%}.gwin{padding:12px}}
 </style>
 </head>
@@ -2124,9 +2149,9 @@ function dgRender(){
   b.className = "dgbody res";
   $("dgSub").textContent = [DG.at ? localStamp(DG.at) : "", DG.chars ? "소설 " + num(DG.chars) + "자" : "", "진단 모델 " + dgModelName()].filter(Boolean).join(" · ");
   if(!DG.chat || !DG.chat.length) DG.chat = [{ ai: true, html: dgIntro(r) }];
-  b.innerHTML = '<div class="dgleft"><div class="dgchat" id="dgChat" aria-live="polite">' + DG.chat.map(dgMsgHtml).join("") + '</div>'
-    + '<form class="dgask" id="dgAskF"><input id="dgAsk" placeholder="예: 공의 직업을 바꿔 봐 · 차별점을 하나 줄여 줘 · 왜 낯선 쪽이야?" autocomplete="off" maxlength="600"><button class="btn primary" id="dgSend">보내기</button></form></div>'
-    + '<div class="dgpanel" id="dgPanel">' + dgPanel(r) + '</div>';
+  b.innerHTML = '<div class="dginfo"><div class="dgjudge" id="dgJudge">' + dgJudgeCol(r) + '</div><div class="dgpanel" id="dgPanel">' + dgPanel(r) + '</div></div>'
+    + '<div class="dgleft"><div class="dgchat" id="dgChat" aria-live="polite">' + DG.chat.map(dgMsgHtml).join("") + '</div>'
+    + '<form class="dgask" id="dgAskF"><input id="dgAsk" placeholder="예: 공의 직업을 바꿔 봐 · 차별점을 하나 줄여 줘 · 왜 낯선 쪽이야?" autocomplete="off" maxlength="600"><button class="btn primary" id="dgSend">보내기</button></form></div>';
   dgBind(b);
   var ch = $("dgChat"); ch.scrollTop = DG.chat.length > 1 ? ch.scrollHeight : 0;   // 처음에는 판단부터 읽게 맨 위를 보여 준다
   ch.dataset.bottom = DG.chat.length > 1 ? "1" : "0";
@@ -2180,9 +2205,9 @@ function dgSugHtml(r){
 }
 function dgIntro(r){
   var J = r.judge, lab = dgLabeler(r);
-  var h = J ? '<div class="mh">종합 판단</div><div class="vd">' + esc(dgVerdict(J)) + '</div>' + esc(dgSay(J, lab)) : '<div class="mh">진단 결과</div>판단 기준이 없는 예전 결과입니다. 다시 진단하면 판단과 추천을 볼 수 있습니다.';
+  var h = J ? '<div class="mh">진단을 마쳤습니다</div>' + esc(dgSay(J, lab)) : '<div class="mh">진단 결과</div>판단 기준이 없는 예전 결과입니다. 다시 진단하면 판단과 추천을 볼 수 있습니다.';
   h += DG.expl ? '<div class="ex"><div class="mh">Claude의 설명' + (DG.model ? ' · ' + esc(DG.model) : '') + '</div>' + dgMd(DG.expl) + '</div>' : (DG.explErr ? '<div class="ex">' + esc(DG.explErr) + '</div>' : '');
-  return h + (J ? dgSugHtml(r) : '');
+  return h + (J ? '<div class="ex" style="font-size:13px;color:var(--text-3)">왼쪽의 \'바꿔 보기\'를 누르거나, 바꾸고 싶은 점을 아래에 적어 주세요. 바꾸면 결과를 다시 계산해 무엇이 달라졌는지 알려 드립니다.</div>' : '');
 }
 function dgWorks(r){
   var all = [];
@@ -2198,11 +2223,12 @@ function dgWorkHtml(x, lab, isCare){
     + (shown ? '<span class="tt">' + esc(w.title || "(제목 없음)") + (w.url && /^https:\/\//.test(w.url) ? '<a href="' + esc(w.url) + '" target="_blank" rel="noopener">원문 보기</a>' : '') + '</span>' : '<button type="button" class="rv" data-reveal="' + esc(w.id) + '">' + DG_EYE + '제목 보기</button>') + '</div>'
     + '<b>' + w.shared.length + '개 겹침</b> ' + esc(w.shared.map(lab).join(", ")) + (isCare && w.n_theirs ? ' <span style="color:var(--text-3)">(그 작품 설정 ' + w.n_theirs + '개 중)</span>' : '') + '</div>';
 }
-function dgPanel(r){
+// 판단 칸(M3안 첫 칸): 큰 판단 문장, 눈금, 네 기준, 바꾸기 추천
+function dgJudgeCol(r){
   var J = r.judge, lab = dgLabeler(r);
   if(!J) return '<p class="dgnote">판단 기준이 없는 예전 결과입니다. 아래의 \'다시 진단\'을 눌러 주세요.</p>';
   var pos = dgPos(J), R = J.rules, f = J.familiar;
-  var h = '<div class="dgh">지금 상태 <small>' + esc(dgVerdict(J)) + (J.overlap.level !== "낮음" ? ' · 겹침 위험 ' + esc(J.overlap.level) : '') + '</small></div>'
+  var h = '<div class="dgjcard"><div class="cap">종합 판단 · ' + esc(dgVerdict(J)) + (J.overlap.level !== "낮음" ? ' · 겹침 위험 ' + esc(J.overlap.level) : '') + '</div><div class="dgbig">' + dgBig(J, lab) + '</div>'
     + '<div class="dggauge" aria-hidden="true">' + DG_STOPS.map(function(x, i){ return '<i class="' + (i === 0 || i === 4 ? 'end' : '') + (i === pos ? ' on' : '') + '"></i>'; }).join("") + '</div>'
     + '<div class="dggl">' + DG_STOPS.map(function(x, i){ var t = dgStopHelp(R)[i]; return '<span class="' + (i === pos ? 'on' : '') + (i === 0 || i === 4 ? ' end' : '') + '" title="' + esc(x + ": " + t[0] + " · " + t[1]) + '">' + x + '</span>'; }).join("") + '</div>'
     + '<button type="button" class="dghelpbtn" id="dgGHelp" aria-expanded="' + !!DG.ghelp + '">' + (DG.ghelp ? '기준 접기' : '이 눈금은 무슨 뜻인가요?') + '</button>'
@@ -2214,15 +2240,36 @@ function dgPanel(r){
     ["차별점", J.rare.n + "개", !J.rare.n ? ["warn", "없음"] : J.rare.n >= R.rare_many ? ["warn", "조금 많음"] : ["ok", "알맞음"], "드물거나 비슷한 작품에 거의 없는 설정입니다. 1~2개가 알맞습니다"],
     ["독자 반응", J.demand.avg == null ? "–" : String(Math.round(J.demand.avg)), J.demand.level === "높음" ? ["ok", "높음"] : J.demand.level === "낮음" ? ["warn", "낮음"] : ["mid", J.demand.level || "모름"], "그 설정을 쓴 작품들의 인기 백분위입니다(50이 중간, " + R.pop_high + " 이상이면 높음)"],
     ["겹침 위험", J.overlap.level, J.overlap.level === "낮음" ? ["ok", "안전"] : ["warn", J.overlap.level], "가장 닮은 작품과 " + J.overlap.shared + "개 겹칩니다(그 작품 설정 " + J.overlap.of_theirs + "개 중)"]];
-  h += '<div class="dgcrit">' + crit.map(function(c){ return '<div><div class="k">' + c[0] + '</div><div class="v">' + esc(c[1]) + ' <span class="dgpill ' + c[2][0] + '">' + esc(c[2][1]) + '</span></div><div class="d">' + esc(c[3]) + '</div></div>'; }).join("") + '</div>';
-  var rows = {}; J.rows.forEach(function(x){ rows[x.id] = x; });
+  // 네 기준: 판단 카드 안에 점이 붙은 줄로(2026-12-20 M3안). 설명은 줄에 마우스를 올리면 보인다
+  h += '<div class="dgcrit">' + crit.map(function(c){ return '<div class="dgcr" title="' + esc(c[3]) + '"><i class="' + c[2][0] + '"></i><span class="k">' + c[0] + '</span><b class="v ' + c[2][0] + '">' + esc(c[1]) + '</b><span class="d">' + esc(c[2][1]) + '</span></div>'; }).join("") + '</div></div>';
+  var sg = r.suggest || [];
+  h += '<div class="dgh">이렇게 바꿔 보세요 <small>같은 칸에서 반응이 더 좋은 설정 · 결과만 다시 계산합니다</small></div>'
+    + (sg.length ? sg.map(function(x){ return '<div class="dgsug2">' + (x.from ? '<span>' + esc(lab(x.from)) + '</span><span class="ar">→</span>' : '<span class="ar">더하기</span>') + '<b>' + esc(lab(x.to)) + '</b>'
+        + '<button type="button" data-swap="' + esc([x.from || "", x.to, x.from ? lab(x.from) : "", lab(x.to)].join("|")) + '" title="' + esc(x.why + " · 반응 " + (x.pop_from == null ? "–" : Math.round(x.pop_from)) + " → " + Math.round(x.pop_to)) + '">바꿔 보기</button></div>'; }).join("")
+      : '<p class="dgnote">계산으로 따로 추천할 바꾸기는 없습니다. 바꾸고 싶은 점을 채팅에 적어 주세요.</p>');
+  return h;
+}
+// 큰 판단 문장: 강조는 한 곳만
+function dgBig(J, lab){
+  var f = J.familiar, n = J.rare.n;
+  if(J.verdict === "너무 닮음") return '수집 작품 한 편과 <em>설정이 ' + J.overlap.shared + '개 겹칩니다.</em> 겹친 설정 하나둘을 바꾸면 안전해집니다.';
+  if(J.verdict === "너무 낯섦") return '익숙한 설정이 ' + f.n + '개뿐이라 <em>낯설게 느껴질 수 있습니다.</em> 드문 설정 하나를 익숙하게 바꿔 보세요.';
+  if(J.verdict === "흔함") return '익숙한 설정만 있고 <em>차별점이 없습니다.</em> 드물지만 반응이 좋은 설정을 하나 더해 보세요.';
+  if(J.lean === "낯선 쪽") return '기본 틀은 익숙하고, 차별점은 <em>' + n + '개로 조금 많습니다.</em> 하나쯤 익숙하게 바꾸면 적당해집니다.';
+  if(J.lean === "익숙한 쪽") return '기본 틀은 익숙하고, 차별점은 <em>' + n + '개</em>입니다. 차별점을 조금 더 드러내도 좋습니다.';
+  return '익숙한 틀 위에 차별점이 <em>' + n + '개</em>로 균형이 알맞습니다.';
+}
+function dgPanel(r){
+  var J = r.judge, lab = dgLabeler(r);
+  if(!J) return '<p class="dgnote">판단 기준이 없는 예전 결과입니다. 아래의 \'다시 진단\'을 눌러 주세요.</p>';
+  var h = "", rows = {}; J.rows.forEach(function(x){ rows[x.id] = x; });
   // 내 설정: 색만으로는 뜻을 알기 어려워서 세 줄로 나누고 줄마다 이름을 붙인다(2026-12-20 사용자 요청)
   var chipOf = function(m){ var x = rows[m.id];
     if(!x) return '<span class="dgchip x" title="수집 자료에 없는 설정이라 판단에서 뺐습니다">' + esc(lab(m.id)) + '</span>';
     return '<button type="button" class="dgchip dglink' + (x.rare ? ' a' : '') + '" data-gwlink="' + esc(m.id) + '" title="' + esc("수집 작품의 " + x.share + "%에 나옴" + (x.pop != null ? " · 독자 반응 " + Math.round(x.pop) : "") + " · 누르면 유형별 인기작") + '">' + esc(lab(m.id)) + (x.pop != null ? ' <i>' + Math.round(x.pop) + '</i>' : '') + '</button>'; };
   var mineAll = r.mine || [], gRare = mineAll.filter(function(m){ return rows[m.id] && rows[m.id].rare; }), gFam = mineAll.filter(function(m){ return rows[m.id] && !rows[m.id].rare; }), gOut = mineAll.filter(function(m){ return !rows[m.id]; });
   var line = function(cls, name, desc, list){ return list.length ? '<div class="dgset"><div class="dgset-h"><i class="' + cls + '"></i><b>' + name + ' ' + list.length + '</b><span>' + desc + '</span></div><div class="dgchips">' + list.map(chipOf).join("") + '</div></div>' : ''; };
-  h += '<div class="dgh">내 설정 ' + mineAll.length + '개 <small>칩의 숫자는 독자 반응(50이 중간) · 누르면 유형별 인기작</small></div>'
+  h += '<div class="dgh" style="margin-top:0">내 설정 ' + mineAll.length + '개 <small>칩의 숫자는 독자 반응(50이 중간) · 누르면 유형별 인기작</small></div>'
     + line("a", "차별점", "드물거나 비슷한 작품에 거의 없는 설정", gRare)
     + line("", "익숙한 설정", "수집 작품에 흔히 나오는 설정", gFam)
     + line("x", "판단에서 뺀 설정", "수집 자료에 없어 계산하지 못함", gOut);
@@ -2257,7 +2304,10 @@ function dgBind(root){
   var gh = root.querySelector("#dgGHelp"); if(gh) gh.onclick = function(){ DG.ghelp = !DG.ghelp; dgPanelOnly(); };
   var more = root.querySelector("#dgMore"); if(more) more.addEventListener("toggle", function(){ DG.more = more.open; });
 }
-function dgPanelOnly(){ var p = $("dgPanel"); if(!p) return; var top = p.scrollTop; p.innerHTML = dgPanel(DG.res || {}); dgBind(p); p.scrollTop = top; }
+function dgPanelOnly(){
+  [["dgJudge", dgJudgeCol], ["dgPanel", dgPanel]].forEach(function(x){ var p = $(x[0]); if(!p) return; var top = p.scrollTop; p.innerHTML = x[1](DG.res || {}); dgBind(p); p.scrollTop = top; });
+  var inf = document.querySelector(".dginfo"); if(inf) inf.scrollTop = inf.scrollTop;   // 좁은 화면(한 칸으로 합쳐짐)에서도 읽던 자리를 지킨다
+}
 // 대화에 메시지를 더하고, 지난 결과로 다시 열 수 있게 저장한다
 function dgPush(m){
   DG.chat.push(m); if(DG.chat.length > 60) DG.chat = DG.chat.slice(-60);
@@ -2289,7 +2339,7 @@ function dgChange(newOpts, say){
     end(); dgSDone();
     DG.hist = DG.hist || []; DG.hist.push(prev); if(DG.hist.length > 30) DG.hist.shift();
     DG.opts = newOpts; DG.res = res;
-    dgPush({ ai: true, html: (say ? dgMd(say) + '<div class="ex">' : '<div>') + dgDiffHtml(prev.res, res, prev.opts, newOpts) + ' <button type="button" class="lnk" data-undo="' + (DG.hist.length - 1) + '">바꾸기 전으로 되돌리기</button></div>' + (res.judge ? dgSugHtml(res) : '') });
+    dgPush({ ai: true, html: (say ? dgMd(say) + '<div class="ex">' : '<div>') + dgDiffHtml(prev.res, res, prev.opts, newOpts) + ' <button type="button" class="lnk" data-undo="' + (DG.hist.length - 1) + '">바꾸기 전으로 되돌리기</button></div>' });
     dgPanelOnly(); return true;
   }).catch(function(e){ end(); dgErr(String(e.message || e)); return false; });
 }
@@ -2679,17 +2729,24 @@ function gwSide(){
   var rare = !Object.keys(c.count).length ? "수집 자료에 없음" : c.idf >= 4.5 ? "드문 유형" : c.idf >= 3 ? "보통 유형" : "흔한 유형";
   var bks = GW_BK.filter(function(b){ return c.top[b[0]] && c.top[b[0]].length; });
   if(!GW.bk || !bks.some(function(b){ return b[0] === GW.bk; })) GW.bk = bks.length ? bks[0][0] : "";
-  var h = '<div class="gwcard"><div class="h"><b>' + esc(c.label) + '</b><span>' + esc((g ? g.name + " · " : "") + (sl ? sl.name : c.slot)) + ' · ' + rare + '</span></div>';
+  var pj = gwPct(c.count, "jp", "jp18"), pa = gwPct(c.count, "ao3", "ao3_18"), none = !Object.keys(c.count).length;
+  var big = none ? '<b>' + esc(c.label) + '</b>' + (hasBatchim(c.label) ? "은" : "는") + ' <em>수집 자료에 없는 설정</em>입니다. 비교할 작품이 없습니다.'
+    : '<b>' + esc(c.label) + '</b>' + (hasBatchim(c.label) ? "은" : "는") + ' <em>' + rare + '</em>입니다. ' + (pj > 0 ? '일본 소설 ' + gwFmt(pj) + '에 나옵니다.' : '일본 소설에는 없고 다른 자료에만 나옵니다.');
+  var crit = function(dot, k, v, d, t){ return '<div class="dgcr" title="' + esc(t) + '"><i class="' + dot + '"></i><span class="k">' + k + '</span><span class="v">' + v + '</span><span class="d">' + d + '</span></div>'; };
+  var h = '<div class="gwcard"><div class="cap">' + esc((g ? g.name + " · " : "") + (sl ? sl.name : c.slot)) + '</div><div class="dgbig">' + big + '</div>';
+  if(!none) h += '<div class="dgcrit">' + crit("", "일본 소설", gwFmt(pj), "일반·성인", "일본 소설 전체 가운데 이 선택지가 붙은 작품의 비율")
+    + crit("mid", "AO3", gwFmt(pa), "일반·성인", "AO3 전체 가운데 이 선택지가 붙은 작품의 비율")
+    + crit(c.idf >= 4.5 ? "warn" : c.idf >= 3 ? "" : "mid", "얼마나 드문가", c.idf >= 4.5 ? "드묾" : c.idf >= 3 ? "보통" : "흔함", "모든 자료 기준", "모든 자료에서 이 선택지가 얼마나 드물게 나오는지") + '</div>';
   if(!bks.length) h += '<p class="dgnote">이 선택지가 붙은 수집 작품 가운데 인기 순위에 들 만한 작품(일본 소설은 평가 ' + (GW.sum.min_votes || 10) + '건 이상)이 없습니다.' + ((c.count.ao3 || c.count.ao3_18) ? ' AO3에는 ' + num((c.count.ao3 || 0) + (c.count.ao3_18 || 0)) + '편이 있지만 인기 지표가 없어 순위를 매기지 않습니다.' : '') + '</p>';
   else {
     h += '<div class="gwseg">' + GW_BK.map(function(b){ var on = c.top[b[0]] && c.top[b[0]].length; return '<button type="button" data-gwbk="' + b[0] + '" title="' + b[1] + '" aria-pressed="' + (GW.bk === b[0]) + '"' + (on ? '' : ' disabled') + '>' + b[2] + '</button>'; }).join("") + '</div>';
-    h += c.top[GW.bk].map(function(w, i){
+    h += '<div class="gwrank">' + c.top[GW.bk].map(function(w, i){
       var shown = GW.reveal[w.id];
       return '<div class="gwrk"><b class="n' + (i === 0 ? ' top' : '') + '">' + (i + 1) + '</b>'
         + (shown ? '' : '<button type="button" class="rv" data-gwrv="' + esc(w.id) + '">' + DG_EYE + '제목 보기</button>')
         + '<span class="yr">' + (w.year || "") + '</span><span class="pop">' + num(w.score) + '<small>' + (/^jp/.test(GW.bk) ? "즐겨찾기" : "인기도") + '</small></span>'
         + (shown ? '<span class="tt">' + esc(w.title || "(제목 없음)") + (w.url && /^https:\/\//.test(w.url) ? '<a href="' + esc(w.url) + '" target="_blank" rel="noopener">원문 보기</a>' : '') + '</span>' : '') + '</div>';
-    }).join("");
+    }).join("") + '</div>';
   }
   var with_ = (c.with || []).slice(0, 8);
   if(with_.length) h += '<div class="gwwith"><b>' + esc(j(c.label, "과", "와")) + ' 함께 자주 나오는 것</b><div class="dgchips">' + with_.map(function(w){ var side = /^top_/.test(w.slot) ? " (공)" : /^bot_/.test(w.slot) ? " (수)" : ""; return '<button type="button" class="dgchip" data-gwgo="' + esc(w.id) + '" title="' + esc((SLOT[w.slot] ? SLOT[w.slot].name : w.slot) + " · 함께 나온 작품 " + w.n + "편") + '">' + esc(w.label + side) + ' <i>' + w.lift + '배</i></button>'; }).join("") + '</div></div>';
