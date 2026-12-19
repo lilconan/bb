@@ -85,6 +85,13 @@ BL 스토리 유튜브 AI 영상을 기획하는 프로젝트다. 수집한 자�
   - '줄거리 비교(표절 점검)'는 설정이 가장 많이 겹치는 작품 4편까지의 원자료 줄거리(`POST /api/diagnose {synopsis}`)를 내 소설과 함께 Claude에 보낸다. 수집 작품의 줄거리를 Claude에 보내는 것은 이 버튼뿐이고, 제목은 보내지 않는다. 법적 판단이 아니라고 밝힌다.
 - 선택지(`data.js`, `options.js`)를 바꾸면 31 → 32 순서로 다시 돌린다.
 
+## 화면 문구 다듬기 (2026-12-19)
+
+- 사용자가 화면 문구를 다른 AI에게 다듬게 한 뒤 다시 넣는다. `python3 scripts/35_ui_copy.py export` → `작업/문구/화면 문구.md`(번호 T0001…, 위치는 `화면 문구.json`).
+- 고친 MD를 받으면 `python3 scripts/35_ui_copy.py apply <MD> --dry` 로 바뀌는 것을 먼저 보고, 뷰어 사본(vN)을 만든 뒤 `apply` 로 넣는다. 앞뒤 띄어쓰기는 원래대로 붙고, HTML 태그가 바뀐 항목은 넣지 않는다. 넣은 뒤 node 문법 검사와 시험 서버 확인.
+- AI 지시문(…Prompt 함수, 다른 AI에게 넘기기, 반말 지시 문장)과 선택지 이름(data.js, options.js)은 꺼내지 않는다. 한 줄 소개와 뼈대 표의 반말 문장은 화면에 보이므로 꺼낸다.
+- export 뒤에 index.html 을 고쳤으면 apply 전에 export 를 다시 하는 것이 안전하다(원문이 하나뿐일 때만 위치를 다시 찾는다).
+
 ## 웹 버전 (2026-12-19 첫 배포)
 
 - 뷰어를 Cloudflare Pages(`bl-story-lab`, https://bl-story-lab.pages.dev)에 **직접 업로드**로 올리고 **사이트 비밀번호**(아이디 bl, 비밀 값 SITE_PASSWORD)로 잠근다. Cloudflare Access 는 카드 등록이 필요해서 쓰지 않는다(사용자 결정). 자세한 구조와 순서는 `DEPLOY.md`.
